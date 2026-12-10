@@ -7,6 +7,9 @@ permissions:
 env:
   # Telegram kullanici adin (basinda @ olmadan). Bos birakirsan iletisim dugmesi gorunmez.
   TELEGRAM: "eerdemo"
+  # Asagidakiler GitHub > Settings > Secrets and variables > Actions > Variables sekmesinden girilir (bos kalabilir)
+  REPORT_URL: ${{ vars.REPORT_URL }}
+  PROXY_URL: ${{ vars.PROXY_URL }}
 jobs:
   android:
     runs-on: ubuntu-latest
