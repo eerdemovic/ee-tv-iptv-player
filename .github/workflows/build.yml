@@ -1,12 +1,17 @@
-name: EE TV APK
+name: EE TV
 on:
   workflow_dispatch:
   push:
 permissions:
-  contents: write
+  contents: read
+env:
+  # Telegram kullanici adin (basinda @ olmadan). Bos birakirsan iletisim dugmesi gorunmez.
+  TELEGRAM: "eerdemo"
 jobs:
-  build:
+  android:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -16,14 +21,110 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: Imza anahtari (ilk seferde olusur, sonra hep ayni kullanilir)
+        env:
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEY_PASSWORD" ]; then
+            echo "HATA: KEY_PASSWORD gizli anahtari tanimli degil. Settings > Secrets and variables > Actions > New repository secret"
+            exit 1
+          fi
+          if [ ! -f eetv.jks ]; then
+            keytool -genkeypair -keystore eetv.jks -storepass "$KEY_PASSWORD" -keypass "$KEY_PASSWORD" -alias eetv -keyalg RSA -keysize 2048 -validity 36500 -dname "CN=EE TV"
+            git config user.name "eetv-bot"
+            git config user.email "eetv-bot@users.noreply.github.com"
+            git add eetv.jks
+            git commit -m "imza anahtari eklendi"
+            git push
+          fi
       - name: Proje dosyalarini olustur
         run: bash proje.sh
       - name: APK derle
+        env:
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle assembleDebug --no-daemon --stacktrace
-      - name: APK adini duzelt
-        run: mv app/build/outputs/apk/debug/app-debug.apk EE-TV.apk
+      - name: Dosyalari hazirla
+        run: |
+          mkdir out
+          mv app/build/outputs/apk/debug/app-debug.apk out/EE-TV.apk
+          sha256sum out/EE-TV.apk | cut -d' ' -f1 > out/EE-TV.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: out-android
+          path: out/*
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Proje dosyalarini olustur
+        run: bash proje.sh
+      - name: Windows exe derle
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --win portable --publish never
+      - name: Dosyalari hazirla
+        run: |
+          mkdir out
+          mv desktop/dist/*.exe out/EE-TV.exe
+          sha256sum out/EE-TV.exe | cut -d' ' -f1 > out/EE-TV.exe.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: out-windows
+          path: out/*
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Proje dosyalarini olustur
+        run: bash proje.sh
+      - name: Web dosyalari
+        run: |
+          mkdir -p web out
+          cp app/src/main/assets/index.html web/index.html
+          cp app/src/main/assets/hls.min.js web/ || true
+          cp web/index.html out/EE-TV.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: out-web
+          path: out/*
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+  pages:
+    needs: web
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.dep.outputs.page_url }}
+    steps:
+      - id: dep
+        uses: actions/deploy-pages@v4
+  release:
+    needs: [android, windows, web]
+    if: ${{ always() && needs.android.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: out-*
+          merge-multiple: true
+          path: out
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
           name: EE TV v${{ github.run_number }}
-          files: EE-TV.apk
+          body: ${{ github.event.head_commit.message }}
+          files: out/*
