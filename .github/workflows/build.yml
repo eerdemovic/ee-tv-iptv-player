@@ -68,12 +68,15 @@ jobs:
         working-directory: desktop
         run: |
           npm install --no-audit --no-fund
-          npx electron-builder --win portable --publish never
+          npx electron-builder --win portable nsis --publish never
       - name: Dosyalari hazirla
         run: |
           mkdir out
-          mv desktop/dist/*.exe out/EE-TV.exe
+          ls desktop/dist
+          mv desktop/dist/EE-TV.exe out/EE-TV.exe
+          mv desktop/dist/EE-TV-Setup.exe out/EE-TV-Setup.exe
           sha256sum out/EE-TV.exe | cut -d' ' -f1 > out/EE-TV.exe.sha256
+          sha256sum out/EE-TV-Setup.exe | cut -d' ' -f1 > out/EE-TV-Setup.exe.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: out-windows
