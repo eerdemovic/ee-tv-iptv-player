@@ -1,5 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8"><title>EE TV</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file: 'unsafe-inline' https://cdnjs.cloudflare.com blob:; style-src 'self' file: 'unsafe-inline'; img-src * data: blob:; media-src * data: blob:; connect-src * data: blob:; worker-src blob: 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABYUlEQVR42u2bsW7CMBCGz4ahAxVbJ16AnYGX6MbWh2Fhzlt0hCdB6oKEqiJ1QQxsSAFlqcpCpYISGjs4Db7v5vii//N/9jmRjThEp/v0LXcQ6W5ryj5rYhHtC8PGLL6MBhOr8LJusFrEF2mzWsQXabSiPKym2c/TarWJv4RACWgHYDTaHwcAAAAAAMAp2j6D1q+Dyi/uvcyD58QBAAAAAIIsgkWRZl+y+DxI03MGA/CxzmQ0eZem56QEAAAAAPyE1weRKm1rMttIMt3UkhMHAAAAAKi1E3xb7eV5vJSm58QBAAAAAIJ0gi5n98sjboicte8CnYeWDPuP0vSclAAAAACASrsADgAAp8FKDZNP+Pz5/VcH3FJ8iHyUAAACA7h1zYZaA+gDXC4YxRbpbmtYAwAgbvfsYrL/mQM0QfitlRIoIqNh9nMdEDOEPG1XxcbSJF2bVOs7MAbxfzrgXh3hMnFHWUSSlzcwbRAAAAAASUVORK5CYII=">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
 :root{--bg:#0c0f16;--p:#131824;--p2:#1b2131;--b:#2a3145;--t:#e9ecf4;--m:#8b93a8;--a:#f0b44a}
@@ -89,7 +91,7 @@ body.pip #grid.multi{grid-template-columns:1fr;grid-template-rows:100%}body.pip 
 <script>window.Hls||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js"><\/script>')</script>
 </head><body>
 <div id="scrim"></div><aside id="side"><div class="logo">EE<b>TV</b></div><div id="tabs"></div><div id="nav"></div><div class="sep"></div>
-<button id="bAcc">👤 Hesabım</button><button id="bAdd" style="margin-top:4px">+ Liste / Ayarlar</button></aside>
+<button id="bAcc">👤 Hesabım</button><button id="bTg" style="margin-top:4px;display:none">✈ İletişim (Telegram)</button><button id="bAdd" style="margin-top:4px">+ Liste / Ayarlar</button></aside>
 <section id="mid"><div id="bar"><button id="bMenu" aria-label="Menü">☰</button><input id="q" placeholder="Ara…" aria-label="Ara"><span id="cnt"></span></div><div id="mt"></div><div id="list"><div id="inner"></div></div></section>
 <main id="main"><div id="stage"><div id="grid" class="single"></div><div id="info"><h2 id="iN"></h2><p id="iE"></p></div>
 <div id="empty"><div><b>EE TV</b>Başlamak için soldan <u>Liste / Ayarlar</u> ile M3U veya Xtream bilgilerini gir.</div></div></div>
@@ -107,9 +109,12 @@ body.pip #grid.multi{grid-template-columns:1fr;grid-template-rows:100%}body.pip 
 <h3>Program rehberi (XMLTV)</h3><div class="row"><input id="eU" placeholder="https://…/epg.xml"><button id="gE">Yükle</button></div>
 <h3>Ebeveyn kilidi PIN</h3><div class="row"><input id="pin" placeholder="PIN (boş = kapalı)" maxlength="8"><button id="gP">Kaydet</button></div>
 <h3>Vurgu rengi</h3><div class="row"><input type="color" id="cl" value="#f0b44a"></div>
+<h3>Uygulama</h3><div class="row"><span id="verT" style="flex:1;color:var(--m)"></span><button id="bUpd">Güncellemeyi denetle</button></div>
 <h3>Listelerim (8 saatte bir otomatik güncellenir)</h3><div id="ls"></div>
 <div class="row" style="margin-top:14px;justify-content:flex-end"><button id="bRef">Şimdi güncelle</button><button onclick="dlg.close()">Kapat</button></div>
 </dialog>
+<dialog id="upd"><h3 id="uT">Güncelleme</h3><p id="uM" style="white-space:pre-wrap;color:var(--m);margin:6px 0 4px"></p>
+<div class="row" style="margin-top:14px;justify-content:flex-end"><button id="uL">Sonra</button><button id="uI" class="on" autofocus>Şimdi yükle</button></div></dialog>
 <dialog id="kh"><h3>Kısayollar</h3><table>
 <tr><td>Boşluk / K</td><td>Oynat – duraklat</td></tr><tr><td>M</td><td>Sesi aç / kapat</td></tr>
 <tr><td>↑ ↓ veya fare tekerleği</td><td>Ses seviyesi</td></tr><tr><td>PageUp / PageDown</td><td>Önceki / sonraki kanal</td></tr>
@@ -122,7 +127,7 @@ body.pip #grid.multi{grid-template-columns:1fr;grid-template-rows:100%}body.pip 
 <dialog id="sd"><h3 id="sT2"></h3><div class="row"><select id="sS"></select></div><div id="sE" style="max-height:55vh;overflow:auto"></div><div class="row" style="margin-top:12px;justify-content:flex-end"><button onclick="sd.close()">Kapat</button></div></dialog>
 <script>
 const $=s=>document.querySelector(s),H8=8*36e5,enc=encodeURIComponent;
-let RH=56,TV=false,MOB=false,full=false,tz='list',sIdx=0,lIdx=0;const AB=window.AndroidBridge,body=document.body;
+let RH=56,TV=false,MOB=false,full=false,tz='list',sIdx=0,lIdx=0;const AB=window.AndroidBridge,body=document.body,REPO='__REPO__',TG='__TELEGRAM__';
 let S=JSON.parse(localStorage.getItem('eetv')||'{}');
 S.lists=(S.lists||[]).filter(l=>l.id);S.fav=S.fav||[];S.rec=S.rec||[];S.pin=S.pin||'';S.epg=S.epg||'';S.pos=S.pos||{};S.kind=S.kind||'live';S.acc=S.acc||'#f0b44a';
 const save=()=>{try{localStorage.setItem('eetv',JSON.stringify(S))}catch(e){}};
@@ -272,14 +277,14 @@ else if(/^\d$/.test(k)){digits+=k;toast('Kanal '+digits,1200);clearTimeout(dt);d
 
 function setMode(){const mu=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);try{TV=!!(AB&&AB.isTv&&AB.isTv())}catch(e){TV=false}MOB=!TV&&innerWidth<1000&&(!!AB||mu);body.classList.toggle('tv',TV);body.classList.toggle('mob',MOB);body.classList.toggle('app',!!AB);RH=TV?72:MOB?64:56;if(!HTMLMediaElement.prototype.captureStream)$('#bRec').style.display='none'}
 function syncFsm(){const f=!!document.fullscreenElement||full;M.classList.toggle('fsm',f);if(f)wake();else{M.classList.remove('idle');clearTimeout(idleT)}}
-function setFull(b){full=b;body.classList.toggle('full',b);if(AB)try{AB.immersive(b)}catch(e){}syncFsm();if(!b)setTimeout(()=>{paint(true);markFoc()},50)}
+function setFull(b){full=b;body.classList.toggle('full',b);if(AB)try{AB.immersive(b)}catch(e){}syncFsm();if(!b){setTimeout(()=>{paint(true);markFoc()},50);if(updReady)setTimeout(()=>showReady(updReady),500)}}
 function stopAll(){slots.forEach(s=>{kill(s);s.cur=null;s.tg.textContent=''});cur=null;$('#sk').style.display='none';if(multi)$('#bMulti').click();paint(true)}
 window.onBack=()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true}if(body.classList.contains('nav')){body.classList.remove('nav');return true}if(full){if(TV||MOB)stopAll();setFull(false);tz='list';markFoc();return true}return false};
 $('#bBack').onclick=()=>window.onBack();$('#bMenu').onclick=()=>body.classList.toggle('nav');$('#scrim').onclick=()=>body.classList.remove('nav');
 $('#q').addEventListener('keydown',e=>{if(TV&&e.key=='Enter'){e.target.blur();tz='list';markFoc();paint(true)}});
 const KM={19:'ArrowUp',20:'ArrowDown',21:'ArrowLeft',22:'ArrowRight',23:'Enter',66:'Enter',13:'Enter',166:'ChannelUp',167:'ChannelDown',85:'MediaPlayPause',79:'MediaPlayPause',87:'MediaTrackNext',88:'MediaTrackPrevious',82:'Menu'};
 function showIdx(){const L=$('#list'),t=lIdx*RH;if(t<L.scrollTop)L.scrollTop=t;else if(t+RH>L.scrollTop+L.clientHeight)L.scrollTop=t+RH-L.clientHeight;paint(true)}
-function markFoc(){const o=document.querySelectorAll('#side .foc,#bar .foc');for(let i=0;i<o.length;i++)o[i].classList.remove('foc');if(!TV||full)return;let e=null;if(tz=='side'){const b=document.querySelectorAll('#side button');e=b[Math.min(sIdx,b.length-1)];const n=$('#nav');if(e&&n.contains(e)){const r=e.getBoundingClientRect(),q=n.getBoundingClientRect();if(r.top<q.top)n.scrollTop-=q.top-r.top;else if(r.bottom>q.bottom)n.scrollTop+=r.bottom-q.bottom}}else if(tz=='search')e=$('#q');if(e)e.classList.add('foc')}
+function markFoc(){const o=document.querySelectorAll('#side .foc,#bar .foc');for(let i=0;i<o.length;i++)o[i].classList.remove('foc');if(!TV||full)return;let e=null;if(tz=='side'){const b=[].filter.call(document.querySelectorAll('#side button'),x=>x.offsetParent);e=b[Math.min(sIdx,b.length-1)];const n=$('#nav');if(e&&n.contains(e)){const r=e.getBoundingClientRect(),q=n.getBoundingClientRect();if(r.top<q.top)n.scrollTop-=q.top-r.top;else if(r.bottom>q.bottom)n.scrollTop+=r.bottom-q.bottom}}else if(tz=='search')e=$('#q');if(e)e.classList.add('foc')}
 function tvKey(e){const k=KM[e.keyCode]||e.key,ae=document.activeElement;
 if(k=='MediaPlayPause'){$('#bPlay').click();return true}
 if(full){wake();const c=[].slice.call(document.querySelectorAll('#ctl button,#ctl select,#ctl input[type=range]')).filter(x=>x.offsetParent),i=c.indexOf(ae),vod=cur&&cur.k!='live';
@@ -291,7 +296,7 @@ if(k=='Enter'||(k=='ArrowDown'&&vod)){$('#bPlay').focus();return true}
 if(k=='ArrowUp'||k=='ArrowDown'){if(!vod)step(k=='ArrowDown'?1:-1);return true}
 if(k=='ArrowLeft'||k=='ArrowRight'){if(vod)V().currentTime+=k=='ArrowRight'?10:-10;return true}
 return false}
-const vis=document.querySelectorAll('#side button');
+const vis=[].filter.call(document.querySelectorAll('#side button'),b=>b.offsetParent);
 if(k=='ChannelUp'||k=='ChannelDown'){lIdx=Math.max(0,Math.min(rows.length-1,lIdx+(k=='ChannelDown'?8:-8)));tz='list';showIdx();markFoc();return true}
 if(tz=='side'){if(k=='ArrowUp')sIdx=Math.max(0,sIdx-1);else if(k=='ArrowDown')sIdx=Math.min(vis.length-1,sIdx+1);else if(k=='ArrowRight'){if(rows.length)tz='list'}else if(k=='Enter'){const b=vis[Math.min(sIdx,vis.length-1)];if(b)b.click();markFoc();return true}else return false;markFoc();paint(true);return true}
 if(tz=='search'){if(k=='Enter'){$('#q').focus();return true}if(k=='ArrowDown')tz='list';else if(k=='ArrowLeft')tz='side';else return false;markFoc();paint(true);return true}
@@ -305,6 +310,41 @@ slots.forEach(s=>['play','pause','emptied','ended','loadedmetadata','resize'].fo
 window.onPip=b=>{body.classList.toggle('pip',b);if(b){M.classList.add('idle')}else syncFsm();paint(true)};
 window.onBg=()=>slots.forEach(s=>{s._w=s.cur&&!s.v.paused;s.v.pause()});
 window.onFg=()=>slots.forEach((s,i)=>{if(!s._w)return;s._w=false;if(s.cur&&s.cur.k=='live')play(s.cur,i);else s.v.play().catch(()=>{})});
+
+// ---- Güncelleme (Android / Windows / web) ve iletişim
+const DK=window.EEDesktop,BUILD=parseInt('__BUILD__',10)||0;
+const PLAT=AB&&AB.downloadUpdate?'android':DK?'desktop':'web';
+const VER=(()=>{try{return PLAT=='android'?AB.versionCode():PLAT=='desktop'?DK.build:BUILD}catch(e){return 0}})();
+let upd=null,updReady=0;
+const repoOk=()=>/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(REPO);
+const tgUrl=()=>{if(!TG||TG.indexOf('__')==0)return'';return/^https:\/\/t\.me\//.test(TG)?TG:'https://t.me/'+TG.replace(/^@/,'').replace(/[^A-Za-z0-9_]/g,'')};
+const openExt=u=>{if(!/^https:\/\/(t\.me|telegram\.me|github\.com)\//.test(u))return;if(AB&&AB.openUrl)AB.openUrl(u);else if(DK)DK.openUrl(u);else window.open(u,'_blank','noopener')};
+function showReady(n){updReady=0;$('#uT').textContent=(PLAT=='web'?'Yeni sürüm var (v':'Yeni sürüm hazır (v')+n+')';$('#uM').textContent=(upd&&upd.notes)||'Yeni özellikler ve düzeltmeler içerir.';$('#uI').textContent=PLAT=='web'?(location.protocol.indexOf('http')==0?'Sayfayı yenile':'İndir'):'Şimdi yükle';if(!$('#upd').open)$('#upd').showModal()}
+window.onUpd=p=>toast('Güncelleme indiriliyor %'+p,1500);
+window.onUpdReady=n=>{if(full)updReady=n;else showReady(n)};
+window.onUpdFail=()=>toast('Güncelleme indirilemedi veya doğrulanamadı, daha sonra tekrar denenecek',4000);
+if(DK&&DK.onProgress)DK.onProgress(p=>window.onUpd(p));
+async function checkUpd(manual){if(!repoOk()||(PLAT=='web'&&!VER)){if(manual)toast('Bu sürümde otomatik güncelleme yok');return}
+try{const j=await(await fetch('https://api.github.com/repos/'+REPO+'/releases/latest')).json();S.lastCheck=Date.now();save();
+if(!/^v\d+$/.test(j.tag_name||''))throw 0;const n=parseInt(j.tag_name.slice(1),10);
+if(n<=VER){if(manual)toast('Uygulama güncel (sürüm '+VER+')');return}
+upd={n,notes:String(j.body||'')};S.updNotes=upd.notes;save();
+if(PLAT=='web'){updReady=n;if(!full)showReady(n);return}
+// güvenlik: yalnızca bu deponun release dosyaları ve SHA-256 özeti doğrulanır
+const nm=PLAT=='android'?'EE-TV.apk':'EE-TV.exe',base='https://github.com/'+REPO+'/releases/download/',as=j.assets||[];
+const a=as.filter(x=>x.name==nm)[0],h=as.filter(x=>x.name==nm+'.sha256')[0];
+if(!a||!h||a.browser_download_url.indexOf(base)!=0||h.browser_download_url.indexOf(base)!=0)throw 0;
+const sha=((await(await fetch(h.browser_download_url)).text()).match(/[0-9a-f]{64}/i)||[])[0];if(!sha)throw 0;
+const pv=PLAT=='android'?AB.pendingVersion():await DK.pending();if(pv>=n){updReady=n;if(!full)showReady(n);return}
+toast('Yeni sürüm bulundu (v'+n+'), arka planda indiriliyor…',4000);
+if(PLAT=='android')AB.downloadUpdate(a.browser_download_url,n,sha);else DK.download(a.browser_download_url,sha,n).then(ok=>ok?window.onUpdReady(n):window.onUpdFail())
+}catch(e){if(manual)toast('Güncelleme denetlenemedi')}}
+$('#uI').onclick=()=>{if(PLAT=='android'){try{AB.installUpdate()}catch(e){}}else if(PLAT=='desktop')DK.install();else if(location.protocol.indexOf('http')==0)location.reload();else openExt('https://github.com/'+REPO+'/releases/latest')};
+$('#uL').onclick=()=>$('#upd').close();$('#bUpd').onclick=()=>checkUpd(true);
+$('#verT').textContent=PLAT=='web'?(VER?'Web sürümü '+VER:'Web sürümü'):'Sürüm '+VER;if(!repoOk())$('#bUpd').style.display='none';
+const TGU=tgUrl();if(TGU){$('#bTg').style.display='';$('#bTg').onclick=()=>openExt(TGU)}
+// her açılışta: indirilmiş güncelleme varsa göster, yoksa 48 saatte bir denetle
+setTimeout(async()=>{try{const p=PLAT=='android'?AB.pendingVersion():PLAT=='desktop'?await DK.pending():0;if(p>VER){upd={n:p,notes:S.updNotes||''};updReady=p;if(!full)showReady(p)}else if(Date.now()-(S.lastCheck||0)>48*36e5)checkUpd(false)}catch(e){}},8000);
 setAp(0);
 (async()=>{await loadItems();draw();loadEpg();setTimeout(async()=>{for(const l of S.lists)if((l.url||l.xt)&&Date.now()-l.t>H8)await refresh(l,true)},12000)})();
 </script></body></html>
