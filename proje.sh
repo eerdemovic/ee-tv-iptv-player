@@ -79,6 +79,7 @@ cat > app/src/main/AndroidManifest.xml <<'EEOF'
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
     <uses-feature android:name="android.software.leanback" android:required="false"/>
 
@@ -128,15 +129,15 @@ EEOF
 cat > app/src/main/res/values/styles.xml <<'EEOF'
 <resources>
     <style name="AppTheme" parent="@android:style/Theme.DeviceDefault.NoActionBar">
-        <item name="android:windowBackground">#FF0C0F16</item>
-        <item name="android:statusBarColor">#FF0C0F16</item>
-        <item name="android:navigationBarColor">#FF0C0F16</item>
+        <item name="android:windowBackground">#FF090B10</item>
+        <item name="android:statusBarColor">#FF090B10</item>
+        <item name="android:navigationBarColor">#FF090B10</item>
     </style>
 </resources>
 EEOF
 cat > app/src/main/res/values/colors.xml <<'EEOF'
 <resources>
-    <color name="ic_bg">#0C0F16</color>
+    <color name="ic_bg">#0A0C12</color>
 </resources>
 EEOF
 cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EEOF'
@@ -157,7 +158,14 @@ package com.eetv.app;
 
 import android.app.Activity;
 import android.app.PictureInPictureParams;
+import android.Manifest;
+import android.app.DownloadManager;
 import android.app.UiModeManager;
+import android.content.ContentValues;
+import android.os.Environment;
+import android.os.Handler;
+import android.provider.MediaStore;
+import java.io.OutputStream;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
@@ -196,7 +204,7 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         w = new WebView(this);
-        w.setBackgroundColor(0xFF0C0F16);
+        w.setBackgroundColor(0xFF090B10);
         w.setOverScrollMode(View.OVER_SCROLL_NEVER);
         setContentView(w);
         WebSettings s = w.getSettings();
@@ -273,7 +281,10 @@ public class MainActivity extends Activity {
         if (r > 2.39f) { a = 239; b = 100; }
         else if (r < 0.42f) { a = 42; b = 100; }
         PictureInPictureParams.Builder p = new PictureInPictureParams.Builder().setAspectRatio(new Rational(a, b));
-        if (Build.VERSION.SDK_INT >= 31) p.setAutoEnterEnabled(auto);
+        if (Build.VERSION.SDK_INT >= 31) {
+            p.setAutoEnterEnabled(auto);
+            p.setSeamlessResizeEnabled(false); // geçişte video kaybolmasın
+        }
         return p.build();
     }
 
@@ -289,14 +300,20 @@ public class MainActivity extends Activity {
     @Override
     public void onPictureInPictureModeChanged(boolean in, Configuration c) {
         super.onPictureInPictureModeChanged(in, c);
+        if (in) { w.onResume(); w.resumeTimers(); } // küçük pencerede WebView durdurulmasın
         w.evaluateJavascript("window.onPip&&window.onPip(" + in + ")", null);
     }
 
     @Override
     protected void onStop() {
         super.onStop();
-        // Küçük pencerede değilsek (ekran kapandı, başka uygulama, küçük pencere kapatıldı) yayını duraklat
-        if (!isInPictureInPictureMode()) w.evaluateJavascript("window.onBg&&window.onBg()", null);
+        // Geçiş sırasında onStop erken gelebilir: kısa süre sonra gerçekten küçük pencerede değilsek yayını duraklat
+        new Handler().postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (!isInPictureInPictureMode() && !hasWindowFocus()) w.evaluateJavascript("window.onBg&&window.onBg()", null);
+            }
+        }, 450);
     }
 
     @Override
@@ -445,8 +462,8 @@ public class MainActivity extends Activity {
         public boolean isTv() { return tvMode(); }
 
         @JavascriptInterface
-        public void pip(final boolean playing, final int vw, final int vh) {
-            canPip = playing && !tvMode();
+        public void pip(final boolean active, final int vw, final int vh) {
+            canPip = active && !tvMode();
             lastW = vw; lastH = vh;
             runOnUiThread(new Runnable() {
                 @Override
@@ -454,6 +471,90 @@ public class MainActivity extends Activity {
                     try { setPictureInPictureParams(pipParams(vw, vh, canPip)); } catch (Exception e) { }
                 }
             });
+        }
+
+        @JavascriptInterface
+        public void enterPip() {
+            if (tvMode()) return;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try { enterPictureInPictureMode(pipParams(lastW, lastH, false)); }
+                    catch (Exception e) { toastLong("Bu cihazda küçük pencere desteklenmiyor veya ayarlardan kapalı"); }
+                }
+            });
+        }
+
+        private String safe(String n) {
+            String x = n == null ? "" : n.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", " ").trim();
+            if (x.length() > 120) x = x.substring(0, 120);
+            return x.length() == 0 ? "EE-TV" : x;
+        }
+
+        private boolean storageOk() {
+            if (Build.VERSION.SDK_INT >= 29) return true;
+            if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED) return true;
+            requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 9);
+            toastLong("Depolama izni ver, sonra indirmeyi tekrar başlat");
+            return false;
+        }
+
+        @JavascriptInterface
+        public void download(final String url, final String name) {
+            if (url == null) return;
+            Uri u = Uri.parse(url);
+            if (!("http".equals(u.getScheme()) || "https".equals(u.getScheme()))) return;
+            final String fn = safe(name);
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        if (!storageOk()) return;
+                        DownloadManager.Request r = new DownloadManager.Request(Uri.parse(url));
+                        r.setTitle(fn);
+                        r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                        r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "EE TV/" + fn);
+                        ((DownloadManager) getSystemService(DOWNLOAD_SERVICE)).enqueue(r);
+                    } catch (Exception e) {
+                        toastLong("İndirme başlatılamadı");
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void saveText(final String name, final String text) {
+            if (text == null || text.length() > 8000000) return;
+            final String fn = safe(name);
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        OutputStream os;
+                        if (Build.VERSION.SDK_INT >= 29) {
+                            ContentValues cv = new ContentValues();
+                            cv.put(MediaStore.Downloads.DISPLAY_NAME, fn);
+                            cv.put(MediaStore.Downloads.MIME_TYPE, "text/plain");
+                            cv.put(MediaStore.Downloads.RELATIVE_PATH, "Download/EE TV");
+                            Uri out = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                            if (out == null) throw new Exception("uri");
+                            os = getContentResolver().openOutputStream(out);
+                        } else {
+                            if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                                runOnUiThread(new Runnable() { @Override public void run() { storageOk(); } });
+                                return;
+                            }
+                            File d = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "EE TV");
+                            d.mkdirs();
+                            os = new FileOutputStream(new File(d, fn));
+                        }
+                        os.write(text.getBytes("UTF-8"));
+                        os.close();
+                    } catch (Exception e) {
+                        toastLong("Dosya kaydedilemedi");
+                    }
+                }
+            }).start();
         }
 
         @JavascriptInterface
@@ -488,7 +589,8 @@ cat > desktop/package.json <<'EEOF'
     "productName": "EE TV",
     "files": ["main.js", "preload.js", "index.html", "hls.min.js", "build/icon.png"],
     "win": { "target": ["portable", "nsis"], "icon": "build/icon.png" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+    "portable": { "artifactName": "EE-TV.exe" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "artifactName": "EE-TV-Setup.exe" }
   }
 }
 EEOF
@@ -510,7 +612,7 @@ if (!app.requestSingleInstanceLock()) { app.quit(); }
 
 const OPEN_OK = /^https:\/\/(t\.me|telegram\.me|github\.com)\//;     // dışarı açılabilen adresler
 const hostOk = (h) => h === 'github.com' || h.endsWith('.githubusercontent.com');
-const tmpFile = () => path.join(app.getPath('temp'), 'EE-TV-update.exe');
+const tmpFile = () => path.join(app.getPath('temp'), process.env.PORTABLE_EXECUTABLE_FILE ? 'EE-TV-update.exe' : 'EE-TV-Setup-update.exe');
 const metaFile = () => path.join(app.getPath('userData'), 'update.json');
 const build = () => parseInt(app.getVersion().split('.')[1], 10) || 0;
 
@@ -540,6 +642,33 @@ function download(url, dest, onP, hops = 0) {
 }
 
 ipcMain.on('get-build', (e) => { e.returnValue = build(); });
+ipcMain.on('get-portable', (e) => { e.returnValue = !!process.env.PORTABLE_EXECUTABLE_FILE; });
+
+// ---- içerik indirme (İndirilenler/EE TV)
+const safeName = (n) => String(n || 'EE-TV').replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'EE-TV';
+const dlDir = () => { const d = path.join(app.getPath('downloads'), 'EE TV'); fs.mkdirSync(d, { recursive: true }); return d; };
+const uniq = (dir, n) => {
+  let p = path.join(dir, n), i = 1; const x = path.extname(n), b = path.basename(n, x);
+  while (fs.existsSync(p)) p = path.join(dir, b + ' (' + (i++) + ')' + x);
+  return p;
+};
+let pendingDl = [];
+ipcMain.handle('save-url', (e, u, name) => {
+  try {
+    const U = new URL(String(u));
+    if (U.protocol !== 'http:' && U.protocol !== 'https:') return false;
+    pendingDl.push(safeName(name));
+    e.sender.downloadURL(U.href);
+    return true;
+  } catch (x) { return false; }
+});
+ipcMain.handle('save-text', (e, name, text) => {
+  try {
+    if (typeof text !== 'string' || text.length > 8000000) return false;
+    fs.writeFileSync(uniq(dlDir(), safeName(name)), text, 'utf8');
+    return true;
+  } catch (x) { return false; }
+});
 ipcMain.handle('open-url', (e, u) => { if (typeof u === 'string' && OPEN_OK.test(u)) shell.openExternal(u); });
 ipcMain.handle('upd-dl', async (e, url, sha, ver) => {
   try {
@@ -569,9 +698,8 @@ ipcMain.handle('upd-install', () => {
     spawn('cmd.exe', ['/d', '/s', '/c', '"' + cmd + '"'], { detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true }).unref();
     setTimeout(() => app.quit(), 300);
   } else {
-    const dst = path.join(app.getPath('downloads'), 'EE-TV-yeni.exe');
-    fs.copyFileSync(src, dst);
-    shell.openPath(dst);
+    // kurulumlu sürüm: indirilen kurulum dosyası sessizce çalışır, bitince uygulama yeniden açılır
+    spawn(src, ['/S', '--updated', '--force-run'], { detached: true, stdio: 'ignore' }).unref();
     setTimeout(() => app.quit(), 500);
   }
   return true;
@@ -581,12 +709,12 @@ function createWindow() {
   Menu.setApplicationMenu(null);
   const win = new BrowserWindow({
     width: 1366, height: 820, minWidth: 900, minHeight: 560, title: 'EE TV',
-    backgroundColor: '#0c0f16', autoHideMenuBar: true,
+    backgroundColor: '#090b10', autoHideMenuBar: true, show: false,
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: {
       webSecurity: false,            // IPTV sunucularına CORS engeli olmadan erişim (yalnızca yerel sayfa yüklenir)
       contextIsolation: true, sandbox: true, nodeIntegration: false,
-      backgroundThrottling: false,
+      backgroundThrottling: false, spellcheck: false,
       preload: path.join(__dirname, 'preload.js')
     }
   });
@@ -596,6 +724,19 @@ function createWindow() {
   win.webContents.on('before-input-event', (e, i) => {
     if (i.type === 'keyDown' && i.key === 'F11') { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }
   });
+  win.webContents.session.on('will-download', (ev, item, wc) => {
+    if (!pendingDl.length) { ev.preventDefault(); return; }   // yalnızca uygulamanın başlattığı indirmeler
+    const nm = pendingDl.shift();
+    item.setSavePath(uniq(dlDir(), nm));
+    let last = -10;
+    item.on('updated', () => {
+      const t = item.getTotalBytes();
+      if (t > 0) { const p = Math.floor(item.getReceivedBytes() * 100 / t); if (p >= last + 10 && p < 100) { last = p; wc.send('dl-progress', p); } }
+    });
+    item.once('done', (e2, st) => wc.send('dl-progress', st === 'completed' ? 100 : -1));
+  });
+  win.once('ready-to-show', () => win.show());   // beyaz/boş pencere görünmeden, hazır olunca aç
+  setTimeout(() => { if (!win.isDestroyed() && !win.isVisible()) win.show(); }, 4000);
   win.loadFile('index.html');
 }
 
@@ -610,8 +751,12 @@ EEOF
 cat > desktop/preload.js <<'EEOF'
 const { contextBridge, ipcRenderer } = require('electron');
 const build = ipcRenderer.sendSync('get-build');
+const portable = ipcRenderer.sendSync('get-portable');
 contextBridge.exposeInMainWorld('EEDesktop', {
-  build,
+  build, portable,
+  saveUrl: (u, n) => ipcRenderer.invoke('save-url', u, n),
+  saveText: (n, t) => ipcRenderer.invoke('save-text', n, t),
+  onDl: (cb) => ipcRenderer.on('dl-progress', (e, p) => cb(p)),
   openUrl: (u) => ipcRenderer.invoke('open-url', u),
   download: (url, sha, ver) => ipcRenderer.invoke('upd-dl', url, sha, ver),
   install: () => ipcRenderer.invoke('upd-install'),
@@ -620,13 +765,99 @@ contextBridge.exposeInMainWorld('EEDesktop', {
 });
 EEOF
 base64 -d > app/src/main/res/drawable-nodpi/ic_fg.png <<'EEOF'
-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
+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
+ABAwAAQMAAQMAAQMAAQMAAEDAAEDAAEDQMAA4EeECfZWRptWWO7quZ7u6q74AgMAAQNAwABAwABAwAAQMBMAIGAAIGAAIGAACBgA
+CBgACBgAAgYAAgYAAgYAAgaAgAGAgAGAgAEgYAAgYAAgYAAIGAAIGAAIGAAIGAACBgACBgACBgAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAGwjTMAuymjTCmv0XL0NJP8HBuJlbxAwPKbYHQQMjyj2R8AAQMAAQMAAEDBIfs5tfxAw8IjaHQQMjyn2BgAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAnvAEzQT4RMmhJPQAAAABJRU5ErkJggg==
 EEOF
 base64 -d > app/src/main/res/drawable-xhdpi/banner.png <<'EEOF'
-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
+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
+hNu3bz979ixw+68AA1BNKysrd+7cWfPwQqGQTCYb/Bo2te7Y7b+kiHTeH6mVUw31yMZ6/V4AZsAAIMAAgAADgAADAAIMAAIMAARu
+QwIAM2AAEGAAQIABQIABAAEGAAEGAAQYAAQYABBgABBgABBgAECAAaARtLgENa3z/kjtnvyDP/3Vv0HADBj1df4AAkxj1EuDAQEG
+AAQYAASYwA4m3wJAgKmPeqkv0MiaWnfsdhUAwAwYAAQYABBgABBgAECAAUCAAQABBgABBgABdgkAQIABQIABAAEGAAEGAAQYAAQY
+ABBgABBgAECAAUCAAUCAAQABBgABBgAEGAAEGAAQYAAQYABAgAFAgAFAgAEAAQYAAQYABBgABBgAEGAAEGAAQIABQIABQIABAAEG
+AAEGAAQYAAQYABBgABBgAECAAUCAAUCAAQABBgABBgAEGAAEGAAQYAAQYABAgAFAgAFAgAEAAQYAAQYABBgABBgAEGAAEGAAQIAB
+QIABQIABAAEGAAEGAAQYAAQYABBgABBgAECAAUCAAUCAAQABBgABBgAEGAAEGAAQYAAQYABAgAFAgAFAgAEAAQYAAQYABBgABBgA
+EGAAEGAAQIABQIABQIABAAEGAAEGAAQYAAQYABBgABBgAECAAUCAAQABBgABBgABBgAEGAAEGAAQYAAQYABAgAFAgAEAAQYAAQYA
+AQYABBgABBgAEGAAEGAAQIABQIABAAEGgFfnX7cG45RDM2iNAAAAAElFTkSuQmCC
 EEOF
 base64 -d > desktop/build/icon.png <<'EEOF'
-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
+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
 EEOF
 cp index.html app/src/main/assets/index.html
 cp index.html desktop/index.html
@@ -634,3 +865,4 @@ sed -i "s|__REPO__|${GITHUB_REPOSITORY:-}|g;s|__TELEGRAM__|${TELEGRAM:-}|g;s|__B
 sed -i "s|\"version\": \"1.0.0\"|\"version\": \"1.${GITHUB_RUN_NUMBER:-0}.0\"|" desktop/package.json
 curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js -o app/src/main/assets/hls.min.js || echo "hls.js indirilemedi, internetten yuklenecek"
 cp app/src/main/assets/hls.min.js desktop/hls.min.js 2>/dev/null || true
+
