@@ -861,7 +861,9 @@ ADD4BYAYAMDQFwBiAABDXwCIAQAMfQEgCAAw8AWAIADAwBcAogDAsEcAIBAAA54f9Qviu1GMwJVURQAA
 EEOF
 cp index.html app/src/main/assets/index.html
 cp index.html desktop/index.html
-sed -i "s|__REPO__|${GITHUB_REPOSITORY:-}|g;s|__TELEGRAM__|${TELEGRAM:-}|g;s|__BUILD__|${GITHUB_RUN_NUMBER:-0}|g" app/src/main/assets/index.html desktop/index.html
+esc() { printf '%s' "$1" | sed 's/[&|\\]/\\&/g'; }
+R_URL=$(esc "${REPORT_URL:-}"); P_URL=$(esc "${PROXY_URL:-}")
+sed -i "s|__REPO__|${GITHUB_REPOSITORY:-}|g;s|__TELEGRAM__|${TELEGRAM:-}|g;s|__BUILD__|${GITHUB_RUN_NUMBER:-0}|g;s|__REPORT__|${R_URL}|g;s|__PROXY__|${P_URL}|g" app/src/main/assets/index.html desktop/index.html
 sed -i "s|\"version\": \"1.0.0\"|\"version\": \"1.${GITHUB_RUN_NUMBER:-0}.0\"|" desktop/package.json
 curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js -o app/src/main/assets/hls.min.js || echo "hls.js indirilemedi, internetten yuklenecek"
 cp app/src/main/assets/hls.min.js desktop/hls.min.js 2>/dev/null || true
