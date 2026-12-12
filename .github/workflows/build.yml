@@ -84,40 +84,8 @@ jobs:
         with:
           name: out-windows
           path: out/*
-  web:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Proje dosyalarini olustur
-        run: bash proje.sh
-      - name: Web dosyalari
-        run: |
-          mkdir -p web out
-          cp app/src/main/assets/index.html web/index.html
-          cp app/src/main/assets/hls.min.js web/ || true
-          cp web/index.html out/EE-TV.html
-      - uses: actions/upload-artifact@v4
-        with:
-          name: out-web
-          path: out/*
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: web
-  pages:
-    needs: web
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.dep.outputs.page_url }}
-    steps:
-      - id: dep
-        uses: actions/deploy-pages@v4
   release:
-    needs: [android, windows, web]
+    needs: [android, windows]
     if: ${{ always() && needs.android.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
@@ -128,9 +96,62 @@ jobs:
           pattern: out-*
           merge-multiple: true
           path: out
+      - name: Surum aciklamasi
+        run: |
+          cat > release.md <<'EEOF'
+          ## 🇹🇷 Türkçe
+
+          **EE TV**: Android, Android TV ve Windows için sade, hızlı IPTV oynatıcı. Tasarım: @eerdemovic
+
+          **Özellikler**
+          - Netflix tarzı ana sayfa: her gün değişen film ve dizi önerileri
+          - Canlı TV, Filmler, Diziler; M3U ve Xtream Codes desteği
+          - Listeler 8 saatte bir otomatik güncellenir, hesap bilgisi paneli
+          - Favoriler, son izlenenler, kaldığın yerden devam, arama
+          - Ses (dublaj) ve altyazı seçimi; internetten altyazı bulup izlerken ekleme
+          - Seçtiğin altyazıyla içerik indirme
+          - İnternet hızına göre otomatik önyükleme (elle ayarlanabilir)
+          - Küçük pencere (PiP), çoklu ekran, Android TV desteği
+          - Mobilde kaydırarak kategori değiştirme
+          - Uygulama içinden hata bildirme, güvenli (SHA-256 doğrulamalı) güncelleme
+
+          **Dosyalar**
+          - `EE-TV.apk`: Android telefon, tablet, TV (Android 8+)
+          - `EE-TV-Setup.exe`: Windows kurulum (hızlı açılır, önerilir)
+          - `EE-TV.exe`: Windows taşınabilir sürüm
+          - `.sha256`: dosya bütünlüğü doğrulaması içindir
+
+          **Önemli:** EE TV bir içerik sağlayıcı değildir; yayın veya liste içermez, yalnızca senin sahip olduğun IPTV aboneliğini oynatır. Android'de güncelleme senin onayınla kurulur.
+
+          ---
+
+          ## 🇬🇧 English
+
+          **EE TV**: a clean, fast IPTV player for Android, Android TV and Windows. Designed by @eerdemovic
+
+          **Features**
+          - Netflix-style home with daily rotating movie and series picks
+          - Live TV, Movies and Series; M3U and Xtream Codes support
+          - Playlists auto-refresh every 8 hours, account info panel
+          - Favorites, recently watched, resume playback, search
+          - Audio (dub) and subtitle selection; find and add subtitles online while watching
+          - Download content with your chosen subtitle
+          - Automatic pre-buffering based on your internet speed (manual override available)
+          - Picture-in-Picture, multi-screen, Android TV support
+          - Swipe between categories on mobile
+          - In-app bug reporting, secure updates verified with SHA-256
+
+          **Files**
+          - `EE-TV.apk`: Android phone, tablet, TV (Android 8+)
+          - `EE-TV-Setup.exe`: Windows installer (starts faster, recommended)
+          - `EE-TV.exe`: Windows portable version
+          - `.sha256`: integrity check files only
+
+          **Important:** EE TV is not a content provider. It includes no channels or playlists and only plays an IPTV subscription you own. On Android, updates are installed with your confirmation.
+          EEOF
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
           name: EE TV v${{ github.run_number }}
-          body: ${{ github.event.head_commit.message }}
+          body_path: release.md
           files: out/*
