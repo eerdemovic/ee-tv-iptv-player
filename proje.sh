@@ -161,6 +161,11 @@ import android.app.PictureInPictureParams;
 import android.Manifest;
 import android.app.DownloadManager;
 import android.app.UiModeManager;
+import android.database.Cursor;
+import android.util.Base64;
+import java.io.ByteArrayOutputStream;
+import java.util.Iterator;
+import org.json.JSONObject;
 import android.content.ContentValues;
 import android.os.Environment;
 import android.os.Handler;
@@ -198,6 +203,7 @@ public class MainActivity extends Activity {
     private volatile boolean canPip = false;
     private volatile int lastW = 0, lastH = 0;
     private volatile boolean downloading = false;
+    private volatile String ua = "";
 
     @Override
     protected void onCreate(Bundle b) {
@@ -209,6 +215,7 @@ public class MainActivity extends Activity {
         setContentView(w);
         WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true);
+        ua = s.getUserAgentString();
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
@@ -499,8 +506,10 @@ public class MainActivity extends Activity {
             return false;
         }
 
+        // İçerik indirme: Android'in indirme yöneticisi + oynatıcıyla aynı tarayıcı kimliği (bazı sağlayıcılar başka kimlikleri reddeder)
         @JavascriptInterface
-        public void download(final String url, final String name) {
+        public void download(final String url, final String name, final String tag0) {
+            final String tag = tag0 == null ? "" : tag0.replaceAll("[^A-Za-z0-9_-]", "");
             if (url == null) return;
             Uri u = Uri.parse(url);
             if (!("http".equals(u.getScheme()) || "https".equals(u.getScheme()))) return;
@@ -509,17 +518,112 @@ public class MainActivity extends Activity {
                 @Override
                 public void run() {
                     try {
-                        if (!storageOk()) return;
+                        if (!storageOk()) { dlState(tag, "fail", 0, 9001, 0); return; }
+                        DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
                         DownloadManager.Request r = new DownloadManager.Request(Uri.parse(url));
+                        if (ua != null && ua.length() > 0) r.addRequestHeader("User-Agent", ua);
                         r.setTitle(fn);
+                        r.setDescription("EE TV");
+                        r.setAllowedOverMetered(true);
+                        r.setAllowedOverRoaming(true);
                         r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                        r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "EE TV/" + fn);
-                        ((DownloadManager) getSystemService(DOWNLOAD_SERVICE)).enqueue(r);
+                        try { r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "EE TV/" + fn); }
+                        catch (Exception e1) { r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fn); }
+                        long id = dm.enqueue(r);
+                        watchDl(dm, id, tag);
                     } catch (Exception e) {
-                        toastLong("İndirme başlatılamadı");
+                        dlState(tag, "fail", 0, 9002, 0);
                     }
                 }
             });
+        }
+
+        private void dlState(String tag, String st, int pct, int reason, long bytes) {
+            js("window.onDlState&&window.onDlState('" + tag + "','" + st + "'," + pct + "," + reason + "," + bytes + ")");
+        }
+
+        private void watchDl(final DownloadManager dm, final long id, final String tag) {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    int last = -2; String lastSt = "";
+                    for (int i = 0; i < 40000; i++) {
+                        try { Thread.sleep(1500); } catch (Exception e) { return; }
+                        Cursor c = null;
+                        try {
+                            c = dm.query(new DownloadManager.Query().setFilterById(id));
+                            if (c == null || !c.moveToFirst()) { dlState(tag, "fail", 0, 9003, 0); return; }
+                            int st = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                            long so = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                            long tot = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                            int rs = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));
+                            int pct = tot > 0 ? (int) (so * 100 / tot) : -1;
+                            String s = st == DownloadManager.STATUS_SUCCESSFUL ? "done" : st == DownloadManager.STATUS_FAILED ? "fail"
+                                : st == DownloadManager.STATUS_PAUSED ? "pause" : st == DownloadManager.STATUS_RUNNING ? "run" : "wait";
+                            if (pct != last || !s.equals(lastSt)) { last = pct; lastSt = s; dlState(tag, s, pct, rs, so); }
+                            if (st == DownloadManager.STATUS_SUCCESSFUL || st == DownloadManager.STATUS_FAILED) return;
+                        } catch (Exception e) {
+                            return;
+                        } finally {
+                            if (c != null) c.close();
+                        }
+                    }
+                }
+            }).start();
+        }
+
+        // Altyazı servisleri gibi tarayıcı kısıtına (CORS) takılan istekler için yerel HTTP
+        @JavascriptInterface
+        public void http(final String id0, final String url, final String method0, final String headers, final String body) {
+            final String id = id0 == null ? "" : id0.replaceAll("[^A-Za-z0-9_]", "");
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    HttpURLConnection c = null;
+                    try {
+                        String cur = url, m = method0 == null || method0.length() == 0 ? "GET" : method0.toUpperCase();
+                        int code = 0;
+                        for (int i = 0; i < 7; i++) {
+                            URL U = new URL(cur);
+                            String pr = U.getProtocol();
+                            if (!"http".equals(pr) && !"https".equals(pr)) throw new Exception("protokol");
+                            c = (HttpURLConnection) U.openConnection();
+                            c.setInstanceFollowRedirects(false);
+                            c.setConnectTimeout(15000);
+                            c.setReadTimeout(25000);
+                            c.setRequestProperty("User-Agent", ua);
+                            if (headers != null && headers.length() > 2) {
+                                JSONObject h = new JSONObject(headers);
+                                Iterator<String> it = h.keys();
+                                while (it.hasNext()) { String k = it.next(); c.setRequestProperty(k, h.getString(k)); }
+                            }
+                            c.setRequestMethod("POST".equals(m) ? "POST" : "GET");
+                            if ("POST".equals(m) && body != null) {
+                                c.setDoOutput(true);
+                                OutputStream os = c.getOutputStream();
+                                os.write(body.getBytes("UTF-8"));
+                                os.close();
+                            }
+                            code = c.getResponseCode();
+                            String loc = c.getHeaderField("Location");
+                            if (code >= 300 && code < 400 && loc != null) { cur = new URL(U, loc).toString(); c.disconnect(); m = "GET"; continue; }
+                            break;
+                        }
+                        InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+                        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                        if (in != null) {
+                            byte[] buf = new byte[16384]; int n;
+                            while ((n = in.read(buf)) > 0) { bo.write(buf, 0, n); if (bo.size() > 12 * 1024 * 1024) throw new Exception("yanıt çok büyük"); }
+                            in.close();
+                        }
+                        js("window.__nh&&window.__nh('" + id + "'," + code + ",'" + Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP) + "','')");
+                    } catch (Exception e) {
+                        js("window.__nh&&window.__nh('" + id + "',0,''," + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
+                    } finally {
+                        if (c != null) try { c.disconnect(); } catch (Exception e) {}
+                    }
+                }
+            }).start();
         }
 
         @JavascriptInterface
@@ -595,7 +699,7 @@ cat > desktop/package.json <<'EEOF'
 }
 EEOF
 cat > desktop/main.js <<'EEOF'
-const { app, BrowserWindow, Menu, shell, ipcMain, session } = require('electron');
+const { app, BrowserWindow, Menu, shell, ipcMain, session, net } = require('electron');
 const fs = require('fs'), path = require('path'), https = require('https'), crypto = require('crypto');
 const { spawn } = require('child_process');
 
@@ -653,14 +757,32 @@ const uniq = (dir, n) => {
   return p;
 };
 let pendingDl = [];
-ipcMain.handle('save-url', (e, u, name) => {
+ipcMain.handle('save-url', (e, u, name, tag) => {
   try {
     const U = new URL(String(u));
     if (U.protocol !== 'http:' && U.protocol !== 'https:') return false;
-    pendingDl.push(safeName(name));
+    pendingDl.push({ n: safeName(name), tag: String(tag || '').replace(/[^\w-]/g, '') });
     e.sender.downloadURL(U.href);
     return true;
   } catch (x) { return false; }
+});
+// Altyazı servisleri gibi tarayıcı kısıtına (CORS) takılan istekler için yerel HTTP
+ipcMain.handle('http', async (e, u, o) => {
+  let t;
+  try {
+    const U = new URL(String(u));
+    if (U.protocol !== 'http:' && U.protocol !== 'https:') return { s: 0, err: 'protokol' };
+    o = o || {};
+    const ac = new AbortController(); t = setTimeout(() => ac.abort(), 25000);
+    const h = {};
+    Object.entries(o.headers || {}).forEach(([k, v]) => { if (typeof v === 'string' && /^[\w-]{1,60}$/.test(k)) h[k] = v; });
+    const post = o.method === 'POST';
+    const r = await net.fetch(U.href, { method: post ? 'POST' : 'GET', headers: h, body: post ? String(o.body || '') : undefined, signal: ac.signal, redirect: 'follow' });
+    const b = Buffer.from(await r.arrayBuffer());
+    if (b.length > 12 * 1024 * 1024) return { s: 0, err: 'yanıt çok büyük' };
+    return { s: r.status, b: b.toString('base64') };
+  } catch (x) { return { s: 0, err: String((x && x.message) || x) }; }
+  finally { clearTimeout(t); }
 });
 ipcMain.handle('save-text', (e, name, text) => {
   try {
@@ -726,14 +848,17 @@ function createWindow() {
   });
   win.webContents.session.on('will-download', (ev, item, wc) => {
     if (!pendingDl.length) { ev.preventDefault(); return; }   // yalnızca uygulamanın başlattığı indirmeler
-    const nm = pendingDl.shift();
-    item.setSavePath(uniq(dlDir(), nm));
+    const pd = pendingDl.shift(), send = (st, pct, reason) => { try { wc.send('dl-progress', { tag: pd.tag, st, pct, reason: reason || '', bytes: item.getReceivedBytes() }); } catch (x) {} };
+    item.setSavePath(uniq(dlDir(), pd.n));
     let last = -10;
-    item.on('updated', () => {
+    send('run', 0);
+    item.on('updated', (e2, state) => {
+      if (state === 'interrupted') { send('pause', last, 'kesildi'); return; }
       const t = item.getTotalBytes();
-      if (t > 0) { const p = Math.floor(item.getReceivedBytes() * 100 / t); if (p >= last + 10 && p < 100) { last = p; wc.send('dl-progress', p); } }
+      const p = t > 0 ? Math.floor(item.getReceivedBytes() * 100 / t) : -1;
+      if (p === -1 || p >= last + 2) { last = p; send('run', p); }
     });
-    item.once('done', (e2, st) => wc.send('dl-progress', st === 'completed' ? 100 : -1));
+    item.once('done', (e2, st) => send(st === 'completed' ? 'done' : 'fail', st === 'completed' ? 100 : last, st));
   });
   win.once('ready-to-show', () => win.show());   // beyaz/boş pencere görünmeden, hazır olunca aç
   setTimeout(() => { if (!win.isDestroyed() && !win.isVisible()) win.show(); }, 4000);
@@ -754,7 +879,8 @@ const build = ipcRenderer.sendSync('get-build');
 const portable = ipcRenderer.sendSync('get-portable');
 contextBridge.exposeInMainWorld('EEDesktop', {
   build, portable,
-  saveUrl: (u, n) => ipcRenderer.invoke('save-url', u, n),
+  saveUrl: (u, n, tag) => ipcRenderer.invoke('save-url', u, n, tag),
+  http: (u, o) => ipcRenderer.invoke('http', u, o),
   saveText: (n, t) => ipcRenderer.invoke('save-text', n, t),
   onDl: (cb) => ipcRenderer.on('dl-progress', (e, p) => cb(p)),
   openUrl: (u) => ipcRenderer.invoke('open-url', u),
