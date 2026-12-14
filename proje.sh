@@ -1406,6 +1406,7 @@ function download(url, dest, onP, hops = 0) {
 
 ipcMain.on('get-build', (e) => { e.returnValue = build(); });
 ipcMain.on('get-portable', (e) => { e.returnValue = !!process.env.PORTABLE_EXECUTABLE_FILE; });
+ipcMain.handle('fs-toggle', (e) => { const w = BrowserWindow.fromWebContents(e.sender); if (w) w.setFullScreen(!w.isFullScreen()); return w ? w.isFullScreen() : false; });
 
 // ---- içerik indirme (İndirilenler/EE TV)
 const safeName = (n) => String(n || 'EE-TV').replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'EE-TV';
@@ -1660,14 +1661,16 @@ function createWindow() {
     });
     item.once('done', (e2, st) => send(st === 'completed' ? 'done' : 'fail', st === 'completed' ? 100 : last, st));
   });
-  win.once('ready-to-show', () => win.show());   // beyaz/boş pencere görünmeden, hazır olunca aç
+  win.once('ready-to-show', () => { win.maximize(); win.show(); });
+  win.on('leave-full-screen', () => { try { win.webContents.send('fs-left'); } catch (x) {} });   // beyaz/boş pencere görünmeden, hazır olunca aç
   setTimeout(() => { if (!win.isDestroyed() && !win.isVisible()) win.show(); }, 4000);
   win.loadFile('index.html');
 }
 
 app.whenReady().then(() => {
-  session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(false));
-  session.defaultSession.setPermissionCheckHandler(() => false);
+  // yalnızca tam ekran izni verilir (video tam ekranı); diğer tüm izinler kapalı
+  session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(perm === 'fullscreen'));
+  session.defaultSession.setPermissionCheckHandler((wc, perm) => perm === 'fullscreen');
   createWindow();
 });
 app.on('web-contents-created', (e, c) => c.on('will-attach-webview', (ev) => ev.preventDefault()));
@@ -1687,6 +1690,7 @@ contextBridge.exposeInMainWorld('EEDesktop', {
   dlShow: (p) => ipcRenderer.invoke('dl-show', p),
   openExt: (u) => ipcRenderer.invoke('open-ext', u),
   copy: (t) => ipcRenderer.invoke('copy', t),
+  fs: () => ipcRenderer.invoke('fs-toggle'),
   http: (u, o) => ipcRenderer.invoke('http', u, o),
   saveText: (n, t) => ipcRenderer.invoke('save-text', n, t),
   onDl: (cb) => ipcRenderer.on('dl-progress', (e, p) => cb(p)),

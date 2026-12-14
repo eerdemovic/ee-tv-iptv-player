@@ -380,6 +380,14 @@ body.mob #main #cbar #bPlay{background:var(--a);color:var(--ak);border-color:var
 #cmore input[type=range]{flex:1;width:auto}
 #cgAud .cbt button{flex:1}
 body.mob #bMute{display:none}body.mob #cbar>button,body.mob #cbar .cg>button{min-width:42px;padding:0 8px}body.mob #cbar .cg{gap:6px}
+
+/* koyu açılır listeler (Windows'ta beyaz menü olmasın) */
+:root{color-scheme:dark}select option,select optgroup{background:var(--p2);color:var(--t)}
+/* TV: sistemin sarı odak çerçevesi yerine uygulamanın kendi odak rengi */
+dialog:focus,dialog:focus-visible,#cmore:focus{outline:none!important}
+body.tv :focus{outline:none}
+body.tv button:focus,body.tv select:focus,body.tv input:focus,body.tv textarea:focus,body.tv .chip:focus{outline:3px solid var(--a);outline-offset:2px}
+body.tv .cd:focus,body.tv .kc:focus{outline:none}
 </style>
 <script src="hls.min.js"></script>
 <script>window.Hls||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js"><\/script>')</script>
@@ -464,7 +472,7 @@ body.mob #bMute{display:none}body.mob #cbar>button,body.mob #cbar .cg>button{min
 <label class="f">OpenSubtitles API anahtarı (isteğe bağlı, en geniş arşiv)</label><input id="osKey" placeholder="opensubtitles.com > Hesap > API consumers"><label class="f">SubDL API anahtarı (isteğe bağlı, ek kaynak)</label><input id="subKey" placeholder="subdl.com adresinden ücretsiz alınır"><p class="note">Anahtarsız kaynak (Podnapisi) her zaman denenir. Ücretsiz OpenSubtitles veya SubDL anahtarı girersen o arşivler de aranır; özellikle Türkçe altyazıda sonuç sayısı belirgin artar.</p><div class="row" style="justify-content:flex-end"><button id="gS" class="on">Kaydet</button></div></div>
 <div class="pg" id="pg-net" hidden><p class="note"><b>Bu bir uygulama hatası değil, tarayıcı sınırı:</b> web sürümü, CORS izni vermeyen veya http (şifresiz) çalışan IPTV sunucularına bağlanamaz. Çözüm: Android veya Windows uygulamasını kullanmak ya da bir proxy adresi girmek (kurulum rehberi için Telegram: @eerdemovic). Proxy yalnızca liste ve hesap bilgisini taşır; http yayınlar https sayfada yine de açılmayabilir.</p><p class="note" id="pxS"></p><label class="f">Proxy adresi</label><input id="pxU" placeholder="https://adin.workers.dev/?k=parola&u=" inputmode="url"><div class="row" style="margin-top:12px;justify-content:flex-end"><button id="gPx" class="on">Kaydet</button></div></div>
 <div class="pg" id="pg-look" hidden><label class="f">Tema</label><div class="thg" id="thG"></div><label class="f" style="margin-top:14px">Vurgu rengi</label><div class="row"><input type="color" id="cl" value="#2fe0c0"><button id="clR">Varsayılan</button></div><label class="f" style="display:flex;gap:8px;align-items:center;margin-top:16px"><input type="checkbox" id="sndC" style="width:auto"> Açılış melodisi</label></div>
-<div class="pg" id="pg-app" hidden><div class="row"><span id="verT" style="flex:1;color:var(--m)"></span><button id="bUpd">Güncellemeyi denetle</button></div><p class="note">Güncellemeler 48 saatte bir kendiliğinden denetlenir.</p></div>
+<div class="pg" id="pg-app" hidden><div class="row"><span id="verT" style="flex:1;color:var(--m)"></span><button id="bUpd">Güncellemeyi denetle</button></div><p class="note">Güncellemeler her açılışta (12 saatte bir) kendiliğinden denetlenir.</p></div>
 <div class="pg" id="pg-lists" hidden><p class="note">Listeler 8 saatte bir, uygulama açılınca otomatik güncellenir.</p><div id="ls"></div><div class="row" style="margin-top:10px;justify-content:flex-end"><button id="bRef">Şimdi güncelle</button><button class="on" data-p="menu2">+ Liste ekle</button></div></div>
 </dialog>
 <dialog id="whats"><div class="dh"><h3 id="wT">Yenilikler</h3></div><ul id="wL"></ul><p class="note" style="text-align:center">Kapatmak için pencerenin dışına dokun</p></dialog>
@@ -636,7 +644,7 @@ function ctlMore(on,fc){const c=$('#ctl');on=on==null?!c.classList.contains('mor
 $('#bMore').onclick=()=>ctlMore();$('#bCC').onclick=()=>{ctlMore(true,'#sT');const a=$('#cgAud');a&&a.scrollIntoView({block:'nearest'})};
 document.addEventListener('pointerdown',e=>{const c=$('#ctl');if(c.classList.contains('more')&&!e.target.closest('#cmore,#bMore,#bCC'))ctlMore(false)});
 $('#bPip').onclick=()=>{if(AB&&AB.enterPip){AB.enterPip();return}document.pictureInPictureElement?document.exitPictureInPicture():(V().requestPictureInPicture?V().requestPictureInPicture().catch(()=>toast('Küçük pencere desteklenmiyor')):toast('Küçük pencere desteklenmiyor'))};
-const fs=()=>{if(AB){setFull(!full);return}document.fullscreenElement?document.exitFullscreen():$('#main').requestFullscreen()};
+const fs=()=>{if(AB){setFull(!full);return}if(window.EEDesktop&&EEDesktop.fs){EEDesktop.fs();if(!full)setFull(true);return}document.fullscreenElement?document.exitFullscreen():$('#main').requestFullscreen().catch(()=>{})};
 $('#bFs').onclick=fs;
 
 let locked=false,idleT;const M=$('#main');
@@ -1182,7 +1190,7 @@ if(PLAT=='web'){updReady=n;if(!full)showReady(n);return}
 const nm=PLAT=='android'?'EE-TV.apk':(DK&&DK.portable?'EE-TV.exe':'EE-TV-Setup.exe'),base='https://github.com/'+REPO+'/releases/download/',as=j.assets||[];
 const a=as.filter(x=>x.name==nm)[0],h=as.filter(x=>x.name==nm+'.sha256')[0];
 if(!a||!h||a.browser_download_url.indexOf(base)!=0||h.browser_download_url.indexOf(base)!=0)throw 0;
-const sha=((await(await fetch(h.browser_download_url)).text()).match(/[0-9a-f]{64}/i)||[])[0];if(!sha)throw 0;
+let shr;try{shr=await fetch(h.browser_download_url)}catch(e){if(!NAT())throw e;shr=await natFetch(h.browser_download_url)}const sha=((await shr.text()).match(/[0-9a-f]{64}/i)||[])[0];if(!sha)throw 0;
 const pv=PLAT=='android'?AB.pendingVersion():await DK.pending();if(pv>=n){updReady=n;if(!full)showReady(n);return}
 toast('Yeni sürüm bulundu (v'+n+'), arka planda indiriliyor…',4000);
 if(PLAT=='android')AB.downloadUpdate(a.browser_download_url,n,sha);else DK.download(a.browser_download_url,sha,n).then(ok=>ok?window.onUpdReady(n):window.onUpdFail())
@@ -1192,12 +1200,12 @@ $('#uL').onclick=()=>$('#upd').close();$('#bUpd').onclick=()=>checkUpd(true);
 $('#verT').textContent=PLAT=='web'?(VER?'Web sürümü '+VER:'Web sürümü'):'Sürüm '+VER;if(!repoOk())$('#bUpd').style.display='none';
 const TGU=tgUrl();if(TGU)$('#tTg').style.display='';
 // her açılışta: indirilmiş güncelleme varsa göster, yoksa 48 saatte bir denetle
-setTimeout(async()=>{try{const p=PLAT=='android'?AB.pendingVersion():PLAT=='desktop'?await DK.pending():0;if(p>VER){upd={n:p,notes:S.updNotes||''};updReady=p;if(!full)showReady(p)}else if(Date.now()-(S.lastCheck||0)>48*36e5)checkUpd(false)}catch(e){}},8000);
+setTimeout(async()=>{try{const p=PLAT=='android'?AB.pendingVersion():PLAT=='desktop'?await DK.pending():0;if(p>VER){upd={n:p,notes:S.updNotes||''};updReady=p;if(!full)showReady(p)}else if(Date.now()-(S.lastCheck||0)>12*36e5)checkUpd(false)}catch(e){}},8000);
 // ===== TV güncelleme kurulumu yardımı
 window.onInstallHelp=()=>{$('#ihU').textContent=repoOk()?'https://github.com/'+REPO+'/releases/latest/download/EE-TV.apk':'';if(!$('#ih').open)$('#ih').showModal();setTimeout(()=>$('#ihR').focus(),60)};
 $('#ihS').onclick=()=>{try{AB&&AB.openInstallPerm&&AB.openInstallPerm()}catch(e){}};$('#ihR').onclick=()=>{$('#ih').close();try{AB.installUpdate()}catch(e){}};
 // ===== Performans modu ve optimizasyon
-function isLite(){const m=S.perf||'auto';if(m=='lite')return true;if(m=='high')return false;const dm=navigator.deviceMemory||0,hc=navigator.hardwareConcurrency||0;return(dm&&dm<=2)||(hc&&hc<=2)}
+function isLite(){const m=S.perf||'auto';if(m=='lite')return true;if(m=='high')return false;const dm=navigator.deviceMemory||0,hc=navigator.hardwareConcurrency||0;return TV||(dm&&dm<=2)||(hc&&hc<=2)}
 function perfNote(){const n=$('#perfN');if(n)n.textContent=(S.perf||'auto')=='auto'?'Şu an: '+(isLite()?'Hafif':'Normal')+' mod (cihaz: '+(navigator.deviceMemory?navigator.deviceMemory+' GB bellek, ':'')+(navigator.hardwareConcurrency||'?')+' çekirdek)':S.perf=='lite'?'Animasyonlar kısalır, bellek tamponu küçülür, kalite ekran boyutuyla sınırlanır.':'En yüksek kalite seçilir, tampon belleği büyür.'}
 $('#preC').onchange=e=>{S.pre=e.target.checked;save();toast(S.pre?'Önyükleme açıldı':'Önyükleme kapatıldı: yayınlar hemen başlar',3000)};
 $('#perfM').onchange=e=>{S.perf=e.target.value;save();body.classList.toggle('lite',isLite());perfNote();toast('Performans modu bir sonraki yayında tam uygulanır',3000)};
