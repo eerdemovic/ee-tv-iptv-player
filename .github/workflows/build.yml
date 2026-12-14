@@ -103,6 +103,15 @@ jobs:
 
           **EE TV**: Android, Android TV ve Windows için sade, hızlı IPTV oynatıcı. Tasarım: @eerdemovic
 
+          **Bu sürümde yeni**
+          - İndirme baştan yazıldı (Android, Android TV, Windows): EE TV indirici kopan bağlantıda kaldığı yerden sürer, sağlayıcı reddederse farklı oynatıcı kimliğiyle dener, m3u8 akışlarını tek dosyada birleştirir; olmazsa otomatik olarak sistem indiricisine geçer
+          - İndirme yöntemi seçimi: harici uygulama (ADM, 1DM, VLC), varsayılan tarayıcı veya bağlantıyı kopyalama; Listem'de hız, kalan süre, iptal, tekrar dene ve dosyayı göster
+          - 10 hazır renk teması: Gece, AMOLED siyah, Okyanus, Mor gece, Orman, Gün batımı, Yakut, Altın, Grafit, Lacivert
+          - Yabancı içeriklerde ülke etiketi (DE, EN, FR…); Türkçe içeriklerde etiket gösterilmez
+          - Android TV güncelleme kurulumu düzeltildi: sistem yükleyicisi izin sorusunu kendisi açar; açılmazsa adım adım yardım ve doğrudan indirme adresi
+          - Performans modu (Otomatik / Yüksek / Hafif) ve "Optimizasyonu yenile"; yenilenmiş tampon profilleri
+          - Ayar yedeği (telefondan TV'ye taşı), açılışta son kanalı başlat, harici oynatıcıda aç
+
           **Özellikler**
           - Netflix tarzı ana sayfa: her gün değişen film ve dizi önerileri
           - Canlı TV, Filmler, Diziler; M3U ve Xtream Codes desteği
@@ -129,6 +138,15 @@ jobs:
 
           **EE TV**: a clean, fast IPTV player for Android, Android TV and Windows. Designed by @eerdemovic
 
+          **New in this version**
+          - Rewritten downloads (Android, Android TV, Windows): resumes after connection drops, retries with other player identities, merges m3u8 streams into one file, falls back to the system downloader automatically
+          - Choose how to download: external app (ADM, 1DM, VLC), default browser or copy link; speed, ETA, cancel, retry and show file in My List
+          - 10 colour themes
+          - Country tag on foreign content (DE, EN, FR…); no tag on Turkish content
+          - Fixed update installation on Android TV, with step-by-step help when the permission screen does not open
+          - Performance mode (Auto / High / Lite) and "Refresh optimisation"
+          - Settings backup (move from phone to TV), start with last channel, open in external player
+
           **Features**
           - Netflix-style home with daily rotating movie and series picks
           - Live TV, Movies and Series; M3U and Xtream Codes support
@@ -152,6 +170,7 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
           name: EE TV v${{ github.run_number }}
           body_path: release.md
           files: out/*

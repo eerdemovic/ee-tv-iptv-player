@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#090b10">
 <style>
-:root{--bg:#090b10;--p:#10141c;--p2:#171c27;--b:#232a38;--t:#eef1f6;--m:#8a93a6;--a:#2fe0c0;--ak:#04211c;--r:16px}
+:root{--bg:var(--bg);--p:#10141c;--p2:#171c27;--b:#232a38;--t:#eef1f6;--m:#8a93a6;--a:#2fe0c0;--ak:#04211c;--r:16px}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{background:var(--bg);color:var(--t);font:14px/1.35 'Segoe UI',system-ui,Roboto,sans-serif;overflow:hidden}
@@ -66,7 +66,7 @@ body.pip #grid.multi{grid-template-columns:1fr;grid-template-rows:100%}body.pip 
 
 textarea{font:inherit;color:inherit;background:var(--p2);border:1px solid var(--b);border-radius:10px;padding:9px 11px;width:100%;resize:vertical}
 #whats ul{margin:8px 0 6px;padding:0;list-style:none}#whats li{padding:9px 2px 9px 26px;position:relative;border-bottom:1px solid var(--b)}#whats li:last-child{border:0}#whats li:before{content:'';position:absolute;left:4px;top:15px;width:9px;height:9px;border-radius:50%;background:var(--a)}
-#intro{position:fixed;top:0;left:0;right:0;bottom:0;z-index:1000;background:#090b10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:background .45s;overflow:hidden}
+#intro{position:fixed;top:0;left:0;right:0;bottom:0;z-index:1000;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:background .45s;overflow:hidden}
 #intro.out{background:transparent;pointer-events:none}
 #ilogo{position:relative;width:min(48vw,230px);aspect-ratio:424/356;animation:ipop .75s cubic-bezier(.2,.9,.3,1.15) both}
 #ilogo img{position:absolute;left:0;top:0;width:100%;height:100%;filter:drop-shadow(0 0 18px #2fe0c066)}
@@ -98,7 +98,7 @@ body.mob #bMore.on{background:var(--p2);border-color:var(--a);color:var(--t)}
 body.mob #sT,body.mob #sA{flex:1 1 44%;max-width:none;min-width:0;order:7}
 body.mob #ctl>span{display:none}
 body.mob #ctl>#bFs,body.mob #ctl>#bKeys,body.mob #ctl>#bMulti,body.mob #ctl>#vol,body.app #ctl>#bShot,body.app #ctl>#bRec{display:none}
-body.mob #ctl:not(.more) #sQ,body.mob #ctl:not(.more) #sBuf,body.mob #ctl:not(.more) #sSp,body.mob #ctl:not(.more) #bDl,body.mob #ctl:not(.more) #bAsp,body.mob #ctl:not(.more) #bSleep,body.mob #ctl:not(.more) #bShot,body.mob #ctl:not(.more) #bRec,body.mob #ctl:not(.more) #bPip,body.mob #ctl:not(.more) #bLock,body.mob #ctl:not(.more) #bLast{display:none!important}
+body.mob #ctl:not(.more) #sQ,body.mob #ctl:not(.more) #sBuf,body.mob #ctl:not(.more) #sSp,body.mob #ctl:not(.more) #bDl,body.mob #ctl:not(.more) #bAsp,body.mob #ctl:not(.more) #bSleep,body.mob #ctl:not(.more) #bShot,body.mob #ctl:not(.more) #bRec,body.mob #ctl:not(.more) #bPip,body.mob #ctl:not(.more) #bLock,body.mob #ctl:not(.more) #bLast,body.mob #ctl:not(.more) #bExt{display:none!important}
 body.mob #ctl.more #sQ,body.mob #ctl.more #sBuf,body.mob #ctl.more #sSp{order:9;flex:1 1 30%;max-width:none;min-width:0}
 body.mob #ctl.more>button:not(#bMore):not(#bBack):not(#bMute):not(#bPrev):not(#bPlay):not(#bNext){order:10;flex:1 1 30%;font-size:14px;min-width:0}
 #upd,#whats{width:min(320px,84vw);padding:16px 18px;border-radius:18px}
@@ -118,8 +118,8 @@ body.tv{--cw:190px;--gap:20px;--pad:56px;--top:84px}
 #app{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column}
 body.plon #app{visibility:hidden}
 /* üst çubuk */
-#top{height:var(--top);flex:none;display:flex;align-items:center;gap:26px;padding:0 var(--pad);position:absolute;left:0;right:0;top:0;z-index:20;background:linear-gradient(#090b10f2,#090b1000);transition:background .3s}
-#top.solid{background:#090b10f5;box-shadow:0 1px 0 #ffffff0d}
+#top{height:var(--top);flex:none;display:flex;align-items:center;gap:26px;padding:0 var(--pad);position:absolute;left:0;right:0;top:0;z-index:20;background:linear-gradient(rgba(var(--bgr),0.95),rgba(var(--bgr),0.00));transition:background .3s}
+#top.solid{background:rgba(var(--bgr),0.96);box-shadow:0 1px 0 #ffffff0d}
 .logo{display:flex;align-items:center;gap:10px;flex:none}.logo img{width:34px;height:34px;border-radius:9px}.logo b{font-size:19px;letter-spacing:.6px}
 #tn{display:flex;gap:4px;position:relative;flex:1}
 #tn button,#top .ic{background:none;border:0;color:#c3cad8;padding:8px 12px;border-radius:999px;font-weight:600;transition:color .2s,background .2s,transform .2s}
@@ -138,7 +138,7 @@ body.plon #app{visibility:hidden}
 .hero{position:relative;height:min(68vh,560px);min-height:360px;overflow:hidden;margin-bottom:6px}
 .hbg{position:absolute;top:0;left:0;width:25%;height:25%;transform:scale(4.6);transform-origin:0 0;filter:blur(5px) saturate(1.2);opacity:.85}
 .hbg i{position:absolute;top:0;left:0;right:0;bottom:0;background-size:cover;background-position:center 25%;transition:opacity .9s ease}
-.hgr{position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(90deg,#090b10 0%,#090b10d9 32%,#090b1033 70%,#090b1000),linear-gradient(0deg,#090b10 0%,#090b1000 42%)}
+.hgr{position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(90deg,var(--bg) 0%,rgba(var(--bgr),0.85) 32%,rgba(var(--bgr),0.20) 70%,rgba(var(--bgr),0.00)),linear-gradient(0deg,var(--bg) 0%,rgba(var(--bgr),0.00) 42%)}
 .hin{position:absolute;left:var(--pad);bottom:56px;max-width:min(560px,58%);z-index:2}
 .hin.sw{animation:hSw .7s var(--ease) both}@keyframes hSw{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 .hk{display:inline-flex;align-items:center;gap:8px;color:var(--a);font-weight:700;font-size:12px;letter-spacing:1.4px;text-transform:uppercase;margin-bottom:10px}
@@ -164,7 +164,7 @@ body.plon #app{visibility:hidden}
 .rs{display:flex;gap:var(--gap);overflow-x:auto;overflow-y:hidden;padding:8px var(--pad) 14px;scroll-snap-type:x proximity;scrollbar-width:none;scroll-padding:0 var(--pad);overscroll-behavior-x:contain}
 .rs::-webkit-scrollbar{display:none}
 .rwrap{position:relative}
-.ar{position:absolute;top:8px;bottom:14px;width:var(--pad);z-index:4;border:0;border-radius:0;background:#090b10b3;font-size:26px;opacity:0;transition:opacity .2s;padding:0}
+.ar{position:absolute;top:8px;bottom:14px;width:var(--pad);z-index:4;border:0;border-radius:0;background:rgba(var(--bgr),0.70);font-size:26px;opacity:0;transition:opacity .2s;padding:0}
 .ar.l{left:0}.ar.r{right:0}.rwrap:hover .ar{opacity:1}body.touch .ar,body.tv .ar{display:none}
 /* kartlar */
 .cd{flex:none;width:var(--cw);padding:0;border:0;background:none;text-align:left;scroll-snap-align:start;border-radius:12px;position:relative;transition:transform .22s var(--ease)}
@@ -187,7 +187,7 @@ body:not(.touch) .cd:hover,.cd:focus{transform:scale(1.06);z-index:2}
 .kc{display:flex;align-items:center;gap:12px;width:100%;height:100%;padding:10px 12px;background:var(--p);border:1px solid var(--b);border-radius:14px;text-align:left;transition:transform .2s var(--ease),border-color .2s,background .2s}
 .kc:hover,.kc:focus{border-color:var(--a);background:#121a24;outline:0}
 body.tv .kc:focus{transform:scale(1.04)}
-.kc .lg{width:58px;height:58px;flex:none;border-radius:12px;background:#0d1118;display:grid;place-items:center;position:relative;overflow:hidden;font-weight:800;color:var(--m);font-size:18px}
+.kc .lg{width:58px;height:58px;flex:none;border-radius:12px;background:var(--p);display:grid;place-items:center;position:relative;overflow:hidden;font-weight:800;color:var(--m);font-size:18px}
 .kc .lg img{position:absolute;top:6px;left:6px;width:calc(100% - 12px);height:calc(100% - 12px);object-fit:contain}
 .kc .tx{min-width:0;flex:1}.kc b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kc small{display:block;color:var(--m);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
@@ -255,13 +255,13 @@ body.tv .chip:focus,body.tv .btn:focus,body.tv #tn button:focus,body.tv #top .ic
 body.tv #tn button:focus{background:#ffffff14}
 body.tv .btn.pri:focus{box-shadow:0 0 0 4px var(--a)}
 /* detay */
-#det{width:min(940px,96vw);max-height:92vh;padding:0;overflow:hidden;border-radius:22px;background:#0c1017;border:1px solid #ffffff14}
+#det{width:min(940px,96vw);max-height:92vh;padding:0;overflow:hidden;border-radius:22px;background:var(--p);border:1px solid #ffffff14}
 #det[open]{animation:dIn .36s var(--ease) both;display:flex;flex-direction:column}
 @keyframes dIn{from{opacity:0;transform:translateY(30px) scale(.97)}to{opacity:1;transform:none}}
 #det .dsc{overflow-y:auto;flex:1;min-height:0}
 #det .dtop{position:relative;min-height:330px;display:flex;align-items:flex-end;gap:22px;padding:28px}
 #det .dbg{position:absolute;top:0;left:0;width:25%;height:25%;transform:scale(4.4);transform-origin:0 0;background-size:cover;background-position:center 20%;filter:blur(4px);opacity:.6}
-#det .dgr{position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(0deg,#0c1017 2%,#0c1017aa 50%,#0c101722)}
+#det .dgr{position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(0deg,var(--p) 2%,rgba(var(--pr),.67) 50%,var(--p)22)}
 #det .dpo{position:relative;width:170px;aspect-ratio:2/3;object-fit:cover;border-radius:14px;box-shadow:0 20px 40px #000a;flex:none;background:var(--p2)}
 #det .din{position:relative;min-width:0;flex:1}
 #det h2{font-size:30px;margin:0 0 8px;font-weight:800;line-height:1.1}
@@ -273,10 +273,10 @@ body.tv .btn.pri:focus{box-shadow:0 0 0 4px var(--a)}
 #dSe{padding:0 28px}#dEp{padding:4px 28px 10px;display:flex;flex-direction:column;gap:8px}
 .ep2{display:flex;gap:14px;align-items:center;padding:10px;border-radius:14px;background:var(--p);border:1px solid var(--b);text-align:left;width:100%;transition:border-color .2s,background .2s}
 .ep2:hover,.ep2:focus{border-color:var(--a);background:#121a24;outline:0}
-.ep2 .et{width:150px;aspect-ratio:16/9;border-radius:10px;flex:none;background:#0d1118 center/cover;position:relative;overflow:hidden}
+.ep2 .et{width:150px;aspect-ratio:16/9;border-radius:10px;flex:none;background:var(--p) center/cover;position:relative;overflow:hidden}
 .ep2 .et .pb{bottom:6px}.ep2 .en{font-weight:700}.ep2 small{display:block;color:var(--m);margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ep2 .ex{flex:1;min-width:0}.ep2 .dd{flex:none;background:none;border:1px solid var(--b);border-radius:10px;padding:8px 10px}
-#det .sk{height:14px;border-radius:7px;background:linear-gradient(90deg,#1a2030,#232b3d,#1a2030);background-size:200% 100%;animation:sk 1.2s linear infinite;margin:6px 28px}
+#det .sk{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--p2),var(--b),var(--p2));background-size:200% 100%;animation:sk 1.2s linear infinite;margin:6px 28px}
 @keyframes sk{to{background-position:-200% 0}}
 body.mob #det{width:100vw;max-width:100vw;height:94vh;max-height:94vh;margin:auto 0 0;border-radius:22px 22px 0 0}
 body.mob #det[open]{animation:dUp .38s var(--ease) both}@keyframes dUp{from{transform:translateY(100%)}to{transform:none}}
@@ -325,6 +325,18 @@ body.tv #lCat .chip:focus{outline:0;box-shadow:inset 0 0 0 2px var(--a);backgrou
 body.tv .hero{height:80vh;min-height:0}body.tv .hin{bottom:44px;max-width:56%}body.tv .hin h1{font-size:40px}body.tv .hp{-webkit-line-clamp:2}
 body.tv .hpo{height:60%;bottom:64px}body.tv .luck{top:auto;bottom:18px}
 .cd .rt{top:auto;left:auto;bottom:8px;right:8px}.ps .pb~.rt,.ps .rt:has(~.pb){display:none}
+
+/* ---------- yeni: ülke etiketi, indirmeler, hafif mod, temalar ---------- */
+.cc{display:inline-block;font-style:normal;font-size:.72em;font-weight:800;line-height:1.4;padding:0 5px;margin-right:6px;border-radius:5px;background:var(--a);color:var(--ak);vertical-align:1px;letter-spacing:.4px}
+.dlr{flex-wrap:wrap}.dlr .dla{display:flex;gap:6px;flex:none}.dlr .dla button{padding:5px 10px;font-size:12px}
+.dlr .pb{height:4px;border-radius:2px;background:var(--b);overflow:hidden}.dlr .pb i{display:block;height:100%;background:var(--a)}
+.thg{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:6px}
+.thg button{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:10px;text-align:left}
+.thg button.on{background:var(--p2);color:var(--t);border-color:var(--a);box-shadow:0 0 0 2px var(--a) inset}
+.thg .sw{display:flex;width:100%;height:28px;border-radius:7px;overflow:hidden;border:1px solid #ffffff1a}.thg .sw i{flex:1}
+#ih ol{margin:8px 0 6px 18px;padding:0;color:var(--t);line-height:1.6}#ih code{background:var(--p2);padding:2px 6px;border-radius:6px;word-break:break-all}
+body.lite *,body.lite *::before,body.lite *::after{animation-duration:.01s!important;transition-duration:.01s!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.lite .wait i{animation-duration:1.8s!important}body.lite #det .sk{animation-duration:1.2s!important}
 </style>
 <script src="hls.min.js"></script>
 <script>window.Hls||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js"><\/script>')</script>
@@ -365,7 +377,7 @@ body.tv .hpo{height:60%;bottom:64px}body.tv .luck{top:auto;bottom:18px}
 <span style="flex:1"></span><select id="sQ" title="Kalite"><option value="-1">Kalite: Otomatik</option></select>
 <select id="sBuf" title="Önyükleme / akıcılık"><option value="auto">⏱ Otomatik</option><option value="low">⏱ Düşük gecikme</option><option value="bal">⏱ Dengeli (varsayılan)</option><option value="max">⏱ Kesintisiz</option><option value="man">⏱ Manuel</option></select>
 <select id="sSp" title="Oynatma hızı"><option>0.5</option><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option></select>
-<button id="bDl" title="İndir" style="display:none">⬇</button><button id="bMulti" title="Çoklu ekran (4 yayın)">▦ Çoklu</button><button id="bAsp">Sığdır</button><button id="bSleep">💤 Kapalı</button><button id="bShot" title="Ekran görüntüsü">📷</button><button id="bRec">⏺ Kaydet</button><button id="bPip" title="Küçük pencere">⧉</button><button id="bLock" title="Ekranı kilitle (L)">🔒</button><button id="bKeys" title="Kısayollar (H)">⌨</button><button id="bFs" title="Tam ekran (F / F11)">⛶</button></div><button id="unl" title="Kilidi aç (L)">🔓</button></main>
+<button id="bDl" title="İndir" style="display:none">⬇</button><button id="bExt" title="Harici oynatıcıda aç / bağlantıyı kopyala">↗</button><button id="bMulti" title="Çoklu ekran (4 yayın)">▦ Çoklu</button><button id="bAsp">Sığdır</button><button id="bSleep">💤 Kapalı</button><button id="bShot" title="Ekran görüntüsü">📷</button><button id="bRec">⏺ Kaydet</button><button id="bPip" title="Küçük pencere">⧉</button><button id="bLock" title="Ekranı kilitle (L)">🔒</button><button id="bKeys" title="Kısayollar (H)">⌨</button><button id="bFs" title="Tam ekran (F / F11)">⛶</button></div><button id="unl" title="Kilidi aç (L)">🔓</button></main>
 <div id="toast"></div>
 <dialog id="dlg">
 <div class="dh"><button class="ghost" id="dBack" aria-label="Geri">‹</button><h3 id="dT">Liste ekle</h3><button class="ghost" id="dX" aria-label="Kapat">✕</button></div>
@@ -386,22 +398,26 @@ body.tv .hpo{height:60%;bottom:64px}body.tv .luck{top:auto;bottom:18px}
 <div class="pg" id="pg-xt" hidden><label class="f">Sunucu adresi</label><input id="xS" placeholder="http://sunucu:port" inputmode="url"><label class="f">Kullanıcı adı</label><input id="xU" placeholder="Kullanıcı"><label class="f">Şifre</label><input id="xP" placeholder="Şifre" type="password"><div class="row" style="margin-top:12px;justify-content:flex-end"><button id="gX" class="on">Ekle</button></div></div>
 <div class="pg" id="pg-other" hidden>
 <button class="mi" data-p="epg"><i>🗓</i><span><b>Program rehberi (EPG)</b><small>XMLTV adresi</small></span><em>›</em></button>
-<button class="mi" data-p="buf"><i>⏱</i><span><b>Yayın akıcılığı ve önyükleme</b><small>Otomatik veya elle ayar</small></span><em>›</em></button>
+<button class="mi" data-p="buf"><i>⏱</i><span><b>Performans ve akıcılık</b><small>Performans modu, önyükleme, optimizasyonu yenile</small></span><em>›</em></button>
 <button class="mi" data-p="sub"><i>💬</i><span><b>Altyazı</b><small>Varsayılan dil ve altyazı kaynağı</small></span><em>›</em></button>
 <button class="mi" data-p="pin"><i>🔒</i><span><b>Ebeveyn kilidi</b><small>Yetişkin grupları için PIN</small></span><em>›</em></button>
-<button class="mi" data-p="look"><i>🎨</i><span><b>Görünüm</b><small>Vurgu rengi</small></span><em>›</em></button>
+<button class="mi" data-p="look"><i>🎨</i><span><b>Görünüm ve tema</b><small>Hazır renk temaları, vurgu rengi</small></span><em>›</em></button>
+<button class="mi" data-p="gen"><i>🧰</i><span><b>Genel ve yedekleme</b><small>Açılışta son kanal, ayar yedeği, indirme yöntemi</small></span><em>›</em></button>
 <button class="mi" data-p="app"><i>⬆</i><span><b>Uygulama ve güncelleme</b><small id="appSub"></small></span><em>›</em></button></div>
 <div class="pg" id="pg-epg" hidden><label class="f">XMLTV adresi</label><input id="eU" placeholder="https://…/epg.xml" inputmode="url"><div class="row" style="margin-top:12px;justify-content:flex-end"><button id="gE" class="on">Yükle</button></div></div>
 <div class="pg" id="pg-pin" hidden><label class="f">PIN (boş bırakırsan kilit kapanır)</label><input id="pin" placeholder="4-8 haneli PIN" maxlength="8" inputmode="numeric"><div class="row" style="margin-top:12px;justify-content:flex-end"><button id="gP" class="on">Kaydet</button></div></div>
 <div class="pg" id="pg-buf" hidden>
+<label class="f">Performans modu</label><select id="perfM"><option value="auto">Otomatik (cihaza göre)</option><option value="high">Yüksek kalite (güçlü cihazlar)</option><option value="lite">Hafif (eski TV kutuları, düşük bellek)</option></select>
+<p class="note" id="perfN"></p>
 <p class="note">Varsayılan Dengeli moddur. İnternetin çok yavaşsa uygulama tamponu kendisi büyütür; yayın biraz gecikmeli başlar ama kesilmez. Burada bir mod seçersen o mod sabit kalır.</p>
 <label class="f">Mod</label><select id="bufM"><option value="bal">Dengeli (varsayılan, çok yavaş internette kendiliğinden güçlenir)</option><option value="auto">Otomatik (hıza göre sürekli ayarlar)</option><option value="low">Düşük gecikme</option><option value="max">Kesintisiz (en büyük tampon)</option><option value="man">Manuel</option></select>
 <label class="f">Manuel tampon: <b id="bufV">30</b> sn</label><input id="bufSec" type="range" min="5" max="120" step="5" value="30">
-<div class="row" style="margin-top:12px"><button id="spdGo">Hız testi yap</button><span id="spdR" class="note" style="margin:0"></span></div></div>
+<div class="row" style="margin-top:12px"><button id="spdGo">Hız testi yap</button><span id="spdR" class="note" style="margin:0"></span></div><div class="row" style="margin-top:12px"><button id="optGo" class="on">↻ Optimizasyonu yenile</button></div><p class="note">Optimizasyonu yenile: hızını yeniden ölçer, tampon ve kalite ayarlarını bağlantına ve cihazına göre baştan kurar, önbelleği temizler.</p></div>
+<div class="pg" id="pg-gen" hidden><label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="autoL" style="width:auto"> Açılışta son izlenen kanalı otomatik başlat</label><label class="f">Varsayılan indirme yöntemi</label><select id="dlDef"></select><label class="f">Ayar yedeği</label><p class="note">Listeler, favoriler, izleme geçmişi ve ayarlar tek dosyaya kaydedilir; başka cihaza (ör. telefondan TV’ye) taşıyabilirsin.</p><div class="row"><button id="bkE">⬇ Yedeği kaydet</button><button id="bkI">⬆ Yedekten geri yükle</button><input id="bkF" type="file" accept=".json,application/json" hidden></div></div>
 <div class="pg" id="pg-sub" hidden><label class="f">Varsayılan altyazı dili</label><select id="subLang"></select>
 <label class="f">OpenSubtitles API anahtarı (isteğe bağlı, en geniş arşiv)</label><input id="osKey" placeholder="opensubtitles.com > Hesap > API consumers"><label class="f">SubDL API anahtarı (isteğe bağlı, ek kaynak)</label><input id="subKey" placeholder="subdl.com adresinden ücretsiz alınır"><p class="note">Anahtarsız kaynak (Podnapisi) her zaman denenir. Ücretsiz OpenSubtitles veya SubDL anahtarı girersen o arşivler de aranır; özellikle Türkçe altyazıda sonuç sayısı belirgin artar.</p><div class="row" style="justify-content:flex-end"><button id="gS" class="on">Kaydet</button></div></div>
 <div class="pg" id="pg-net" hidden><p class="note"><b>Bu bir uygulama hatası değil, tarayıcı sınırı:</b> web sürümü, CORS izni vermeyen veya http (şifresiz) çalışan IPTV sunucularına bağlanamaz. Çözüm: Android veya Windows uygulamasını kullanmak ya da bir proxy adresi girmek (kurulum rehberi için Telegram: @eerdemovic). Proxy yalnızca liste ve hesap bilgisini taşır; http yayınlar https sayfada yine de açılmayabilir.</p><p class="note" id="pxS"></p><label class="f">Proxy adresi</label><input id="pxU" placeholder="https://adin.workers.dev/?k=parola&u=" inputmode="url"><div class="row" style="margin-top:12px;justify-content:flex-end"><button id="gPx" class="on">Kaydet</button></div></div>
-<div class="pg" id="pg-look" hidden><label class="f">Vurgu rengi</label><div class="row"><input type="color" id="cl" value="#2fe0c0"><button id="clR">Varsayılan</button></div><label class="f" style="display:flex;gap:8px;align-items:center;margin-top:16px"><input type="checkbox" id="sndC" style="width:auto"> Açılış melodisi</label></div>
+<div class="pg" id="pg-look" hidden><label class="f">Tema</label><div class="thg" id="thG"></div><label class="f" style="margin-top:14px">Vurgu rengi</label><div class="row"><input type="color" id="cl" value="#2fe0c0"><button id="clR">Varsayılan</button></div><label class="f" style="display:flex;gap:8px;align-items:center;margin-top:16px"><input type="checkbox" id="sndC" style="width:auto"> Açılış melodisi</label></div>
 <div class="pg" id="pg-app" hidden><div class="row"><span id="verT" style="flex:1;color:var(--m)"></span><button id="bUpd">Güncellemeyi denetle</button></div><p class="note">Güncellemeler 48 saatte bir kendiliğinden denetlenir.</p></div>
 <div class="pg" id="pg-lists" hidden><p class="note">Listeler 8 saatte bir, uygulama açılınca otomatik güncellenir.</p><div id="ls"></div><div class="row" style="margin-top:10px;justify-content:flex-end"><button id="bRef">Şimdi güncelle</button><button class="on" data-p="menu2">+ Liste ekle</button></div></div>
 </dialog>
@@ -427,6 +443,11 @@ body.tv .hpo{height:60%;bottom:64px}body.tv .luck{top:auto;bottom:18px}
 <dialog id="sb"><div class="dh"><h3>İnternetten altyazı</h3><button class="ghost" onclick="sb.close()">✕</button></div>
 <div class="row"><select id="sbL"></select><button id="sbGo" class="on">Bul ve ekle</button></div><p id="sbS" class="note"></p><div id="sbR" class="rl" style="max-height:38vh;overflow:auto"></div>
 <div class="row" style="margin-top:10px"><span class="note" style="margin:0">Eşitleme</span><button id="sbM">−0,5 sn</button><b id="sbO">0,0 sn</b><button id="sbP">+0,5 sn</button><span style="flex:1"></span><button id="sbSv">Cihaza kaydet</button></div></dialog>
+<dialog id="ih"><div class="dh"><h3>Kurulum izni gerekiyor</h3><button class="ghost" onclick="ih.close()">✕</button></div>
+<p class="note">Cihazın izin ekranını kendiliğinden açmadıysa EE TV’ye “bilinmeyen uygulama yükleme” iznini elle ver, sonra <b>Tekrar dene</b>’ye bas:</p>
+<ol><li>Google TV: Ayarlar → Sistem / Gizlilik → Güvenlik ve kısıtlamalar → Bilinmeyen kaynaklar → <b>EE TV</b></li><li>Android TV: Ayarlar → Cihaz Tercihleri → Güvenlik ve kısıtlamalar → Bilinmeyen kaynaklar → <b>EE TV</b></li><li>Diğer kutular: Ayarlar → Uygulamalar → Özel uygulama erişimi → Bilinmeyen uygulamaları yükle → <b>EE TV</b></li></ol>
+<p class="note">Alternatif: TV’deki “Downloader” gibi bir uygulamaya şu adresi yazıp yeni sürümü elle kurabilirsin (ayarların silinmez):<br><code id="ihU"></code></p>
+<div class="row" style="justify-content:flex-end;margin-top:10px"><button id="ihS">Ayarları aç</button><button id="ihR" class="on">Tekrar dene</button></div></dialog>
 <dialog id="dl"><div class="dh"><h3 id="dlT">İndir</h3><button class="ghost" onclick="dl.close()">✕</button></div><div id="dlB"></div>
 <div class="row" style="justify-content:flex-end;margin-top:12px"><button onclick="dl.close()">Vazgeç</button><button id="dlGo" class="on">İndir</button></div></dialog>
 <script>
@@ -440,8 +461,14 @@ S.lists=(S.lists||[]).filter(l=>l.id);S.fav=S.fav||[];S.rec=S.rec||[];S.pin=S.pi
 const save=()=>{try{localStorage.setItem('eetv',JSON.stringify(S))}catch(e){}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(t,ms=3500){if(/alınamad|açılamad|kaydedilemed|başarısız|bağlanılamad|reddetti|bulunamad|indirilemed|desteklenm/i.test(t))logErr('Ekranda: '+t);const e=$('#toast');const h=document.querySelector('dialog[open]')||document.body;if(e.parentNode!==h)h.appendChild(e);e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',ms)}
+const THEMES={night:['Gece (varsayılan)','#090b10','#10141c','#171c27','#232a38','#eef1f6','#8a93a6','#2fe0c0'],amoled:['AMOLED siyah','#000000','#0b0b0c','#151517','#27272b','#f2f2f2','#8d8d94','#2fe0c0'],ocean:['Okyanus','#06101c','#0b1828','#112236','#1d3452','#eaf3ff','#86a0bf','#3ea6ff'],royal:['Mor gece','#0d0816','#150e22','#1e1531','#2f2248','#f3eefc','#9d91b5','#b072ff'],forest:['Orman','#07110b','#0d1a12','#13251a','#20392a','#ecf7ef','#8aa694','#4cd97b'],sunset:['Gün batımı','#140a08','#1e120d','#281913','#3b261d','#fbefe9','#b1978b','#ff7a45'],ruby:['Yakut','#12070a','#1c0e12','#261419','#3b2028','#fbecef','#ae8e96','#ff4d6d'],gold:['Altın','#0f0d07','#19160d','#221e12','#36301e','#f8f4e8','#a79e85','#f5c542'],slate:['Grafit','#111214','#18191c','#212327','#303238','#eceef2','#91959f','#e6e8ec'],navy:['Lacivert','#0a0e1f','#10162c','#172038','#243052','#edf1ff','#8d97b8','#6c8cff']};
+const rgb=h=>{const n=parseInt(h.slice(1),16);return(n>>16)+','+((n>>8)&255)+','+(n&255)};
+function setTheme(k){const T=THEMES[k]||THEMES.night,r=document.documentElement.style;[['--bg',1],['--p',2],['--p2',3],['--b',4],['--t',5],['--m',6]].forEach(([v,i])=>r.setProperty(v,T[i]));r.setProperty('--bgr',rgb(T[1]));r.setProperty('--pr',rgb(T[2]));const mt=document.querySelector('meta[name=theme-color]');if(mt)mt.content=T[1]}
+function thDraw(){const g=document.getElementById('thG');if(!g)return;g.innerHTML=Object.keys(THEMES).map(k=>{const T=THEMES[k];return `<button data-th="${k}" class="${S.theme==k?'on':''}"><span class="sw"><i style="background:${T[1]}"></i><i style="background:${T[3]}"></i><i style="background:${T[7]}"></i></span>${T[0]}</button>`}).join('')}
+S.theme=THEMES[S.theme]?S.theme:'night';setTheme(S.theme);
 function setAcc(c){const r=document.documentElement.style;r.setProperty('--a',c);const n=parseInt(c.slice(1),16),l=0.299*(n>>16)+0.587*((n>>8)&255)+0.114*(n&255);r.setProperty('--ak',l>150?'#04211c':'#ffffff')}setAcc(S.acc2);$('#cl').value=S.acc2;
-$('#cl').oninput=e=>{S.acc2=e.target.value;setAcc(S.acc2);save()};$('#clR').onclick=()=>{S.acc2='#2fe0c0';$('#cl').value=S.acc2;setAcc(S.acc2);save()};
+$('#cl').oninput=e=>{S.acc2=e.target.value;setAcc(S.acc2);save()};$('#clR').onclick=()=>{S.acc2=THEMES[S.theme][7];$('#cl').value=S.acc2;setAcc(S.acc2);save()};
+$('#thG').onclick=e=>{const b=e.target.closest('[data-th]');if(!b)return;S.theme=b.dataset.th;S.acc2=THEMES[S.theme][7];setTheme(S.theme);setAcc(S.acc2);$('#cl').value=S.acc2;save();thDraw();const f=document.querySelector('[data-th="'+S.theme+'"]');if(f&&TV)f.focus()};
 const IS_WEB=()=>!window.AndroidBridge&&!window.EEDesktop;
 const PX=()=>S.proxy||(/^https:\/\//.test(PROXY0)?PROXY0:'');
 const pxy=u=>{const p=PX();if(!p)return u;return p+(/[?&]u=$/.test(p)?'':(p.indexOf('?')<0?'?u=':'&u='))+enc(u)};
@@ -508,7 +535,7 @@ function nn(c){const a=epg[c.id];if(!a||c.k!='live')return null;const n=Date.now
 const hm=t=>new Date(t).toLocaleTimeString('tr',{hour:'2-digit',minute:'2-digit'});
 const KN={live:'Canlı TV',movie:'Filmler',series:'Diziler'};
 function draw(){refreshUI()}function paint(){if(PG=='live')vgRefresh($('#lGrid'))}function markFoc(){}function homeRender(){}
-function info(){const e=nn(cur);$('#iN').textContent=cur.meta?cur.meta.title+'  ·  S'+cur.meta.season+' B'+cur.meta.ep:dn(cur);$('#iE').textContent=e?`${hm(e.now.s)}–${hm(e.now.e)}  ${e.now.t}${e.next?'   ›  Sıradaki: '+e.next.t:''}`:(cur.meta?cur.tt||'':cur.c?cur.c.n:cur.g);const i=$('#info');i.classList.add('show');clearTimeout(i._t);i._t=setTimeout(()=>i.classList.remove('show'),4000)}
+function info(){const e=nn(cur);$('#iN').textContent=ccT(cur)+(cur.meta?cur.meta.title+'  ·  S'+cur.meta.season+' B'+cur.meta.ep:dn(cur));$('#iE').textContent=e?`${hm(e.now.s)}–${hm(e.now.e)}  ${e.now.t}${e.next?'   ›  Sıradaki: '+e.next.t:''}`:(cur.meta?cur.tt||'':cur.c?cur.c.n:cur.g);const i=$('#info');i.classList.add('show');clearTimeout(i._t);i._t=setTimeout(()=>i.classList.remove('show'),4000)}
 // ---- oynatıcı kutuları (tek ekran = 1, çoklu ekran = 4) ----
 const fmt=t=>{t=Math.floor(t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
 const slots=[0,1,2,3].map(i=>{const d=document.createElement('div');d.className='slot';const v=document.createElement('video');v.autoplay=true;d.append(v);const tg=document.createElement('span');tg.className='tag';d.append(tg);const wd=document.createElement('div');wd.className='wait';wd.innerHTML='<i>⏳</i><b>Lütfen bekleyiniz…</b><small></small>';d.append(wd);$('#grid').append(d);
@@ -536,7 +563,7 @@ const s=si==null?A():slots[si],v=s.v;if(!full)setFull(true);if(s.cur&&s.cur.key!
 s.tg.textContent=c.n;s.q='<option value="-1">Kalite: Otomatik</option>';if(s==A()){$('#sQ').innerHTML=s.q;$('#sk').style.display=c.k=='live'?'none':'flex'}
 $('#sSp').value='1';v.playbackRate=1;v.muted=mut;v.autoplay=false;s.st=[];s.t0=Date.now();s.lv=null;s.up=false;if(S.buf=='auto'||(S.buf=='bal'&&!S.bufUser))speedTest().then(m=>{applyBuf(s);if(m&&m<2.5&&S.buf=='bal'&&!S.bufUser&&!window._slow){window._slow=1;toast('Bağlantın yavaş: yayın biraz gecikmeli ama kesintisiz açılacak',4000)}});
 clearTimeout(s.wt);v.onwaiting=()=>{if(s.cur==c)s.d.classList.add('loading');if(!v.seeking&&s.t0&&Date.now()-s.t0>4000)(s.st=s.st||[]).push(Date.now());clearTimeout(s.wt);s.wt=setTimeout(()=>{if(s.cur==c&&!v.paused&&v.readyState<3){toast('Yayın yeniden başlatılıyor…');play(c,slots.indexOf(s))}},15000)};v.onplaying=()=>{clearTimeout(s.wt);s.d.classList.remove('loading')};v.onloadedmetadata=()=>{const p=S.pos[c.key];if(c.k!='live'&&p&&p<v.duration-60)v.currentTime=p;if(s==A())tracks()};
-if(/\.m3u8(\?|$)/i.test(c.u)&&window.Hls&&Hls.isSupported()){const P=profile(s);const h=s.hls=new Hls({subtitleDisplay:false,enableWorker:true,maxBufferLength:P.buf,maxMaxBufferLength:P.buf*2,backBufferLength:30,liveSyncDurationCount:P.live,liveMaxLatencyDurationCount:P.live*3+6,maxBufferHole:.6,nudgeMaxRetry:8,highBufferWatchdogPeriod:3,capLevelToPlayerSize:true,fragLoadingMaxRetry:8,levelLoadingMaxRetry:6,manifestLoadingMaxRetry:4,startFragPrefetch:true});h.loadSource(c.u);h.attachMedia(v);c._r=0;
+if(/\.m3u8(\?|$)/i.test(c.u)&&window.Hls&&Hls.isSupported()){const P=profile(s);const LT=isLite(),HI=S.perf=='high',h=s.hls=new Hls({subtitleDisplay:false,enableWorker:true,maxBufferLength:P.buf,maxMaxBufferLength:P.buf*2,backBufferLength:LT?10:TV?20:30,maxBufferSize:(LT?40:HI?160:90)*1e6,abrEwmaDefaultEstimate:S.spd?Math.max(5e5,S.spd*7e5):1e6,abrBandWidthUpFactor:.6,startLevel:-1,progressive:false,liveSyncDurationCount:P.live,liveMaxLatencyDurationCount:P.live*3+6,maxBufferHole:.6,nudgeMaxRetry:8,highBufferWatchdogPeriod:3,capLevelToPlayerSize:!HI,fragLoadingMaxRetry:8,levelLoadingMaxRetry:6,manifestLoadingMaxRetry:4,startFragPrefetch:true});h.loadSource(c.u);h.attachMedia(v);c._r=0;
 h.on(Hls.Events.MANIFEST_PARSED,(_,d)=>{s.q='<option value="-1">Kalite: Otomatik</option>'+d.levels.map((l,i)=>`<option value="${i}">${l.height?l.height+'p':Math.round(l.bitrate/1000)+'k'}</option>`).join('');if(s==A())$('#sQ').innerHTML=s.q;gate(s,c,profile(s))});
 h.on(Hls.Events.AUDIO_TRACKS_UPDATED,()=>s==A()&&tracks());h.on(Hls.Events.SUBTITLE_TRACKS_UPDATED,()=>{h.subtitleTrack=-1;s==A()&&tracks()});
 h.on(Hls.Events.ERROR,(_,d)=>{if(!d.fatal)return;if(d.type==Hls.ErrorTypes.NETWORK_ERROR&&!c._r){c._r=1;toast('Bağlantı koptu, yeniden deneniyor…');h.startLoad()}else if(d.type==Hls.ErrorTypes.MEDIA_ERROR)h.recoverMediaError();else{s.d.classList.remove('loading');toast('Yayın açılamadı')}})}
@@ -580,7 +607,7 @@ else if(k=='ArrowLeft'){if(vod)v.currentTime-=10}else if(k=='ArrowRight'){if(vod
 else if(K=='s')cyc($('#sT'));else if(K=='a')cyc($('#sA'));else if(K=='z')$('#bAsp').click();else if(K=='i'&&cur)info();else if(K=='h'||k=='?')$('#kh').showModal();
 else if(/^\d$/.test(k)){digits+=k;toast('Kanal '+digits,1200);clearTimeout(dt);dt=setTimeout(()=>{play(rows[+digits-1]);digits=''},1200)}});
 
-function setMode(){const mu=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);try{TV=!!(AB&&AB.isTv&&AB.isTv())}catch(e){TV=false}TOUCH=!TV&&(!!AB||mu||(window.matchMedia&&matchMedia('(pointer:coarse)').matches));MOB=!TV&&innerWidth<1000&&(!!AB||mu);body.classList.toggle('tv',TV);body.classList.toggle('mob',MOB);body.classList.toggle('touch',TOUCH);body.classList.toggle('app',!!AB);RH=TV?72:MOB?64:56;if(!HTMLMediaElement.prototype.captureStream)$('#bRec').style.display='none'}
+function setMode(){const mu=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);try{TV=!!(AB&&AB.isTv&&AB.isTv())}catch(e){TV=false}TOUCH=!TV&&(!!AB||mu||(window.matchMedia&&matchMedia('(pointer:coarse)').matches));MOB=!TV&&innerWidth<1000&&(!!AB||mu);body.classList.toggle('tv',TV);body.classList.toggle('mob',MOB);body.classList.toggle('touch',TOUCH);body.classList.toggle('app',!!AB);body.classList.toggle('lite',isLite());RH=TV?72:MOB?64:56;if(!HTMLMediaElement.prototype.captureStream)$('#bRec').style.display='none'}
 function syncFsm(){const f=!!document.fullscreenElement||full;M.classList.toggle('fsm',f);if(f)wake();else{M.classList.remove('idle');clearTimeout(idleT)}}
 function setFull(b){if(!b&&!full&&!body.classList.contains('full'))return;full=b;if(AB)try{AB.immersive(b)}catch(e){}clearTimeout(M._ct);
 if(b){M.classList.remove('closing');body.classList.add('full');syncFsm();M._ct=setTimeout(()=>body.classList.add('plon'),450)}
@@ -609,13 +636,14 @@ const DK=window.EEDesktop,BUILD=parseInt('__BUILD__',10)||0;
 const PLAT=AB&&AB.downloadUpdate?'android':DK?'desktop':'web';
 const VER=(()=>{try{return PLAT=='android'?AB.versionCode():PLAT=='desktop'?DK.build:BUILD}catch(e){return 0}})();
 // ===== Liste ekleme / ayarlar penceresi (ana başlıklar -> alt sayfa)
-const PT={main:'Menü',menu:'Liste ekle',m3u:'M3U bağlantısı',file:'M3U dosyası',xt:'Xtream Codes',other:'Ayarlar',epg:'Program rehberi',pin:'Ebeveyn kilidi',buf:'Yayın akıcılığı',sub:'Altyazı',net:'Bağlantı (web proxy)',look:'Görünüm',app:'Uygulama ve güncelleme',lists:'Listelerim'};
+const PT={main:'Menü',menu:'Liste ekle',m3u:'M3U bağlantısı',file:'M3U dosyası',xt:'Xtream Codes',other:'Ayarlar',epg:'Program rehberi',pin:'Ebeveyn kilidi',buf:'Performans ve akıcılık',gen:'Genel ve yedekleme',sub:'Altyazı',net:'Bağlantı (web proxy)',look:'Görünüm ve tema',app:'Uygulama ve güncelleme',lists:'Listelerim'};
 function showPg(p){document.querySelectorAll('#dlg .pg').forEach(e=>e.hidden=e.id!='pg-'+p);$('#dT').textContent=PT[p]||'';$('#dBack').style.visibility=dStack.length>1?'visible':'hidden';
 if(p=='epg')$('#eU').value=S.epg;else if(p=='pin')$('#pin').value=S.pin;else if(p=='lists')renderLs();else if(p=='net'){$('#pxU').value=S.proxy;$('#pxS').textContent=PX()?(S.proxy?'Kendi proxy adresin kullanılıyor.':'Hazır proxy kullanılıyor.'):'Şu an proxy tanımlı değil.'}
-else if(p=='buf'){$('#bufM').value=S.buf;$('#bufSec').value=S.bufSec;$('#bufV').textContent=S.bufSec;$('#bufSec').disabled=S.buf!='man';$('#spdR').textContent=S.spd?'Son ölçüm: '+S.spd.toFixed(1)+' Mbps':''}
+else if(p=='buf'){$('#perfM').value=S.perf||'auto';perfNote();$('#bufM').value=S.buf;$('#bufSec').value=S.bufSec;$('#bufV').textContent=S.bufSec;$('#bufSec').disabled=S.buf!='man';$('#spdR').textContent=S.spd?'Son ölçüm: '+S.spd.toFixed(1)+' Mbps':''}
 else if(p=='sub'){$('#subLang').innerHTML=SUBL.map(l=>`<option value="${l[0]}">${l[1]}</option>`).join('');$('#subLang').value=S.subLang;$('#subKey').value=S.subKey;$('#osKey').value=S.osKey}
 else if(p=='app'){$('#verT').textContent=PLAT=='web'?(VER?'Web sürümü '+VER:'Web sürümü'):'Sürüm '+VER}
-else if(p=='look'){$('#cl').value=S.acc2;$('#sndC').checked=S.snd!==false}
+else if(p=='look'){$('#cl').value=S.acc2;$('#sndC').checked=S.snd!==false;thDraw()}
+else if(p=='gen'){$('#autoL').checked=!!S.autoLast;$('#dlDef').innerHTML=dlOpts();$('#dlDef').value=S.dlM||'app'}
 if(TV)setTimeout(()=>{const f=document.querySelector('#pg-'+p+' button,#pg-'+p+' input');f&&f.focus()},40)}
 function pushPg(p){if(p=='menu2'){dStack=[];p='menu'}dStack.push(p);showPg(p)}
 function openDlg(p){dStack=[p];showPg(p);if(!$('#dlg').open)$('#dlg').showModal()}
@@ -630,7 +658,8 @@ els.forEach(e=>{if(e==f)return;const b=e.getBoundingClientRect(),x=b.left+b.widt
 const ok=k=='ArrowRight'?x>4&&Math.abs(y)<=Math.abs(x)*1.6+b.height/2:k=='ArrowLeft'?x<-4&&Math.abs(y)<=Math.abs(x)*1.6+b.height/2:k=='ArrowDown'?y>4&&Math.abs(x)<=Math.abs(y)*1.6+b.width/2:y<-4&&Math.abs(x)<=Math.abs(y)*1.6+b.width/2;
 if(!ok)return;const d=x*x+y*y;if(d<bd){bd=d;best=e}});if(best){best.focus();best.scrollIntoView({block:'nearest'})}}
 // ===== Önyükleme (tampon) ve akıcılık
-const LV=[{pre:0,live:3,buf:20},{pre:4,live:4,buf:40},{pre:8,live:5,buf:60},{pre:14,live:7,buf:100}];
+// optimizasyon profilleri (yenilendi): düşük gecikme, dengeli, güçlü, kesintisiz
+const LV=[{pre:0,live:3,buf:24},{pre:3,live:4,buf:45},{pre:6,live:5,buf:75},{pre:12,live:6,buf:120}];
 function baseLv(){const m=S.spd;if(!m)return 1;return m>=15?0:m>=7?1:m>=3?2:3}
 function profile(s){const m=S.buf;if(m=='low')return LV[0];if(m=='bal'){if(S.bufUser)return LV[1];const sp=S.spd;let l=!sp?1:sp<2.5?3:sp<5?2:1;l=Math.max(l,s&&s.lv!=null?s.lv:0);if(s)s.lv=l;return LV[l]}if(m=='max')return LV[3];
 if(m=='man'){const x=S.bufSec;return{pre:Math.min(30,Math.round(x/3)),live:Math.max(3,Math.min(10,Math.round(x/8)+2)),buf:Math.max(20,x*2)}}
@@ -703,20 +732,41 @@ $('#sbGo').onclick=subFind;$('#sbM').onclick=()=>subShift(-.5);$('#sbP').onclick
 $('#sbSv').onclick=()=>{if(!sbText)return toast('Önce bir altyazı seç');saveText(fileBase(cur)+'.'+sbLg+'.vtt',srt2vtt(sbText,sbOff))};
 // ===== İndirme
 const fileBase=c=>String((c.meta?c.n:dn(c)+(yr(c)?' ('+yr(c)+')':''))||'icerik').replace(/[\\/:*?"<>|\x00-\x1f]/g,' ').replace(/\s+/g,' ').trim().slice(0,100)||'icerik';
-function saveUrl(u,name){const tag='d'+Date.now().toString(36);S.dls=(S.dls||[]).slice(-19);S.dls.push({tag,name,st:'wait',pct:-1,t:Date.now()});save();
-if(AB&&AB.download){AB.download(u,name,tag);toast('İndirme başladı: İndirilenler/EE TV. İlerlemeyi Listem sayfasında görebilirsin.',5000)}
-else if(DK&&DK.saveUrl){DK.saveUrl(u,name,tag);toast('İndirme başladı: İndirilenler/EE TV. İlerlemeyi Listem sayfasında görebilirsin.',5000)}
-else{const a=document.createElement('a');a.href=u;a.download=name;a.rel='noopener';a.target='_blank';document.body.append(a);a.click();a.remove();S.dls[S.dls.length-1].st='web';save();toast('İndirme tarayıcıya devredildi',4000)}}
-function dlWhy(r){const M={1:'yeniden denenecek',2:'ağ bekleniyor',3:'Wi-Fi bekleniyor',4:'bekliyor',401:'sağlayıcı yetki vermedi',403:'sağlayıcı izin vermedi (aynı anda izleme yapılıyor olabilir)',404:'dosya sunucuda yok',406:'sağlayıcı reddetti',429:'çok fazla istek',458:'bağlantı sınırı',500:'sunucu hatası',502:'sunucu hatası',503:'sunucu meşgul',509:'bağlantı sınırı aşıldı',1000:'bilinmeyen hata',1001:'dosya yazılamadı',1002:'beklenmeyen sunucu yanıtı',1004:'veri alınamadı',1005:'çok fazla yönlendirme',1006:'depolama alanı yetersiz',1007:'depolama bulunamadı',1008:'devam ettirilemedi',1009:'dosya zaten var',9001:'depolama izni verilmedi',9002:'indirme başlatılamadı',9003:'indirme iptal edildi',interrupted:'bağlantı kesildi',cancelled:'iptal edildi',kesildi:'bağlantı kesildi'};return M[r]||(r?'kod '+r:'')}
-window.onDlState=(tag,st,pct,reason,bytes)=>{const d=(S.dls||[]).find(x=>x.tag==tag);if(!d)return;const o=d.st;d.st=st;d.pct=pct;d.r=reason;save();
-if(st!=o){if(st=='done')toast('✓ İndirildi: '+d.name,4500);else if(st=='fail')toast('İndirme başarısız: '+d.name+' — '+dlWhy(reason),8000);else if(st=='pause')toast('İndirme duraklatıldı: '+dlWhy(reason),4000)}const L=$('#dlList');if(L)L.innerHTML=dlRows()};
+const DLM=()=>PLAT=='android'?{app:'EE TV indirici (önerilen, kopunca devam eder)',sys:'Android indirme yöneticisi',ext:'Harici uygulama (ADM, 1DM, VLC…)',copy:'Bağlantıyı kopyala'}:PLAT=='desktop'?{app:'EE TV indirici (önerilen, kopunca devam eder)',sys:'Dahili tarayıcı motoru',ext:'Varsayılan tarayıcıda aç',copy:'Bağlantıyı kopyala'}:{app:'Tarayıcıyla indir',copy:'Bağlantıyı kopyala'};
+const dlOpts=()=>{const M=DLM();return Object.keys(M).map(k=>`<option value="${k}">${M[k]}</option>`).join('')};
+function copyTxt(t){try{if(AB&&AB.copy){AB.copy(t);return true}if(DK&&DK.copy){DK.copy(t);return true}if(navigator.clipboard){navigator.clipboard.writeText(t);return true}}catch(e){}return false}
+function openExtUrl(u,n){if(AB&&AB.openExternal)AB.openExternal(u,n||'');else if(DK&&DK.openExt)DK.openExt(u);else window.open(u,'_blank','noopener')}
+const fmtB=b=>!b||b<0?'':b>=1073741824?(b/1073741824).toFixed(2)+' GB':b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+const newTag=()=>'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function dlLaunch(d){const m=d.m;
+if(m=='app'&&AB&&AB.dlStart){try{if(AB.dlStart(d.tag,d.u,d.name))return true}catch(e){}}
+else if(m=='app'&&DK&&DK.dlStart){DK.dlStart(d.tag,d.u,d.name);return true}
+if((m=='app'||m=='sys')&&AB&&AB.download){d.m='sys';AB.download(d.u,d.name,d.tag);return true}
+if((m=='app'||m=='sys')&&DK&&DK.saveUrl){d.m='sys';DK.saveUrl(d.u,d.name,d.tag);return true}
+return false}
+async function webSave(d){try{if(!window.showSaveFilePicker)throw new Error('x');const h=await showSaveFilePicker({suggestedName:d.name});const r=await fetch(d.u);if(!r.ok||!r.body)throw new Error('x');
+const tot=+r.headers.get('content-length')||-1,w=await h.createWritable(),rd=r.body.getReader();let n=0,lt=0;for(;;){const{done,value}=await rd.read();if(done)break;await w.write(value);n+=value.length;if(Date.now()-lt>800){lt=Date.now();window.onDlState(d.tag,'run',tot>0?Math.floor(n*100/tot):-1,'',n,tot,0,'')}}
+await w.close();window.onDlState(d.tag,'done',100,'',n,n,0,'')}
+catch(e){if(e&&e.name=='AbortError'){S.dls=S.dls.filter(x=>x!==d);save();dlRefresh();return}const a=document.createElement('a');a.href=d.u;a.download=d.name;a.rel='noopener';a.target='_blank';document.body.append(a);a.click();a.remove();d.st='web';save();copyTxt(d.u);toast('İndirme tarayıcıya devredildi; bağlantı panoya da kopyalandı',5000);dlRefresh()}}
+function saveUrl(u,name,m){m=m||S.dlM||'app';if(!DLM()[m])m='app';
+if(m=='copy'){toast(copyTxt(u)?'Bağlantı kopyalandı: bir indirme yöneticisine veya VLC’ye yapıştırabilirsin':'Bağlantı kopyalanamadı',5000);return}
+if(m=='ext'){openExtUrl(u,name);toast(PLAT=='android'?'Açılan listeden bir indirme yöneticisi veya oynatıcı seç':'Bağlantı varsayılan tarayıcıda açıldı',4500);return}
+const d={tag:newTag(),name,u,m,st:'wait',pct:-1,t:Date.now()};S.dls=(S.dls||[]).filter(x=>x.st=='run'||x.st=='wait'||x.st=='pause'||Date.now()-x.t<30*864e5).slice(-29);S.dls.push(d);save();
+if(PLAT=='web'){webSave(d);return}
+if(dlLaunch(d)){save();toast('İndirme başladı → İndirilenler/EE TV. İlerlemeyi Listem sayfasından takip edebilirsin.',5000)}else{d.st='fail';d.r=9002;save();toast('İndirme başlatılamadı. Alternatif: indirme penceresinde “Harici uygulama” veya “Bağlantıyı kopyala”',7000)}dlRefresh()}
+function dlWhy(r){const M={1:'yeniden denenecek',2:'ağ bekleniyor',3:'Wi-Fi bekleniyor',4:'bekliyor',401:'sağlayıcı yetki vermedi',403:'sağlayıcı izin vermedi (aynı anda izleme yapılıyor olabilir)',404:'dosya sunucuda yok',406:'sağlayıcı reddetti',429:'çok fazla istek',458:'bağlantı sınırı',500:'sunucu hatası',502:'sunucu hatası',503:'sunucu meşgul',509:'bağlantı sınırı aşıldı',1000:'bilinmeyen hata',1001:'dosya yazılamadı',1002:'beklenmeyen sunucu yanıtı',1004:'veri alınamadı',1005:'çok fazla yönlendirme',1006:'depolama alanı yetersiz',1007:'depolama bulunamadı',1008:'devam ettirilemedi',1009:'dosya zaten var',1010:'canlı yayın dosya olarak indirilemez',1011:'şifreli (DRM) içerik indirilemez',9001:'depolama izni verilmedi',9002:'indirme başlatılamadı',9003:'iptal edildi',interrupted:'bağlantı kesildi',cancelled:'iptal edildi',kesildi:'bağlantı kesildi',kapandi:'uygulama kapandığı için yarıda kaldı'};return M[r]||(r?'kod '+r:'')}
+window.onDlState=(tag,st,pct,reason,bytes,total,speed,path)=>{const d=(S.dls||[]).find(x=>x.tag==tag);if(!d)return;const o=d.st;d.st=st;d.pct=pct;d.r=reason;if(bytes>0)d.b=bytes;if(total>0)d.tot=total;d.sp=speed||0;if(path)d.p=path;
+// alternatif çözüm: EE TV indiricisi başaramazsa sistem indiricisiyle bir kez daha dene
+if(st=='fail'&&o!='fail'&&d.m=='app'&&!d.fb&&!/^(9003|1010|1011|1001|1006|1007)$/.test(String(reason))){d.fb=1;d.m='sys';d.st='wait';d.pct=-1;d.tag=newTag();save();toast('İndirme başarısız ('+dlWhy(reason)+'), alternatif yöntemle yeniden deneniyor…',5000);if(!dlLaunch(d)){d.st='fail';save()}dlRefresh();return}
+save();if(st!=o){if(st=='done')toast('✓ İndirildi: '+d.name,4500);else if(st=='fail'&&String(reason)!='9003')toast('İndirme başarısız: '+d.name+' — '+dlWhy(reason),8000)}dlRefresh(tag)};
 async function freeConn(c){const on=slots.filter(s=>s.cur&&s.cur.li==c.li).length;if(!on)return;const l=S.lists.find(x=>x.id==c.li);let mx=0;
 if(l&&l.xt){try{const j=await(await nf(`${l.xt.s}/player_api.php?username=${enc(l.xt.u)}&password=${enc(l.xt.p)}`)).json();mx=+((j.user_info||{}).max_connections)||0}catch(e){}}
 if(!mx||mx<=on){stopAll();setFull(false);toast(mx?'Aboneliğin aynı anda '+mx+' bağlantıya izin veriyor; indirme için oynatma durduruldu.':'İndirmenin kesilmemesi için oynatma durduruldu.',6000)}}
 function saveText(name,t){if(AB&&AB.saveText){AB.saveText(name,t);toast('Altyazı kaydedildi: İndirilenler/EE TV',3500)}else if(DK&&DK.saveText){DK.saveText(name,t);toast('Altyazı kaydedildi: İndirilenler/EE TV',3500)}else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download=name;a.click()}}
 if(DK&&DK.onDl)DK.onDl(p=>{if(p&&typeof p=='object')window.onDlState(p.tag,p.st,p.pct,p.reason,p.bytes)});
-function dlBtn(){$('#bDl').style.display=cur&&cur.k!='live'?'':'none'}$('#bDl').onclick=()=>cur&&openDl(cur);
-async function openDl(c){if(c.k=='live')return;dlC={c,subs:[]};$('#dlT').textContent=c.n;const B=$('#dlB');B.innerHTML='<p class="note">Sağlayıcının sunduğu seçenekler alınıyor…</p>';$('#dl').showModal();
+function dlBtn(){$('#bDl').style.display=cur&&cur.k!='live'?'':'none'}
+$('#bExt').onclick=()=>{if(!cur)return;if(PLAT=='android'){openExtUrl(cur.u,dn(cur));toast('Açılan listeden VLC, MX Player gibi bir oynatıcı seç',4000)}else toast(copyTxt(cur.u)?'Yayın bağlantısı kopyalandı: VLC’de Medya → Ağ akışı aç ile yapıştırabilirsin':'Bağlantı kopyalanamadı',6000)};$('#bDl').onclick=()=>cur&&openDl(cur);
+async function openDl(c){if(c.k=='live')return;dlC={c,subs:[]};$('#dlT').textContent=ccT(c)+(c.meta?c.meta.title+' · S'+c.meta.season+' B'+c.meta.ep:dn(c));const B=$('#dlB');B.innerHTML='<p class="note">Sağlayıcının sunduğu seçenekler alınıyor…</p>';$('#dl').showModal();
 let au=[],sb=[],ext=c.ext||(/\.(mkv|mp4|avi|ts|m3u8)(\?|$)/i.exec(c.u)||[])[1]||'mp4';
 try{const l=S.lists.find(x=>x.id==c.li);let inf=c.pi;if(!inf&&c.vid&&l&&l.xt){const x=l.xt,j=await(await nf(`${x.s}/player_api.php?username=${enc(x.u)}&password=${enc(x.p)}&action=get_vod_info&vod_id=${c.vid}`)).json();inf=j.info;const md=j.movie_data;if(md&&md.container_extension)ext=md.container_extension}
 if(inf){const col=(o,out)=>{if(!o)return;if(typeof o=='string'){out.push({n:o})}else if(Array.isArray(o))o.forEach(e=>col(e,out));else if(typeof o=='object'){const n=o.language||o.lang||o.title||o.name||o.tags&&(o.tags.language||o.tags.title);const u=o.url||o.src;if(n||u)out.push({n:String(n||'Altyazı'),u:u&&/^https?:/.test(u)?u:''});else Object.keys(o).forEach(k=>{if(k!='codec_name')col(o[k],out)})}};
@@ -725,10 +775,10 @@ dlC.ext=ext;dlC.subs=sb;const uq=a=>[...new Set(a.map(x=>x.n))].slice(0,12);
 B.innerHTML=`<p class="note">Video dosyası olduğu gibi indirilir (${esc(ext)}). Sağlayıcının dosyaya gömdüğü <b>tüm ses ve altyazı kanalları</b> içinde kalır; hangisinin açılacağını oynatıcıda seçersin.</p>
 <p class="note">Sağlayıcı bilgisi — Ses: <b>${au.length?esc(uq(au).join(', ')):'bilgi verilmemiş'}</b><br>Altyazı: <b>${sb.length?esc(uq(sb).join(', ')):'bilgi verilmemiş'}</b></p>
 <label class="f">Ayrıca ayrı altyazı dosyası kaydet</label><select id="dlSub"><option value="">Hayır</option>${sb.filter(x=>x.u).map((x,i)=>`<option value="p${i}">Sağlayıcı: ${esc(x.n)}</option>`).join('')}${SUBL.map(l=>`<option value="w${l[0]}">İnternetten bul: ${l[1]}</option>`).join('')}</select>`;
-$('#dlSub').value=''}
-$('#dlGo').onclick=async()=>{if(!dlC)return;const c=dlC.c,b=fileBase(c),ext=dlC.ext,sel=$('#dlSub')?$('#dlSub').value:'';$('#dl').close();await freeConn(c);
-if(/\.m3u8(\?|$)/i.test(c.u))toast('Bu içerik akış (m3u8) biçiminde, doğrudan dosya olarak indirilemeyebilir');
-saveUrl(c.u,b+'.'+(/^(mkv|mp4|avi|ts|mov|webm)$/i.test(ext)?ext:'mp4'));
+$('#dlSub').value='';B.insertAdjacentHTML('afterbegin',`<label class="f" style="margin-top:0">İndirme yöntemi</label><select id="dlM">${dlOpts()}</select><p class="note" id="dlMN"></p>`);const mn=()=>{const v=$('#dlM').value;$('#dlMN').textContent=v=='app'?(PLAT=='web'?'Tarayıcı izin verirse doğrudan kaydedilir.':'Bağlantı koparsa kaldığı yerden sürer; m3u8 akışları tek dosyada birleştirilir. Başarısız olursa otomatik olarak alternatif yöntem denenir.'):v=='sys'?'Cihazın/tarayıcının kendi indiricisi kullanılır.':v=='ext'?'Bağlantı başka bir uygulamaya verilir (indirme yöneticisi veya oynatıcı).':'Bağlantı panoya kopyalanır.'};$('#dlM').value=DLM()[S.dlM]?S.dlM:'app';$('#dlM').onchange=mn;mn()}
+$('#dlGo').onclick=async()=>{if(!dlC)return;const c=dlC.c,b=fileBase(c),ext=dlC.ext,sel=$('#dlSub')?$('#dlSub').value:'',m=$('#dlM')?$('#dlM').value:(S.dlM||'app');S.dlM=m;save();$('#dl').close();if(m!='copy')await freeConn(c);
+if(m=='sys'&&/\.m3u8(\?|$)/i.test(c.u))toast('Bu içerik akış (m3u8) biçiminde; sistem indiricisi bunu indiremeyebilir, “EE TV indirici” önerilir',6000);
+saveUrl(c.u,b+'.'+(/^(mkv|mp4|avi|ts|mov|webm)$/i.test(ext)?ext:'mp4'),m);
 if(sel[0]=='p'){const x=dlC.subs.filter(x=>x.u)[+sel.slice(1)];try{const r=await nf(x.u,{nat:1});saveText(b+'.srt',decodeSub(await unzipSub(await r.arrayBuffer()),'en'))}catch(e){toast('Altyazı alınamadı: '+whyFail(e),5000)}}
 else if(sel[0]=='w'){const lg=sel.slice(1),m=c.meta||{},ct=cleanTitle(m.title||c.n),q0={title:ct.title,year:ct.year,season:m.season||0,episode:m.ep||0,rel:c.n};
 try{const Z=await subAll(q0,lg),all=Z.all;if(!all.length)return toast(Z.bad==Z.n?'Altyazı kaynaklarına ulaşılamadı: '+Z.er.join(' · '):'Bu dilde altyazı bulunamadı',5000);
@@ -758,7 +808,7 @@ jingle();const T=setTimeout(out,1750);I.onclick=()=>{clearTimeout(T);out()};setT
 $('#sndC').onchange=e=>{S.snd=e.target.checked;save()};
 // ===== Güncelleme sonrası "Yenilikler" penceresi
 // !!! HER YENİ GÜNCELLEMEDE bu listeyi yalnızca o güncellemenin yeniliklerine göre değiştir (eskileri sil) !!!
-const NEWS=['Yeni ana sayfa: her gün değişen film ve dizi önerileri, 🎲 Şansımı dene','Sade kategoriler, ülke filtresi ve hızlı arama','Film/dizi detay sayfası; sezonlar, bölümler, otomatik sonraki bölüm','Oynatıcı içerik seçilince açılır, kapanınca animasyonla gider','TV’de akıcı geçişler ve kumandayla kolay gezinme','İndirme ve internetten altyazı bulma düzeltildi'];
+const NEWS=['İndirme baştan yazıldı: EE TV indirici kopan bağlantıda kaldığı yerden sürer, m3u8 akışlarını da indirir; olmazsa otomatik alternatif yöntem','İndirme yöntemi seçimi: harici uygulama (ADM, 1DM, VLC) veya bağlantıyı kopyalama; Listem’de iptal, tekrar dene, dosyayı göster','10 hazır renk teması (AMOLED, Okyanus, Mor gece, Orman, Gün batımı…)','Yabancı içeriklerde ülke etiketi (DE, EN, FR…); Türkçe içeriklerde etiket yok','Android TV’de güncelleme kurulumu düzeltildi: izin ekranı açılmazsa adım adım yardım','Performans modu ve “Optimizasyonu yenile”; eski TV kutuları için Hafif mod','Ayar yedeği (cihazdan cihaza taşı), açılışta son kanalı başlat, harici oynatıcıda aç'];
 function showWhats(){if(document.querySelector('dialog[open]'))return false;$('#wT').textContent='EE TV v'+VER+' · Yenilikler';$('#wL').innerHTML=NEWS.map(x=>'<li>'+esc(x)+'</li>').join('');$('#whats').showModal();return true}
 ['whats','upd','au'].forEach(id=>$('#'+id).addEventListener('click',e=>{const d=$('#'+id),r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}));
 setTimeout(()=>{if(!VER)return;const lv=S.lastVer;if(lv===undefined?S.lists.length>0:lv<VER){if(showWhats()===false)return}S.lastVer=VER;save()},3600);
@@ -812,11 +862,15 @@ if(GEN.has(FOLD(p)))continue;keep.push(p)}
 let n=tcase(keep.join(' · ').trim())||'Genel';if(ct=='GB')ct='UK';
 r={ct,n,f:FOLD(n)};CP.set(g,r);return r}
 function dn(x){if(x._n)return x._n;let s=String(x.n||'').trim(),y='';
-for(let i=0;i<3;i++){const m=/^\s*\|?\s*[\[(]?\s*([A-Z]{2,4})\s*[\])]?\s*[|:\-–•]\s*/.exec(s);if(m&&(CN[m[1]]||m[1]=='VOD'||m[1]=='VIP')){s=s.slice(m[0].length)}else break}
+x._cc='';for(let i=0;i<3;i++){const m=/^\s*\|?\s*[\[(]?\s*([A-Z]{2,4})\s*[\])]?\s*[|:\-–•]\s*/.exec(s);if(m&&(CN[m[1]]||m[1]=='VOD'||m[1]=='VIP')){if(CN[m[1]]&&!x._cc)x._cc=m[1]=='GB'?'UK':m[1];s=s.slice(m[0].length)}else break}
 for(let i=0;i<3;i++){const t=s.replace(/\s*[\[(]?\b(4K|UHD|FHD|HD|SD|HEVC|H265|1080P|720P|MULTI ?SUB|DUAL)\b[\])]?\s*$/i,'');if(t==s||!t)break;s=t}
 const ym=/\s*[\[(]?\b((?:19|20)\d\d)\b[\])]?\s*$/.exec(s);if(ym&&ym.index>1){y=ym[1];s=s.slice(0,ym.index)}
 s=s.replace(/\s+[-–]\s*$/,'').trim()||String(x.n||'');x._n=tcase(s);if(!x.y&&y)x.y=y;return x._n}
 const yr=x=>{dn(x);return x.y||''};
+// Ülke etiketi: Türkçe (TR) içerikte gösterilmez, diğer ülkelerin içeriğinde adın başında belirtilir
+function ccOf(x){if(!x)return'';if(x._cc===undefined){x._n=0;dn(x)}let c=x._cc;if(!c&&x.sk){const p=MAP.get(x.sk);if(p&&p!==x)c=ccOf(p)}if(!c&&x.c)c=x.c.ct;if(!c&&x.g&&x.k&&!x.meta){const z=catParse(x.g);c=z&&z.ct}return c&&c!='TR'&&c!='TUR'?c:''}
+const ccH=x=>{const c=ccOf(x);return c?`<i class="cc" title="${esc((CN[c]||c).replace(/^\S+\s/,''))}">${esc(c)}</i>`:''};
+const ccT=x=>{const c=ccOf(x);return c?'['+c+'] ':''};
 const hue=s=>{let h=0;for(let i=0;i<s.length;i++)h=h*31+s.charCodeAt(i)|0;return Math.abs(h)%360};
 // ---- günlük (24 saatte bir değişen) rastgele seçim
 const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
@@ -842,9 +896,9 @@ let foldI=0;function idleFold(){foldI=0;const st=()=>{const t=performance.now();
 // ---- kartlar ve satırlar
 function metaTxt(x){const a=[];if(x.meta)a.push('S'+x.meta.season+' · B'+x.meta.ep);else{const y=yr(x);if(y)a.push(y);a.push(x.k=='series'?'Dizi':x.c?x.c.n:'')}return a.filter(Boolean).join(' · ')}
 function cardP(x,wide){const nm=x.meta?x.meta.title:dn(x),p=prog(x);
-return `<button class="cd${wide?' wide':''}" data-k="${esc(x.key)}"><span class="ps" style="--h:${hue(nm)}"><span class="ph">${esc(nm)}</span>${x.l?`<img src="${esc(x.l)}" alt="" loading="lazy" decoding="async" onload="this.classList.add('ok')" onerror="this.remove()">`:''}${x.r>0?`<span class="rt">★ ${(+x.r).toFixed(1)}</span>`:''}${FAV.has(x.key)?'<em class="fv">♥</em>':''}${p?`<span class="pb"><i style="width:${p}%"></i></span>`:''}</span><span class="cn">${esc(nm)}</span><span class="cm">${esc(metaTxt(x))}</span></button>`}
+return `<button class="cd${wide?' wide':''}" data-k="${esc(x.key)}"><span class="ps" style="--h:${hue(nm)}"><span class="ph">${esc(nm)}</span>${x.l?`<img src="${esc(x.l)}" alt="" loading="lazy" decoding="async" onload="this.classList.add('ok')" onerror="this.remove()">`:''}${x.r>0?`<span class="rt">★ ${(+x.r).toFixed(1)}</span>`:''}${FAV.has(x.key)?'<em class="fv">♥</em>':''}${p?`<span class="pb"><i style="width:${p}%"></i></span>`:''}</span><span class="cn">${ccH(x)}${esc(nm)}</span><span class="cm">${esc(metaTxt(x))}</span></button>`}
 function cardK(x){const E=nn(x),nm=dn(x);let pr=0;if(E)pr=Math.max(0,Math.min(100,Math.round((Date.now()-E.now.s)/(E.now.e-E.now.s)*100)));
-return `<button class="kc${cur&&cur.key==x.key?' cur':''}" data-k="${esc(x.key)}"><span class="lg">${esc((nm[0]||'?').toUpperCase())}${x.l?`<img src="${esc(x.l)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}</span><span class="tx"><b>${esc(nm)}</b><small>${E?esc(hm(E.now.s)+'  '+E.now.t):esc(x.c?x.c.n:x.g)}</small>${E?`<span class="ep"><i style="width:${pr}%"></i></span>`:''}</span>${FAV.has(x.key)?'<em class="fv">♥</em>':''}</button>`}
+return `<button class="kc${cur&&cur.key==x.key?' cur':''}" data-k="${esc(x.key)}"><span class="lg">${esc((nm[0]||'?').toUpperCase())}${x.l?`<img src="${esc(x.l)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`:''}</span><span class="tx"><b>${ccH(x)}${esc(nm)}</b><small>${E?esc(hm(E.now.s)+'  '+E.now.t):esc(x.c?x.c.n:x.g)}</small>${E?`<span class="ep"><i style="width:${pr}%"></i></span>`:''}</span>${FAV.has(x.key)?'<em class="fv">♥</em>':''}</button>`}
 function resetRows(p){(PR[p]||[]).forEach(id=>{delete ROWS[id];delete HER[id]});PR[p]=[]}
 function regRow(p,items,title,opt){const id='r'+(++rid);ROWS[id]={items,title,opt};(PR[p]=PR[p]||[]).push(id);return id}
 function row(p,title,items,opt={}){if(!items||!items.length)return'';const id=regRow(p,items,title,opt),n=opt.n||24,sl=items.slice(0,n),cf=opt.kc?cardK:x=>cardP(x,opt.wide);
@@ -860,7 +914,7 @@ function heroShow(el,i){const H=HER[el.dataset.hero];if(!H)return;H.i=(i+H.picks
 const L=el.querySelectorAll('.hbg i');L[H.f].style.backgroundImage=x.l?`url("${cssu(x.l)}")`:'none';L[H.f].style.opacity=1;L[1-H.f].style.opacity=0;
 const po=el.querySelector('.hpo');if(x.l){po.style.display='';po.style.animation='none';po.src=x.l;void po.offsetWidth;po.style.animation=''}else po.style.display='none';
 const inn=el.querySelector('.hin');inn.classList.remove('sw');void inn.offsetWidth;inn.classList.add('sw');const k=esc(x.key),fv=FAV.has(x.key);
-inn.innerHTML=`<div class="hk">${H.lab||'Günün önerisi'} · ${x.k=='movie'?'Film':'Dizi'}</div><h1>${esc(dn(x))}</h1><div class="hm">${x.r>0?`<b>★ ${(+x.r).toFixed(1)}</b>`:''}${yr(x)?'<span>'+yr(x)+'</span>':''}${x.c?'<span>'+esc(x.c.n)+'</span>':''}</div><p class="hp">${esc(x.p||'')}</p><div class="hb"><button class="btn pri" data-hp="${k}">▶ ${x.k=='series'?'Bölümler':S.pos[x.key]?'Devam et':'İzle'}</button><button class="btn" data-hd2="${k}">ⓘ Detaylar</button><button class="btn ic${fv?' on2':''}" data-hf="${k}" aria-label="Listeme ekle" title="Listeme ekle">${fv?'✓':'＋'}</button></div>`;
+inn.innerHTML=`<div class="hk">${H.lab||'Günün önerisi'} · ${x.k=='movie'?'Film':'Dizi'}</div><h1>${ccH(x)}${esc(dn(x))}</h1><div class="hm">${x.r>0?`<b>★ ${(+x.r).toFixed(1)}</b>`:''}${yr(x)?'<span>'+yr(x)+'</span>':''}${x.c?'<span>'+esc(x.c.n)+'</span>':''}</div><p class="hp">${esc(x.p||'')}</p><div class="hb"><button class="btn pri" data-hp="${k}">▶ ${x.k=='series'?'Bölümler':S.pos[x.key]?'Devam et':'İzle'}</button><button class="btn" data-hd2="${k}">ⓘ Detaylar</button><button class="btn ic${fv?' on2':''}" data-hf="${k}" aria-label="Listeme ekle" title="Listeme ekle">${fv?'✓':'＋'}</button></div>`;
 el.querySelectorAll('.hdots i').forEach((d,j)=>d.classList.toggle('on',j==H.i));
 if(!x.p)fetchInfo(x).then(j=>{if(!j||H.picks[H.i]!==x)return;const I=x.k=='movie'?j:(j.info||{}),pl=I.plot||I.description||'';if(pl){x.p=String(pl).slice(0,400);const p=inn.querySelector('.hp');if(p)p.textContent=x.p}})}
 function initHeroes(root){root.querySelectorAll('[data-hero]').forEach(el=>heroShow(el,0))}
@@ -892,7 +946,25 @@ h+=row('my','Kaldığın yerden devam et',contList(),{direct:1});h+=row('my','Fa
 h+=row('my','Son izlediklerin',recent().filter(x=>x.k!='live'));h+=row('my','Son izlediğin kanallar',recent('live'),{kc:1});
 const D=(S.dls||[]).slice().reverse();if(D.length)h+=`<div class="sec2">İndirmeler</div><div id="dlList">${dlRows()}</div>`;
 if(!/class="rw"/.test(h)&&!D.length)h+=`<div class="empty"><b>Listen henüz boş</b>Beğendiğin içerikte ＋ / ♥ düğmesine bas, burada toplansın. Kanal kartına uzun basarak da favorilere ekleyebilirsin.</div>`;el.innerHTML=h}
-function dlRows(){return(S.dls||[]).slice().reverse().map(d=>`<div class="dlr"><b>${esc(d.name)}</b><small>${d.st=='done'?'✓ Tamamlandı':d.st=='fail'?'✕ '+esc(dlWhy(d.r)):d.st=='pause'?'⏸ '+esc(dlWhy(d.r)):d.st=='web'?'Tarayıcıya devredildi':d.pct>=0?'%'+d.pct:'Başlıyor…'}</small>${d.st=='run'&&d.pct>=0?`<span class="pb"><i style="width:${d.pct}%"></i></span>`:''}</div>`).join('')}
+function dlTxt(d){const sp=d.sp>0?' · '+fmtB(d.sp)+'/sn':'',eta=d.sp>0&&d.tot>0&&d.b?' · ~'+Math.max(1,Math.round((d.tot-d.b)/d.sp/60))+' dk':'';
+return d.st=='done'?'✓ Tamamlandı'+(d.tot?' · '+fmtB(d.tot):d.b?' · '+fmtB(d.b):''):d.st=='fail'?'✕ '+dlWhy(d.r):d.st=='pause'?'⏸ '+dlWhy(d.r)+', yeniden deneniyor…':d.st=='web'?'Tarayıcıya devredildi':d.st=='sys'?'Sistem indiricisinde sürüyor (bildirimlerden takip et)':d.st=='wait'?'Sırada…':(d.pct>=0?'%'+d.pct+(d.tot?' / '+fmtB(d.tot):''):fmtB(d.b)||'Başlıyor…')+sp+eta}
+function dlRow(d){const act=d.st=='run'||d.st=='wait'||d.st=='pause',B=[];
+if(act&&d.m=='app')B.push('<button data-dla="c">İptal</button>');if(d.st=='fail')B.push('<button data-dla="r" class="on">↻ Tekrar</button>','<button data-dla="e" title="Harici uygulama / tarayıcı">↗</button>','<button data-dla="k" title="Bağlantıyı kopyala">⧉</button>');
+if(d.st=='done'&&PLAT!='web')B.push('<button data-dla="o">📂 Göster</button>');if(!act)B.push('<button data-dla="x" title="Listeden kaldır" aria-label="Listeden kaldır">✕</button>');
+return `<div class="dlr" data-tag="${esc(d.tag)}" data-st="${d.st}"><b>${esc(d.name)}</b><small>${esc(dlTxt(d))}</small>${act?`<span class="pb"><i style="width:${Math.max(0,d.pct)}%"></i></span>`:''}<span class="dla">${B.join('')}</span></div>`}
+function dlRows(){return(S.dls||[]).slice().reverse().map(dlRow).join('')}
+function dlRefresh(tag){const L=$('#dlList');if(!L){if(PG=='my')renderMy();return}const d=tag&&(S.dls||[]).find(x=>x.tag==tag),el=d&&L.querySelector(`[data-tag="${CSS.escape(tag)}"]`);
+if(d&&el&&el.dataset.st==d.st){el.querySelector('small').textContent=dlTxt(d);const b=el.querySelector('.pb i');if(b)b.style.width=Math.max(0,d.pct)+'%';return}
+const f=document.activeElement,ft=f&&f.closest&&f.closest('.dlr'),fk=ft&&ft.dataset.tag;L.innerHTML=dlRows();if(fk&&TV){const n=L.querySelector(`[data-tag="${CSS.escape(fk)}"] button`)||L.querySelector('button');n&&n.focus({preventScroll:true})}}
+$('#v-my').addEventListener('click',e=>{const b=e.target.closest('[data-dla]');if(!b)return;const r=b.closest('.dlr'),d=(S.dls||[]).find(x=>x.tag==r.dataset.tag);if(!d)return;const a=b.dataset.dla;
+if(a=='c'){if(AB&&AB.dlCancel)AB.dlCancel(d.tag);else if(DK&&DK.dlCancel)DK.dlCancel(d.tag)}
+else if(a=='r'){d.tag=newTag();d.st='wait';d.pct=-1;d.r='';d.fb=0;d.b=0;d.sp=0;if(d.m!='sys')d.m='app';save();if(PLAT=='web')webSave(d);else if(!dlLaunch(d)){d.st='fail';d.r=9002}save();dlRefresh()}
+else if(a=='e'){openExtUrl(d.u,d.name)}else if(a=='k'){toast(copyTxt(d.u)?'Bağlantı kopyalandı':'Kopyalanamadı',3000)}
+else if(a=='o'){if(DK&&DK.dlShow)DK.dlShow(d.p||'');else if(AB&&AB.openDownloads)AB.openDownloads()}
+else if(a=='x'){S.dls=S.dls.filter(x=>x!==d);save();dlRefresh()}});
+// açılışta: yarıda kalmış indirmeleri işaretle
+setTimeout(async()=>{let act=[];try{act=AB&&AB.dlList?JSON.parse(AB.dlList()):DK&&DK.dlList?await DK.dlList():[]}catch(e){}const live=new Set((act||[]).map(a=>a.tag));let ch=0;
+(S.dls||[]).forEach(d=>{if((d.st=='run'||d.st=='wait'||d.st=='pause')&&!live.has(d.tag)){if(d.m=='sys'&&AB){d.st='sys'}else{d.st='fail';d.r='kapandi'}ch=1}});if(ch){save();dlRefresh()}},1500);
 function renderPage(p,force){const dyn=p=='home'||p=='my';if(!force&&!dyn&&RV[p]===UIV)return;if(p=='home'&&!force&&RV.home===UIV&&!DIRTY.home)return;RV[p]=UIV;DIRTY[p]=0;
 if(p=='home')renderHome();else if(p=='movie'||p=='series')renderKind(p);else if(p=='my')renderMy();else if(p=='live')renderLive();else if(p=='search')doSearch()}
 const DIRTY={};const dirty=()=>{DIRTY.home=1;RV.movie=RV.series=-1};
@@ -959,7 +1031,7 @@ function detBtns(x){const B=$('#det .dbt'),fv=FAV.has(x.key);let h='';
 if(x.k=='movie'){const p=S.pos[x.key];h+=p?`<button class="btn pri" data-dp="play">▶ Devam et · ${fmt(p)}</button><button class="btn" data-dp="restart">↺ Baştan</button>`:`<button class="btn pri" data-dp="play">▶ Oynat</button>`}
 else{const le=S.lastEp[x.key];h+=`<button class="btn pri" data-dp="cont">${le?'▶ Devam et · S'+le.s+' B'+le.e:'▶ İlk bölümü oynat'}</button>`}
 h+=`<button class="btn${fv?' on2':''}" data-dp="fav">${fv?'✓ Listemde':'＋ Listeme ekle'}</button>`;if(x.k=='movie')h+=`<button class="btn" data-dp="dl">⬇ İndir</button>`;B.innerHTML=h}
-async function openDetail(x){const D=$('#det');DX=x;DEPS=[];resetRows('det');const nm=dn(x);D.querySelector('h2').textContent=nm;const po=D.querySelector('.dpo');po.src=x.l||IMG;po.onerror=()=>{po.onerror=null;po.src=IMG};
+async function openDetail(x){const D=$('#det');DX=x;DEPS=[];resetRows('det');const nm=dn(x);D.querySelector('h2').innerHTML=ccH(x)+esc(nm);const po=D.querySelector('.dpo');po.src=x.l||IMG;po.onerror=()=>{po.onerror=null;po.src=IMG};
 D.querySelector('.dbg').style.backgroundImage=x.l?`url("${cssu(x.l)}")`:'none';D.querySelector('.dm').innerHTML=detMeta(x);D.querySelector('.dpl').textContent=x.p||'';D.querySelector('.dcr').textContent='';$('#dSe').innerHTML='';
 $('#dEp').innerHTML=x.k=='series'?'<div class="sk"></div><div class="sk"></div><div class="sk" style="width:60%"></div>':'';detBtns(x);
 const sim=x.c?daily(noAdult(x.c.items).filter(y=>y!==x),14,'sim'+x.key):[];$('#dSim').innerHTML=row('det','Benzer içerikler',sim,{n:14});
@@ -1066,6 +1138,23 @@ $('#verT').textContent=PLAT=='web'?(VER?'Web sürümü '+VER:'Web sürümü'):'S
 const TGU=tgUrl();if(TGU)$('#tTg').style.display='';
 // her açılışta: indirilmiş güncelleme varsa göster, yoksa 48 saatte bir denetle
 setTimeout(async()=>{try{const p=PLAT=='android'?AB.pendingVersion():PLAT=='desktop'?await DK.pending():0;if(p>VER){upd={n:p,notes:S.updNotes||''};updReady=p;if(!full)showReady(p)}else if(Date.now()-(S.lastCheck||0)>48*36e5)checkUpd(false)}catch(e){}},8000);
+// ===== TV güncelleme kurulumu yardımı
+window.onInstallHelp=()=>{$('#ihU').textContent=repoOk()?'https://github.com/'+REPO+'/releases/latest/download/EE-TV.apk':'';if(!$('#ih').open)$('#ih').showModal();setTimeout(()=>$('#ihR').focus(),60)};
+$('#ihS').onclick=()=>{try{AB&&AB.openInstallPerm&&AB.openInstallPerm()}catch(e){}};$('#ihR').onclick=()=>{$('#ih').close();try{AB.installUpdate()}catch(e){}};
+// ===== Performans modu ve optimizasyon
+function isLite(){const m=S.perf||'auto';if(m=='lite')return true;if(m=='high')return false;const dm=navigator.deviceMemory||0,hc=navigator.hardwareConcurrency||0;return(dm&&dm<=2)||(hc&&hc<=2)}
+function perfNote(){const n=$('#perfN');if(n)n.textContent=(S.perf||'auto')=='auto'?'Şu an: '+(isLite()?'Hafif':'Normal')+' mod (cihaz: '+(navigator.deviceMemory?navigator.deviceMemory+' GB bellek, ':'')+(navigator.hardwareConcurrency||'?')+' çekirdek)':S.perf=='lite'?'Animasyonlar kısalır, bellek tamponu küçülür, kalite ekran boyutuyla sınırlanır.':'En yüksek kalite seçilir, tampon belleği büyür.'}
+$('#perfM').onchange=e=>{S.perf=e.target.value;save();body.classList.toggle('lite',isLite());perfNote();toast('Performans modu bir sonraki yayında tam uygulanır',3000)};
+$('#optGo').onclick=async()=>{const b=$('#optGo');b.disabled=true;$('#spdR').textContent='Optimizasyon yenileniyor…';S.buf='bal';S.bufUser=false;S.bufSec=30;S.spd=0;S.spdT=0;window._slow=0;try{CP.clear()}catch(e){}
+const m=await speedTest(true);slots.forEach(s=>{s.lv=null;applyBuf(s)});$('#sBuf').value=S.buf;$('#bufM').value=S.buf;$('#bufSec').value=S.bufSec;$('#bufV').textContent=S.bufSec;$('#bufSec').disabled=true;body.classList.toggle('lite',isLite());perfNote();save();b.disabled=false;
+$('#spdR').textContent=m?'Hız: '+m.toFixed(1)+' Mbps → ayarlar '+(m>=15?'hızlı':m>=7?'iyi':m>=3?'orta':'yavaş')+' bağlantıya göre yenilendi':'Hız ölçülemedi; dengeli varsayılanlar kuruldu';toast('✓ Optimizasyon yenilendi',3000)};
+// ===== Genel: açılışta son kanal, varsayılan indirme yöntemi, yedekleme
+$('#autoL').onchange=e=>{S.autoLast=e.target.checked;save()};$('#dlDef').onchange=e=>{S.dlM=e.target.value;save()};
+$('#bkE').onclick=()=>{const o={_eetv:1,_v:VER,_t:Date.now()};['lists','fav','rec','pin','epg','pos','lastEp','epm','acc2','theme','buf','bufSec','bufUser','subLang','proxy','subKey','osKey','snd','perf','autoLast','dlM'].forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});
+const d=new Date(),nm='EE-TV-yedek-'+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'.json';saveText(nm,JSON.stringify(o));if(PLAT!='web')toast('Yedek kaydedildi: İndirilenler/EE TV/'+nm,5000)};
+$('#bkI').onclick=()=>$('#bkF').click();
+$('#bkF').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(!o||!o._eetv||!Array.isArray(o.lists))throw 0;if(!confirm('Yedek geri yüklensin mi? Mevcut listeler ve ayarlar yedektekiyle değiştirilir.'))return;
+delete o._eetv;delete o._v;delete o._t;o.lists=o.lists.filter(l=>l&&l.id).map(l=>Object.assign(l,{t:0}));Object.assign(S,o);S.cnt={live:0,movie:0,series:0};save();toast('Yedek yüklendi, listeler yeniden indiriliyor…',4000);setTimeout(()=>location.reload(),1200)}catch(x){toast('Bu dosya geçerli bir EE TV yedeği değil',4000)}};
 setAp(0);
-(async()=>{goPage('home',false);await loadItems();refreshUI();loadEpg();setTimeout(async()=>{for(const l of S.lists)if((l.url||l.xt)&&Date.now()-l.t>H8)await refresh(l,true)},12000)})();
+(async()=>{goPage('home',false);await loadItems();refreshUI();loadEpg();if(S.autoLast)setTimeout(()=>{if(cur)return;const x=recent('live')[0];if(x){rows=x.c?x.c.items:[x];play(x)}},900);setTimeout(async()=>{for(const l of S.lists)if((l.url||l.xt)&&Date.now()-l.t>H8)await refresh(l,true)},12000)})();
 </script></body></html>
