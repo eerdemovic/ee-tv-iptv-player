@@ -104,13 +104,13 @@ jobs:
           **EE TV**: Android, Android TV ve Windows için sade, hızlı IPTV oynatıcı. Tasarım: @eerdemovic
 
           **Bu sürümde yeni**
-          - İndirme baştan yazıldı (Android, Android TV, Windows): EE TV indirici kopan bağlantıda kaldığı yerden sürer, sağlayıcı reddederse farklı oynatıcı kimliğiyle dener, m3u8 akışlarını tek dosyada birleştirir; olmazsa otomatik olarak sistem indiricisine geçer
-          - İndirme yöntemi seçimi: harici uygulama (ADM, 1DM, VLC), varsayılan tarayıcı veya bağlantıyı kopyalama; Listem'de hız, kalan süre, iptal, tekrar dene ve dosyayı göster
-          - 10 hazır renk teması: Gece, AMOLED siyah, Okyanus, Mor gece, Orman, Gün batımı, Yakut, Altın, Grafit, Lacivert
-          - Yabancı içeriklerde ülke etiketi (DE, EN, FR…); Türkçe içeriklerde etiket gösterilmez
-          - Android TV güncelleme kurulumu düzeltildi: sistem yükleyicisi izin sorusunu kendisi açar; açılmazsa adım adım yardım ve doğrudan indirme adresi
-          - Performans modu (Otomatik / Yüksek / Hafif) ve "Optimizasyonu yenile"; yenilenmiş tampon profilleri
-          - Ayar yedeği (telefondan TV'ye taşı), açılışta son kanalı başlat, harici oynatıcıda aç
+          - Yeni logo; Android TV'de de görünen 3D açılış animasyonu
+          - Sade oynatıcı çubuğu: altta yalnızca temel düğmeler; ses/altyazı, kalite, hız, görüntü ve araçlar tek ⚙ panelinde (TV kumandasıyla yukarı/aşağı gezilir)
+          - Önyükleme artık herkeste varsayılan olarak kapalı; yayınlar yavaş internette de hemen başlar. İsteyen Ayarlar → Performans ve akıcılık'tan açabilir
+          - Yavaş internet iyileştirmeleri: hız testi artık yayınla yarışmıyor, düşük kaliteden başlayıp yükseliyor, azami kalite sınırı (480p/720p/1080p), kopmalarda kademeli yeniden bağlanma
+          - ⏪ Geri izle: arşivi olan kanallarda geçmiş programları izleme (Xtream)
+          - Kategorileri gizleme, görüntü ayarı (parlaklık/kontrast/renk), abonelik bitiş uyarısı
+          - TV optimizasyonu: daha hafif odak animasyonları, ekran dışı satırların çizilmemesi, ağır efektlerin kaldırılması
 
           **Özellikler**
           - Netflix tarzı ana sayfa: her gün değişen film ve dizi önerileri
@@ -139,13 +139,13 @@ jobs:
           **EE TV**: a clean, fast IPTV player for Android, Android TV and Windows. Designed by @eerdemovic
 
           **New in this version**
-          - Rewritten downloads (Android, Android TV, Windows): resumes after connection drops, retries with other player identities, merges m3u8 streams into one file, falls back to the system downloader automatically
-          - Choose how to download: external app (ADM, 1DM, VLC), default browser or copy link; speed, ETA, cancel, retry and show file in My List
-          - 10 colour themes
-          - Country tag on foreign content (DE, EN, FR…); no tag on Turkish content
-          - Fixed update installation on Android TV, with step-by-step help when the permission screen does not open
-          - Performance mode (Auto / High / Lite) and "Refresh optimisation"
-          - Settings backup (move from phone to TV), start with last channel, open in external player
+          - New logo and a 3D intro animation that now also shows on Android TV
+          - Clean player bar: only the essentials at the bottom; audio/subtitles, quality, speed, picture and tools in one ⚙ panel
+          - Pre-buffering is now off by default for everyone, so streams start immediately even on slow connections (can be turned on in Settings)
+          - Slow-connection improvements: no speed test competing with the stream, start at low quality, max quality cap, gradual reconnects
+          - ⏪ Catch-up: watch past programmes on channels with an archive (Xtream)
+          - Hide categories, picture adjustments, subscription expiry warning
+          - TV optimisation: lighter focus animations, off-screen rows not rendered, heavy effects removed
 
           **Features**
           - Netflix-style home with daily rotating movie and series picks
