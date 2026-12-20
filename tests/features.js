@@ -34,6 +34,25 @@ ${U}movie/u/p/1.mp4
     // Numarasız listede eski davranış: sıra numarası
     ok(await p.evaluate(()=>{const keep=IX.live.all.map(x=>x.no);IX.live.all.forEach(x=>delete x.no);const r=rows.slice();rows=IX.live.all.slice();const res=chByNo(2)===rows[1];IX.live.all.forEach((x,i)=>{if(keep[i])x.no=keep[i]});rows=r;return res}),'numarasız listede sıra numarasıyla seçim (eski davranış)');
 
+    // --- Tek kanal gizleme / geri gösterme
+    await p.evaluate(()=>{const x=IX.live.all.find(y=>y.no==7);toggleFav(x);play(x)});await p.waitForTimeout(1200);
+    await p.evaluate(()=>ctlMore(true));await p.waitForTimeout(300);
+    ok(await p.evaluate(()=>getComputedStyle($('#bHide')).display!='none'),'canlı yayında "Kanalı gizle" düğmesi görünür');
+    await p.evaluate(()=>$('#bHide').click());await p.waitForTimeout(400);
+    const h=await p.evaluate(()=>({n:IX.live.all.length,has:IX.live.all.some(x=>x.no==7),saved:(S.hidCh||[]).length,rows:rows.some(x=>x&&x.no==7)}));
+    ok(h.n==2&&!h.has&&h.saved==1&&!h.rows,'kanal listelerden ve kanal geçişinden kalktı',JSON.stringify(h));
+    ok(await p.evaluate(()=>!recent('live').some(x=>x.no==7)&&!favs('live').some(x=>x.no==7)),'gizli kanal son izlenenler/favorilerde çıkmıyor');
+    await p.evaluate(()=>{$('#q').value='yedi';doSearch()});await p.waitForTimeout(500);
+    ok(!/Yedi TV/.test(await p.evaluate(()=>$('#qR').innerText)),'gizli kanal aramada çıkmıyor');
+    await p.evaluate(()=>{ctlMore(false);setFull(false);saveNow()});await p.reload();
+    if(!await until(p,()=>typeof IX!='undefined'&&IX&&IX.live.all.length==2,null,15000))ok(false,'yeniden açılışta gizleme kalıcı');else ok(true,'yeniden açılışta gizleme kalıcı');
+    await p.evaluate(()=>openDlg('hide'));await p.waitForTimeout(300);
+    ok(/Yedi TV/.test(await p.evaluate(()=>$('#hcL').innerText)),'Ayarlar → gizlenen kanallar listesinde görünüyor');
+    await p.click('#hcL [data-uh]');await p.waitForTimeout(400);
+    ok(await p.evaluate(()=>IX.live.all.length==3&&!(S.hidCh||[]).length&&/Gizlenmiş kanal yok/.test($('#hcL').innerText)),'"Göster" ile kanal geri geldi');
+    await p.evaluate(()=>{$('#dlg').close();const m=IX.movie.all[0];play(m)});await p.waitForTimeout(800);await p.evaluate(()=>ctlMore(true));await p.waitForTimeout(300);
+    ok(await p.evaluate(()=>getComputedStyle($('#bHide')).display=='none'),'filmde "Kanalı gizle" düğmesi görünmez');
+    await p.evaluate(()=>{ctlMore(false);setFull(false)});
     ok(!errs.length,'sayfa hatası yok',errs.join(' | '));
   }catch(e){ok(false,'features testi: '+e.message)}
   await b.close();srv.close();finish('features')
