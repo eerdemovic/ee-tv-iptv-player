@@ -79,6 +79,18 @@ ${U}movie/u/p/1.mp4
     ok(await p.evaluate(()=>{S.seen={};for(let i=0;i<3005;i++)S.seen['k'+i]=i+1;markSeen({k:'movie',key:'yeni'});const n=Object.keys(S.seen).length;return n==3000&&S.seen.yeni&&!S.seen.k0}),'izlendi kaydı 3000 ile sınırlı (en eskiler silinir)');
     ok(await p.evaluate(()=>{const b=Object.keys(S.seen).length;markSeen({k:'live',key:'canli'});return Object.keys(S.seen).length==b}),'canlı yayın izlendi olarak işaretlenmez');
     await p.evaluate(()=>$('#dlg').open&&$('#dlg').close());
+    // --- Ses dili tercihi
+    ok(await p.evaluate(()=>audKey('tur','audio_2')=='tr'&&audKey('','Türkçe Dublaj')=='tr'&&audKey('eng','')=='en'&&audKey('','Orijinal')=='orig'&&audKey('','Ses 3')=='ses 3'),'ses parçası adlarından dil eşleştirme (tur / Türkçe Dublaj / eng / Orijinal)');
+    const playML=async()=>{await p.evaluate(u=>play({k:'movie',n:'Çok sesli',g:'',key:'ml'+Math.random(),u}),srv.url+'fx/ml/master.m3u8');return until(p,()=>A().hls&&A().hls.audioTracks.length==2&&A().v.readyState>=2,null,15000)};
+    ok(await playML(),'iki ses parçalı yayın açıldı');
+    const first=await p.evaluate(()=>[A().hls.audioTrack,audInfo(A()).map(x=>x.k)]);ok(first[1][first[0]]=='en','başlangıçta varsayılan ses İngilizce (test anlamlı)',JSON.stringify(first));
+    await p.evaluate(()=>{const i=audInfo(A()).findIndex(x=>x.k=='tr');setAud(A(),i,true)});
+    ok(await p.evaluate(()=>S.audPref=='tr'),'kullanıcı Türkçe sesi seçince tercih kaydedildi',JSON.stringify(first));
+    await p.evaluate(()=>setFull(false));
+    ok(await playML()&&await until(p,()=>audInfo(A())[A().hls.audioTrack].k=='tr',null,6000),'sonraki yayında Türkçe ses otomatik seçildi',JSON.stringify(await p.evaluate(()=>[A().hls.audioTrack,audInfo(A()).map(x=>x.k)])));
+    await p.evaluate(()=>{S.audPref='de';setFull(false)});
+    ok(await playML()&&await p.evaluate(async()=>{await new Promise(r=>setTimeout(r,800));return A().hls.audioTrack>=0}),'tercih edilen dil yoksa yayın bozulmuyor (dokunulmaz)');
+    await p.evaluate(()=>{S.audPref='';setFull(false)});
     ok(!errs.length,'sayfa hatası yok',errs.join(' | '));
   }catch(e){ok(false,'features testi: '+e.message)}
   await b.close();srv.close();finish('features')

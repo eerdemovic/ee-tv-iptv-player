@@ -21,7 +21,7 @@ Tarih: 20.12.2026. Durum: v30 sürümünün kodu.
 | Backend / veritabanı | **Yok.** Sunucu tarafı kod, kullanıcı hesabı veya bulut veritabanı bulunmuyor. Tek dış uçlar: GitHub Releases (güncelleme) ve isteğe bağlı sorun bildirme adresi (`REPORT_URL`). | — |
 | Derleme ve dağıtım | GitHub Actions: Android APK (imzalı, `eetv.jks` ve `KEY_PASSWORD` secret'ı ile), Windows (electron-builder) ve otomatik GitHub Release. | `.github/workflows/build.yml` |
 | Otomatik güncelleme | Her açılışta `releases/latest` kontrol edilir; indirilen dosyanın SHA256'sı doğrulanır, sonra kurulum onayı istenir. | `index.html`, `MainActivity` |
-| Testler | Depoda otomatik test **yok**. CI yalnızca derleme yapıyor. Şu ana kadar testler oturum içinde Playwright ve yerel test sunucusuyla elle çalıştırıldı. | — |
+| Testler | `tests/` altında 5 dosya, 70'ten fazla test: smoke, oynatıcı motoru, akışlar (M3U/Xtream/EPG/arama/favori/gizlilik), sürüm yükseltme, özellikler. CI'da `test` işi; testler geçmeden ve `main` dışından sürüm yayınlanmaz. Tümü: `tests/run-all.sh` | `tests/`, `.github/workflows/build.yml` |
 | iOS | **Yok.** | — |
 
 ## 2. Mevcut özellikler ve eksikler
@@ -38,8 +38,8 @@ Durum işaretleri: ✅ var, 🟡 kısmen var, ❌ yok. Öncelikler PDF'tekiyle a
 | EPG'den kanala geçiş | P1 | 🟡 | Oynatıcı içi kanal listesinden ve zap çubuğundan geçiliyor; ayrı bir rehber ekranı yok |
 | Program ilerleme çubuğu | P1 | ✅ | |
 | Program hatırlatıcı | P2 | ❌ | |
-| Kanal numaralandırma | P1 | 🟡 | Rakam tuşlarıyla seçim var, ama listedeki sıra numarası kullanılıyor; `tvg-chno` ve Xtream `num` değerleri okunmuyor |
-| Kanal gizleme | P1 | 🟡 | Kategori gizleme var; tek tek kanal gizleme yok |
+| Kanal numaralandırma | P1 | ✅ | `tvg-chno` / Xtream `num` okunuyor; numara yoksa eski sıra davranışı |
+| Kanal gizleme | P1 | ✅ | Kategori ve tek kanal gizleme; Ayarlar'dan geri gösterme |
 | Kişisel kanal grupları | P1 | ❌ | Yalnızca Favoriler var |
 | Sonraki / önceki kanal | P1 | ✅ | PageUp/PageDown, kumanda, ekrandaki ⏮ ⏭ |
 
@@ -47,13 +47,13 @@ Durum işaretleri: ✅ var, 🟡 kısmen var, ❌ yok. Öncelikler PDF'tekiyle a
 | Özellik | Öncelik | Durum | Not |
 |---|---|---|---|
 | İzleme listem | P1 | ✅ | "Listem" |
-| Sezon ve bölüm takibi | P1 | 🟡 | Kaldığın yerden devam var; bölümlerde "izlendi" işareti yok |
+| Sezon ve bölüm takibi | P1 | ✅ | Kaldığın yerden devam + izlenen bölümde ✓ (`S.seen`) |
 | Otomatik sonraki bölüm | P1 | ✅ | "Sıradaki bölüm" kartı |
 | Girişi atla | P2 | ✅ | Yalnızca intro aralığı işaretli içeriklerde görünür; PDF'teki kuralla aynı |
 | Oyuncu ve yönetmen bilgisi | P2 | 🟡 | Xtream `info` verisi varsa gösteriliyor; dış metadata servisi yok |
 | Tür ve yıl filtresi | P1 | 🟡 | Kategori ve ülke çipleri var; yıl ve tür filtresi yok |
 | Puan ve açıklama | P2 | 🟡 | Kaynak veriyorsa gösteriliyor |
-| Ses ve altyazı tercihi | P1 | 🟡 | Altyazı dili hatırlanıyor (`S.subLang`); ses dili tercihi hatırlanmıyor |
+| Ses ve altyazı tercihi | P1 | ✅ | Altyazı dili (`S.subLang`) ve ses dili (`S.audPref`, dil kodu + ad eşleştirme) hatırlanıyor |
 
 ### Oynatıcı
 | Özellik | Durum | Not |
@@ -64,7 +64,7 @@ Durum işaretleri: ✅ var, 🟡 kısmen var, ❌ yok. Öncelikler PDF'tekiyle a
 | Ses parçası ve altyazı | ✅ | İnternetten altyazı arama dahil |
 | Görüntü oranı, hız | ✅ | |
 | Decoder seçimi | ❌ (bilinçli) | WebView ve tarayıcıda decoder seçilemez; bu seçenek yalnızca harici oynatıcıda anlamlı |
-| PiP | ✅ Android | Masaüstü ve web için yok |
+| PiP | ✅ | Android'de yerel PiP; web ve Windows'ta tarayıcının `requestPictureInPicture` desteği varsa çalışır, yoksa uyarı verir (ilk sürümde "yok" diye yanlış yazılmıştı) |
 | Cast | ❌ | WebView'da Chromecast SDK yok. Yerel entegrasyon gerekir ve her kaynak Cast ile uyumlu değil |
 
 ### Premium özellikler
@@ -84,19 +84,19 @@ Durum işaretleri: ✅ var, 🟡 kısmen var, ❌ yok. Öncelikler PDF'tekiyle a
 |---|---|---|---|---|
 | HLS / TS oynatma | ✅ | ✅ | ✅ | 🟡 CORS ve http kısıtı (proxy ile) |
 | İndirme | ✅ | ✅ | ✅ | 🟡 |
-| PiP | ✅ | — (TV'de anlamsız) | ❌ | 🟡 tarayıcı izin verirse |
+| PiP | ✅ | — (TV'de anlamsız) | ✅ | 🟡 tarayıcı izin verirse |
 | Kumanda ve D-pad odağı | — | ✅ | ✅ klavye | ✅ klavye |
 | Otomatik güncelleme | ✅ | ✅ | ✅ | — |
 | Ekranı açık tutma | ✅ | ✅ | ✅ | ❌ |
-| Geri tuşuyla yanlışlıkla çıkış koruması | ❌ | ❌ | — | — |
+| Geri tuşuyla yanlışlıkla çıkış koruması | ✅ | ✅ | — | — |
 
 ## 4. Riskler ve performans darboğazları
 
-1. **Otomatik test yok.** Her değişiklik elle doğrulanıyor; regresyon riski en büyük madde.
+1. ~~Otomatik test yok.~~ Giderildi: CI'da 70+ test. Kalan: gerçek Android TV cihazında elle kontrol gerekir.
 2. **Tek dosya (~600 KB).** Yönetim zor, ama tek bir WebView ve Electron hedefi için bölmenin getirisi düşük. Büyük refactor **önerilmez**.
 3. **Kimlik bilgileri düz metin.** Xtream kullanıcı adı ve şifresi `localStorage` içinde şifresiz duruyor. Hata günlüğü adresleri `[adres]` olarak maskeliyor ve sorun bildirimine liste adresi eklenmiyor; bunlar olumlu. Android'de `EncryptedSharedPreferences`, Electron'da `safeStorage` ile şifreleme mümkün; orta riskli bir değişiklik.
 4. **Electron `webSecurity:false`.** CORS için gerekli, ama yalnızca yerel sayfa yüklendiği sürece kabul edilebilir. `contextIsolation` ve `sandbox` açık.
-5. **Depodaki eski dosya.** `index (1).html` kullanılmıyor; karışıklık yaratıyor.
+5. ~~Depodaki eski dosya.~~ `index (1).html` kaldırıldı.
 6. **`eetv.jks` depoda.** Parolası secret olduğu için doğrudan sızıntı değil, ama depo herkese açıksa imza anahtarı ayrı bir secret'a taşınmalı.
 7. **Büyük listelerde DOM.** Çok uzun listelerde çeviri gözlemcisi (MutationObserver) ve satır üretimi maliyet getiriyor; ölçülmeli.
 8. **EPG ayrıştırma.** Regex tabanlı; çok büyük XMLTV dosyalarında bellek kullanımı yüksek, ama Worker içinde çalıştığı için arayüzü kilitlemiyor.
@@ -159,3 +159,19 @@ Her adımdan sonra şu kontroller çalıştırılır:
 - PDF bir backend ve kullanıcı hesabı varsayıyor (bulut senkronizasyonu, profiller, API hız sınırlama). EE TV'de backend yok ve olmaması bir avantaj: gizlilik ve sıfır sunucu maliyeti. Bulut senkronizasyonu tek başına büyük bir proje ve ayrı karar gerektirir.
 - "Decoder seçimi" ve "Cast" WebView mimarisinde doğrudan yapılamıyor.
 - 90 günlük takvim ekip ölçeğinde düşünülmüş. Buradaki maddelerin çoğu zaten yapılmış durumda: PDF'teki özelliklerin yaklaşık %60'ı tam, %25'i kısmen var.
+
+---
+
+## Uygulama durumu (Watch Party yol haritasına göre)
+
+| Faz | İş | Durum |
+|---|---|---|
+| 0 | Smoke, motor, akış ve yükseltme testleri; CI test adımı | ✅ |
+| 1 | Geri tuşu koruması, kullanılmayan dosya, kanal numarası, kanal gizleme, bölüm izlendi, ses dili | ✅ |
+| 2 | Yıl/tür filtresi, çok günlük EPG, performans testi | sırada |
+| 3 | Güvenli kimlik saklama, log maskeleme, cihaz içi ölçüm | bekliyor |
+| 4 | Watch Party temeli (mock) | bekliyor |
+
+**Bilinen notlar:**
+- Mevcut kullanıcılarda kanal numaraları, listenin bir sonraki otomatik yenilenmesinden sonra (en geç 8 saat) görünür.
+- Açık kaynak Chromium'da H.264/AAC çözücü olmadığı için CI testleri Google Chrome ile çalışır. Codec bulunmayan bir tarayıcıda oynatma hatası sırasında mpegts.js tarafında `Cannot read properties of null (reading 'trigger')` sayfa hatası görüldü; Android WebView ve Electron'da codec olduğu için kullanıcıyı etkilemiyor, ayrıca incelenecek.

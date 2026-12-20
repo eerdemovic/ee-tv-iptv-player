@@ -132,12 +132,11 @@ jobs:
           **EE TV**: Android, Android TV ve Windows için sade, hızlı IPTV oynatıcı. Tasarım: @eerdemovic
 
           **Bu sürümde yeni**
-          - TV ve telefonda geri tuşuyla yanlışlıkla çıkış koruması: ana sayfada çıkmak için geri tuşuna iki kez basılır
-          - Her sürüm öncesi otomatik testler çalışır (açılış, dil, yazı tipi, girişi atla, geri tuşu)
-          - 11 dil desteği: Türkçe, English, 中文, हिन्दी, Español, Français, العربية, বাংলা, Português, Русский, اردو (Ayarlar → Görünüm → Dil; ilk açılışta cihaz dili otomatik seçilir)
-          - Uygulama yazı tipi sabit: cihazda farklı yazı tipi ya da büyük yazı boyutu seçilse bile arayüz aynı görünür (gömülü Inter yazı tipi)
-          - Girişi atla düğmesi artık yalnızca listede giriş (intro) bölümünün başlangıcı ve bitişi işaretlenmiş film ve dizilerde görünür
-          - İlk kez açanlar için yenilenen, daha büyük ve samimi hoş geldin ekranı
+          - Kanal numaraları: listedeki numara (M3U tvg-chno / Xtream num) kullanılır; kumandadan 101 yazınca 101 numaralı kanal açılır, kanal listesinde numaralar görünür
+          - Tek tek kanal gizleme: oynatıcıda Diğer > Kanalı gizle; Ayarlar > Kategorileri gizle > Gizlenen kanallar bölümünden geri açılır
+          - Dizilerde izlenen bölümler ✓ ile işaretlenir (%90'ı izlenen ya da sonuna kadar izlenen bölümler)
+          - Ses dili tercihi hatırlanır: Türkçe dublaj gibi bir ses seçtiğinde sonraki içeriklerde aynı dil varsa otomatik seçilir
+          - Kalite: her sürümden önce 70'ten fazla otomatik test çalışır (oynatıcı motoru, M3U/Xtream, EPG, eski sürümden yükseltme)
 
           **Özellikler**
           - Netflix tarzı ana sayfa: her gün değişen film ve dizi önerileri
@@ -166,12 +165,11 @@ jobs:
           **EE TV**: a clean, fast IPTV player for Android, Android TV and Windows. Designed by @eerdemovic
 
           **New in this version**
-          - Accidental exit protection on TV and phone: press back twice on the home screen to exit
-          - Automated tests now run before every release (startup, language, font, skip intro, back key)
-          - 11 languages: Turkish, English, Chinese, Hindi, Spanish, French, Arabic, Bengali, Portuguese, Russian, Urdu (Settings → Appearance → Language; device language is picked on first launch)
-          - Fixed app font: the UI looks the same even if the device uses a different font or a large text size (bundled Inter font)
-          - Skip intro now only appears for movies and episodes whose intro start and end are marked in the list
-          - A bigger, friendlier welcome screen for first-time users
+          - Channel numbers: list numbers (M3U tvg-chno / Xtream num) are used; type 101 on the remote to open channel 101, numbers shown in the channel list
+          - Hide individual channels: in the player More > Hide channel; show them again under Settings > Hide categories > Hidden channels
+          - Watched episodes are marked with ✓ (90% watched or played to the end)
+          - Audio language preference is remembered: pick e.g. Turkish dub once and it is selected automatically when available
+          - Quality: more than 70 automated tests run before every release (player engine, M3U/Xtream, EPG, upgrade from older versions)
 
           **Features**
           - Netflix-style home with daily rotating movie and series picks

@@ -7,13 +7,22 @@ function ok(c,m,extra){if(c)passes++;else fails++;console.log((c?'PASS ':'FAIL '
 function finish(name){console.log(`\n[${name}] ${passes} geçti, ${fails} başarısız`);process.exitCode=fails?1:0;return fails}
 
 function ensureFixtures(){
-  const need=['hls/ok.m3u8','raw.ts','vod.mp4'].filter(f=>!fs.existsSync(path.join(FIX,f)));if(!need.length)return;
+  const need=['hls/ok.m3u8','raw.ts','vod.mp4','ml/master.m3u8'].filter(f=>!fs.existsSync(path.join(FIX,f)));if(!need.length)return;
   fs.mkdirSync(path.join(FIX,'hls'),{recursive:true});
   const src=d=>['-y','-loglevel','error','-f','lavfi','-i',`testsrc=size=320x240:rate=25:duration=${d}`,'-f','lavfi','-i',`sine=frequency=440:duration=${d}`,'-c:v','libx264','-profile:v','baseline','-pix_fmt','yuv420p','-g','25','-c:a','aac','-b:a','64k'];
   const ff=a=>execFileSync('ffmpeg',a,{stdio:'inherit'});
   ff([...src(10),'-f','hls','-hls_time','2','-hls_list_size','0','-hls_segment_filename',path.join(FIX,'hls/ok%d.ts'),path.join(FIX,'hls/ok.m3u8')]);
   ff([...src(10),'-f','mpegts',path.join(FIX,'raw.ts')]);
   ff([...src(30),'-movflags','+faststart',path.join(FIX,'vod.mp4')]);
+  // İki ses parçalı (eng / tur) HLS: ses dili tercihi testi için
+  const ML=path.join(FIX,'ml');fs.mkdirSync(ML,{recursive:true});
+  execFileSync('ffmpeg',['-y','-loglevel','error','-f','lavfi','-i','testsrc=size=320x240:rate=25:duration=10','-f','lavfi','-i','sine=frequency=440:duration=10','-f','lavfi','-i','sine=frequency=880:duration=10',
+    '-map','0:v','-map','1:a','-map','2:a','-c:v','libx264','-profile:v','baseline','-pix_fmt','yuv420p','-g','25','-c:a','aac',
+    '-var_stream_map','v:0,agroup:aud a:0,agroup:aud,language:eng,name:English a:1,agroup:aud,language:tur,name:Turkce',
+    '-master_pl_name','master.m3u8','-f','hls','-hls_time','2','-hls_list_size','0','out_%v.m3u8'],{cwd:ML,stdio:'inherit'});
+  // Yalnızca görüntü varyantı kalsın (sadece-ses varyantlarını çıkar)
+  const m=fs.readFileSync(path.join(ML,'master.m3u8'),'utf8').split('\n'),o=[];for(let i=0;i<m.length;i++){if(m[i].startsWith('#EXT-X-STREAM-INF')&&!/RESOLUTION=/.test(m[i])){i++;continue}o.push(m[i])}
+  fs.writeFileSync(path.join(ML,'master.m3u8'),o.join('\n'));
 }
 
 // hls.js / mpegts.js: depoda yok (proje.sh indirir). Testte npm paketinden ya da yerel kopyadan gelir.
