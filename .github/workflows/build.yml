@@ -39,6 +39,8 @@ jobs:
         run: node tests/features.js
       - name: TV arayuz testleri
         run: node tests/tvui.js
+      - name: Faz 2 testleri
+        run: node tests/faz2.js
       - name: Kurulum betigi sozdizimi
         run: bash -n proje.sh
   android:
