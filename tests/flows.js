@@ -44,12 +44,22 @@ function xtream(u,q,r){
   const srvUrl=srv.url,b=await browser();
   try{
     const {p,errs}=await openApp(b,srv.url);
+    const consoleLog=[];p.on('console',m=>consoleLog.push(m.type()+': '+m.text().slice(0,200)));p.on('worker',w=>consoleLog.push('worker başladı '+w.url().slice(0,40)));
     const wait=async(fn,arg,ms=15000)=>{try{await p.waitForFunction(fn,arg,{timeout:ms});return true}catch(e){return false}};
     // 1) M3U bağlantısı ekleme (arayüzden)
     await p.evaluate(()=>openDlg('m3u'));await p.fill('#uN','Test listesi');await p.fill('#uU',srv.url+'list.m3u');await p.click('#gU');
     const added=await wait(()=>S.lists.length==1&&IX&&IX.live.all.length>0,null,25000);
     ok(added,'M3U listesi eklendi',await p.evaluate(()=>JSON.stringify({lists:S.lists.length,ix:!!IX,toast:$('#toast').textContent,dlg:$('#dlg').open,uU:$('#uU').value,ready:typeof itemsReady!='undefined'&&itemsReady})+' '+document.title));
-    if(!added)throw new Error('liste eklenemedi, akış testi durduruldu');
+    if(!added){
+      const diag=await p.evaluate(async u=>{const to=(pr,ms)=>Promise.race([pr,new Promise(r=>setTimeout(()=>r('ZAMAN AŞIMI'),ms))]);const o={ua:navigator.userAgent};
+        o.fetch=await to(fetch(u).then(r=>'fetch '+r.status).catch(e=>'fetch hata '+e.message),5000);
+        o.nf=await to(nf(u).then(r=>'nf '+r.status).catch(e=>'nf hata '+e.message),8000);
+        o.blobWorker=await to(new Promise(res=>{try{const w=new Worker(URL.createObjectURL(new Blob(['onmessage=e=>postMessage(e.data+1)'])));w.onmessage=e=>res('worker ok '+e.data);w.onerror=e=>res('worker hata '+e.message);w.postMessage(1)}catch(e){res('worker kurulamadı '+e.message)}}),5000);
+        o.work=await to(work({text:'#EXTM3U\n#EXTINF:-1,T\nhttp://127.0.0.1/x.ts\n',lid:'diag'}).then(r=>'work n='+r.n).catch(e=>'work hata '+(e&&e.message)),8000);
+        o.idb=await to(new Promise(res=>{const q=indexedDB.open('eetv');q.onsuccess=()=>res('idb ok v'+q.result.version);q.onerror=()=>res('idb hata');q.onblocked=()=>res('idb blocked')}),5000);
+        return o},srv.url+'list.m3u');
+      console.log('TANI: '+JSON.stringify(diag)+'\nKONSOL: '+consoleLog.slice(-15).join(' || '));
+      throw new Error('liste eklenemedi, akış testi durduruldu')}
     const cnt=await p.evaluate(()=>({l:IX.live.all.length,m:IX.movie.all.length,s:IX.series.all.length}));
     ok(cnt.l==3&&cnt.m==2&&cnt.s>=1,'kanal/film/dizi ayrımı doğru',JSON.stringify(cnt));
     ok(await p.evaluate(()=>!document.querySelector('#v-home .wel')),'liste eklenince hoş geldin ekranı kalkar');
