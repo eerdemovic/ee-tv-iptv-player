@@ -1350,7 +1350,7 @@ cat > desktop/package.json <<'EEOF'
   "build": {
     "appId": "com.eetv.app",
     "productName": "EE TV",
-    "files": ["main.js", "preload.js", "index.html", "hls.min.js", "build/icon.png"],
+    "files": ["main.js", "preload.js", "index.html", "hls.min.js", "mpegts.js", "build/icon.png"],
     "win": { "target": ["portable", "nsis"], "icon": "build/icon.png" },
     "portable": { "artifactName": "EE-TV.exe" },
     "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "artifactName": "EE-TV-Setup.exe" }
@@ -9840,4 +9840,6 @@ sed -i "s|__REPO__|${GITHUB_REPOSITORY:-}|g;s|__TELEGRAM__|${TELEGRAM:-}|g;s|__B
 sed -i "s|\"version\": \"1.0.0\"|\"version\": \"1.${GITHUB_RUN_NUMBER:-0}.0\"|" desktop/package.json
 curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js -o app/src/main/assets/hls.min.js || echo "hls.js indirilemedi, internetten yuklenecek"
 cp app/src/main/assets/hls.min.js desktop/hls.min.js 2>/dev/null || true
+curl -fsSL https://cdn.jsdelivr.net/npm/mpegts.js@1.8.0/dist/mpegts.js -o app/src/main/assets/mpegts.js || curl -fsSL https://unpkg.com/mpegts.js@1.8.0/dist/mpegts.js -o app/src/main/assets/mpegts.js || echo "mpegts.js indirilemedi, internetten yuklenecek"
+cp app/src/main/assets/mpegts.js desktop/mpegts.js 2>/dev/null || true
 
