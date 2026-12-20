@@ -51,7 +51,10 @@ function startServer(routes){
   })
 }
 
-async function browser(){const {chromium}=require('playwright');return chromium.launch()}
+// Açık kaynak Chromium'da H.264/AAC yok; CI'da PW_CHANNEL=chrome ile Google Chrome kullanılır.
+async function browser(){const {chromium}=require('playwright'),ch=process.env.PW_CHANNEL;
+  if(ch){try{return await chromium.launch({channel:ch})}catch(e){console.log('UYARI: '+ch+' açılamadı, Chromium kullanılıyor: '+e.message.split('\n')[0])}}
+  return chromium.launch()}
 // Uygulamayı açar; dış internet istekleri engellenir. init: sayfa yüklenmeden önce çalışacak kod (ör. eski localStorage verisi)
 async function openApp(b,url,{locale='tr-TR',init,viewport={width:1280,height:720}}={}){
   const c=await b.newContext({locale,viewport});const p=await c.newPage();const errs=[];
