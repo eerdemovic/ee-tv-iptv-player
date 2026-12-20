@@ -43,6 +43,8 @@ jobs:
         run: node tests/faz2.js
       - name: Yayin akisi performans testi
         run: node tests/epggrid.js
+      - name: Faz 3 testleri
+        run: node tests/faz3.js
       - name: Kurulum betigi sozdizimi
         run: bash -n proje.sh
   android:

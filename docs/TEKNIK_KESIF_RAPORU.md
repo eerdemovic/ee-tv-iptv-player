@@ -169,7 +169,7 @@ Her adımdan sonra şu kontroller çalıştırılır:
 | 0 | Smoke, motor, akış ve yükseltme testleri; CI test adımı | ✅ |
 | 1 | Geri tuşu koruması, kullanılmayan dosya, kanal numarası, kanal gizleme, bölüm izlendi, ses dili | ✅ |
 | 2 | Yıl/tür filtresi (yalnızca listede bilgi varsa), 3 güne kadar yayın akışı ızgarası, 500 kanal × 2 gün performans testi, hatırlatıcı analizi | ✅ |
-| 3 | Güvenli kimlik saklama, log maskeleme, cihaz içi ölçüm | bekliyor |
+| 3 | Log maskeleme ✅, açılış/ilk görüntü ölçümü ✅, güvenli kimlik saklama: analiz ve kademeli plan ✅ (uygulama cihaz testi gerektirir) | kısmen |
 | 4 | Watch Party temeli (mock) | bekliyor |
 
 **Bilinen notlar:**
@@ -188,3 +188,23 @@ Kod değişikliği yapılmadı; hatırlatıcı yol haritasında Faz 5+ maddesi. 
 | Web | Sekme açıkken `Notification` API (izin ister) | Sekme kapalıyken push sunucusu olmadan mümkün değil | Sunucu gerektirdiği için kapsam dışı. |
 
 **Sonuç:** Tüm platformlarda ortak, güvenli ilk adım "uygulama açıkken, program başlamadan 2 dk önce uygulama içi uyarı" olur. Android telefonda arka plan bildirimi ayrı bir Java işidir (alarm + açılışta yeniden kurma). Hatırlatma verisi yalnızca cihazda (`S`) tutulur; kanal adresi veya hesap bilgisi bildirime yazılmaz.
+
+## Güvenli kimlik saklama — analiz ve kademeli geçiş planı (Faz 3)
+
+**Bugünkü durum (koddan doğrulandı):** Tüm ayarlar `localStorage['eetv']` içinde tek JSON (`S`) olarak duruyor. Xtream hesabı `S.lists[].xt = {s, u, p}` ve M3U adresleri (içlerinde çoğu zaman `username`/`password` var) düz metin. Liste içerikleri IndexedDB'de. Android'de WebView verisi uygulamanın özel klasöründe (`/data/data/...`) tutulduğu için başka uygulamalar okuyamaz; risk, cihaz rootlu ise ya da yedekleme/dışa aktarma dosyası paylaşılırsa ortaya çıkar. Windows'ta Electron profil klasörü kullanıcı hesabına açık.
+
+**Platform seçenekleri:**
+
+| Platform | Yöntem | Ek bağımlılık |
+|---|---|---|
+| Android (minSdk 26) | Android Keystore'da AES-GCM anahtarı, şifreli değer SharedPreferences'ta; köprü: `AB.secPut(k,v)`, `AB.secGet(k)` | Yok (`javax.crypto` + `AndroidKeyStore`). `androidx.security` gerekmez. |
+| Windows (Electron 33) | `safeStorage.encryptString` (Windows'ta DPAPI), preload üzerinden `EEDesktop.secPut/secGet` | Yok |
+| Web | Güvenli saklama yok; mevcut davranış korunur | — |
+
+**Kademeli, veri koruyan geçiş (geri dönüş planıyla):**
+1. **Sürüm A:** Köprüler eklenir. Uygulama kimlik bilgilerini hem güvenli depoya yazar hem düz metni korur. Her açılışta güvenli depodan geri okuma doğrulanır ve sonuç `S.secOk` olarak işaretlenir. Bu sürümde eski sürüme dönüş tamamen güvenli, çünkü düz metin duruyor.
+2. **Sürüm B (A sahada en az bir sürüm kaldıktan sonra):** `S.secOk` olan cihazlarda `xt.p` ve adresteki `password=` değeri `S` içinden silinir, yerine `"@sec"` işareti konur. Okuma her zaman önce güvenli depodan yapılır.
+3. **Geri dönüş:** B'den eski bir sürüme dönülürse eski sürüm `"@sec"` değerini parola sanır ve giriş başarısız olur. Bunu önlemek için B'de "Yedekle" dosyası parolaları açık biçimde (kullanıcı onayıyla) içerir; ayrıca B, güvenli depo okunamazsa (anahtar silinmiş, cihaz sıfırlanmış) kullanıcıdan parolayı yeniden ister ve listeyi silmez.
+4. **Test:** Uygulama içi geçiş testleri (`tests/migration.js`) tarayıcıda köprüsüz yolu doğrular. Keystore ve DPAPI ancak gerçek cihazda doğrulanabilir; bu adım cihaz testi yapılmadan yayınlanmamalı.
+
+Bu nedenle bu turda yalnızca analiz ve plan yazıldı. Kod, kullanıcı verisini riske atmamak için gerçek cihazda doğrulanabilecek bir sürümde uygulanmalı.
