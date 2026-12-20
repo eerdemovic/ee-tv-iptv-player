@@ -11,6 +11,21 @@ env:
   REPORT_URL: ${{ vars.REPORT_URL }}
   PROXY_URL: ${{ vars.PROXY_URL }}
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Playwright kur
+        run: |
+          npm install --no-save --no-package-lock playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Smoke testleri
+        run: node tests/smoke.js
+      - name: Kurulum betigi sozdizimi
+        run: bash -n proje.sh
   android:
     runs-on: ubuntu-latest
     permissions:
@@ -85,7 +100,7 @@ jobs:
           name: out-windows
           path: out/*
   release:
-    needs: [android, windows]
+    needs: [test, android, windows]
     if: ${{ always() && needs.android.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
@@ -104,6 +119,8 @@ jobs:
           **EE TV**: Android, Android TV ve Windows için sade, hızlı IPTV oynatıcı. Tasarım: @eerdemovic
 
           **Bu sürümde yeni**
+          - TV ve telefonda geri tuşuyla yanlışlıkla çıkış koruması: ana sayfada çıkmak için geri tuşuna iki kez basılır
+          - Her sürüm öncesi otomatik testler çalışır (açılış, dil, yazı tipi, girişi atla, geri tuşu)
           - 11 dil desteği: Türkçe, English, 中文, हिन्दी, Español, Français, العربية, বাংলা, Português, Русский, اردو (Ayarlar → Görünüm → Dil; ilk açılışta cihaz dili otomatik seçilir)
           - Uygulama yazı tipi sabit: cihazda farklı yazı tipi ya da büyük yazı boyutu seçilse bile arayüz aynı görünür (gömülü Inter yazı tipi)
           - Girişi atla düğmesi artık yalnızca listede giriş (intro) bölümünün başlangıcı ve bitişi işaretlenmiş film ve dizilerde görünür
@@ -136,6 +153,8 @@ jobs:
           **EE TV**: a clean, fast IPTV player for Android, Android TV and Windows. Designed by @eerdemovic
 
           **New in this version**
+          - Accidental exit protection on TV and phone: press back twice on the home screen to exit
+          - Automated tests now run before every release (startup, language, font, skip intro, back key)
           - 11 languages: Turkish, English, Chinese, Hindi, Spanish, French, Arabic, Bengali, Portuguese, Russian, Urdu (Settings → Appearance → Language; device language is picked on first launch)
           - Fixed app font: the UI looks the same even if the device uses a different font or a large text size (bundled Inter font)
           - Skip intro now only appears for movies and episodes whose intro start and end are marked in the list
