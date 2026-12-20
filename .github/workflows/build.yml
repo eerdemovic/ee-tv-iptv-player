@@ -104,15 +104,12 @@ jobs:
           **EE TV**: Android, Android TV ve Windows için sade, hızlı IPTV oynatıcı. Tasarım: @eerdemovic
 
           **Bu sürümde yeni**
-          - **Düzeltme:** Android'de yayının açıldıktan birkaç saniye sonra durması ve görüntünün gitmesi giderildi (ses odağı çakışması)
-          - Canlı yayın artık kendiliğinden duraklamaz; sen durdurmadıkça kesintisiz devam eder
-          - Yeni oynatıcı: Netflix/Disney tarzı sade ekran, ince ilerleme çubuğu ve kalan süre, ortada büyük oynat ve ±10 sn düğmeleri, canlı yayınlarda CANLI rozeti
-          - Sonraki bölüm kartı: dizilerde son 30 saniyede çıkar, bölüm bitince geri sayımla otomatik başlar
-          - Tema renginde şık bekleme ekranı ve dönen kum saati; arkadaki gri oynat simgesi kaldırıldı
-          - Uygulama her açılışta güncellemeyi kendisi denetler, hazırsa onay penceresini gösterir
-          - Xtream: sunucunun izin verdiği yayın biçimi (TS/HLS) önce denenir; program rehberi otomatik yüklenir. M3U'da url-tvg ile otomatik rehber, sıkıştırılmış EPG desteği
-          - Kararlılık: hızlı kanal değiştirmede çakışma giderildi, ayarlar güvenli kaydedilir, TV kumandasında basılı tutma akıcılaştı
-          - Android: ekran yalnızca izlerken açık kalır, telefon çalınca yayın durur, düşük bellekte uygulama kendini hafifletir, WebView çökerse kendini toparlar
+          - Oynatıcı içinde kanal listesi (TiviMate / YouTube TV tarzı): izlerken ☰ düğmesi, C tuşu veya TV kumandasında sol tuş ile açılır; her kanalda şu anki program ve ilerleme çubuğu, arama
+          - Kanal değiştirince program rehberi şeridi: şu anki program, sıradaki program ve ilerleme
+          - 📊 Yayın bilgisi paneli: oynatma yöntemi, çözünürlük, tampon, düşen kare, internet hızı (⚙ > Araçlar)
+          - Hâlâ izliyor musun? 4 saat hiç işlem yapılmazsa canlı yayın durur, internet kotası boşa gitmez
+          - Liste yüklenirken iskelet görünüm (Netflix tarzı)
+          - Android'de yayının açıldıktan birkaç saniye sonra durması giderildi; canlı yayın kendiliğinden duraklamaz
 
           **Özellikler**
           - Netflix tarzı ana sayfa: her gün değişen film ve dizi önerileri
@@ -141,15 +138,12 @@ jobs:
           **EE TV**: a clean, fast IPTV player for Android, Android TV and Windows. Designed by @eerdemovic
 
           **New in this version**
-          - **Fix:** on Android, streams stopping a few seconds after starting and the picture disappearing (audio-focus conflict)
-          - Live streams no longer pause on their own; they keep playing unless you pause them
-          - New player: clean Netflix/Disney-style screen, slim progress bar with remaining time, big centre play and ±10s buttons, LIVE badge
-          - Next-episode card with auto-play countdown
-          - Theme-coloured loading screen with a spinning hourglass; the grey play icon behind it is gone
-          - Checks for updates on every launch and shows the install prompt when ready
-          - Xtream: the provider's allowed output format (TS/HLS) is tried first; EPG is loaded automatically. M3U url-tvg auto EPG and gzip EPG support
-          - Stability: no race on fast channel switching, safer settings storage, smoother D-pad key repeat
-          - Android: screen stays on only while watching, audio focus (pauses on calls), low-memory handling, recovery from WebView crashes
+          - In-player channel list (TiviMate / YouTube TV style): ☰ button, C key or D-pad left; now-playing and progress for every channel, search
+          - Programme guide bar on channel change: now, next and progress
+          - 📊 Stream info panel: playback method, resolution, buffer, dropped frames, connection speed
+          - Are you still watching? Live playback stops after 4 hours without input to save data
+          - Skeleton loading screens
+          - Fixed streams stopping a few seconds after starting on Android; live never pauses on its own
 
           **Features**
           - Netflix-style home with daily rotating movie and series picks
