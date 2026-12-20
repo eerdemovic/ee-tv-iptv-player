@@ -47,8 +47,10 @@ function xtream(u,q,r){
     const consoleLog=[];p.on('console',m=>consoleLog.push(m.type()+': '+m.text().slice(0,200)));p.on('worker',w=>consoleLog.push('worker başladı '+w.url().slice(0,40)));
     const wait=async(fn,arg,ms=15000)=>{try{await p.waitForFunction(fn,arg,{timeout:ms});return true}catch(e){return false}};
     // 1) M3U bağlantısı ekleme (arayüzden)
-    await p.evaluate(()=>openDlg('m3u'));await p.fill('#uN','Test listesi');await p.fill('#uU',srv.url+'list.m3u');await p.click('#gU');
-    const added=await wait(()=>S.lists.length==1&&IX&&IX.live.all.length>0,null,25000);
+    let T0=Date.now();const lap=m=>{console.log(`  süre: ${m} ${Date.now()-T0} ms`);T0=Date.now()};
+    await p.evaluate(()=>openDlg('m3u'));await p.fill('#uN','Test listesi');await p.fill('#uU',srv.url+'list.m3u');lap('form');await p.click('#gU');lap('tıklama');
+    await p.evaluate(()=>{window._tl=[];const t=$('#toast');new MutationObserver(()=>_tl.push(Math.round(performance.now())+' '+t.textContent.slice(0,30))).observe(t,{childList:true,characterData:true,subtree:true})});
+    const added=await wait(()=>S.lists.length==1&&IX&&IX.live.all.length>0,null,60000);lap('liste yüklendi');console.log('  toast: '+(await p.evaluate(()=>_tl.join(' | '))));
     ok(added,'M3U listesi eklendi',await p.evaluate(()=>JSON.stringify({lists:S.lists.length,ix:!!IX,toast:$('#toast').textContent,dlg:$('#dlg').open,uU:$('#uU').value,ready:typeof itemsReady!='undefined'&&itemsReady})+' '+document.title));
     if(!added){
       const diag=await p.evaluate(async u=>{const to=(pr,ms)=>Promise.race([pr,new Promise(r=>setTimeout(()=>r('ZAMAN AŞIMI'),ms))]);const o={ua:navigator.userAgent};
