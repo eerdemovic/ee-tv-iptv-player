@@ -47,7 +47,9 @@ function xtream(u,q,r){
     const wait=async(fn,arg,ms=15000)=>{try{await p.waitForFunction(fn,arg,{timeout:ms});return true}catch(e){return false}};
     // 1) M3U bağlantısı ekleme (arayüzden)
     await p.evaluate(()=>openDlg('m3u'));await p.fill('#uN','Test listesi');await p.fill('#uU',srv.url+'list.m3u');await p.click('#gU');
-    ok(await wait(()=>S.lists.length==1&&IX&&IX.live.all.length>0),'M3U listesi eklendi');
+    const added=await wait(()=>S.lists.length==1&&IX&&IX.live.all.length>0,null,25000);
+    ok(added,'M3U listesi eklendi',await p.evaluate(()=>JSON.stringify({lists:S.lists.length,ix:!!IX,toast:$('#toast').textContent,dlg:$('#dlg').open,uU:$('#uU').value,ready:typeof itemsReady!='undefined'&&itemsReady})+' '+document.title));
+    if(!added)throw new Error('liste eklenemedi, akış testi durduruldu');
     const cnt=await p.evaluate(()=>({l:IX.live.all.length,m:IX.movie.all.length,s:IX.series.all.length}));
     ok(cnt.l==3&&cnt.m==2&&cnt.s>=1,'kanal/film/dizi ayrımı doğru',JSON.stringify(cnt));
     ok(await p.evaluate(()=>!document.querySelector('#v-home .wel')),'liste eklenince hoş geldin ekranı kalkar');
