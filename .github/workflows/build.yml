@@ -15,6 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -27,6 +29,10 @@ jobs:
         run: node tests/smoke.js
       - name: Oynatici motoru testleri
         run: node tests/engine.js
+      - name: Akis testleri (M3U, Xtream, EPG, arama, favori)
+        run: node tests/flows.js
+      - name: Surum yukseltme (migration) testi
+        run: node tests/migration.js
       - name: Kurulum betigi sozdizimi
         run: bash -n proje.sh
   android:
