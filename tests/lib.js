@@ -1,0 +1,66 @@
+// EE TV test ortak kütüphanesi: test sunucusu, ffmpeg ile üretilen test videoları, tarayıcı yardımcıları.
+// Video dosyaları depoya konmaz; ilk çalıştırmada tests/.fixtures içine üretilir.
+const fs=require('fs'),path=require('path'),http=require('http'),{execFileSync}=require('child_process');
+const ROOT=path.join(__dirname,'..'),FIX=path.join(__dirname,'.fixtures');
+let fails=0,passes=0;
+function ok(c,m,extra){if(c)passes++;else fails++;console.log((c?'PASS ':'FAIL ')+m+(!c&&extra?'  → '+extra:''))}
+function finish(name){console.log(`\n[${name}] ${passes} geçti, ${fails} başarısız`);process.exitCode=fails?1:0;return fails}
+
+function ensureFixtures(){
+  const need=['hls/ok.m3u8','raw.ts','vod.mp4'].filter(f=>!fs.existsSync(path.join(FIX,f)));if(!need.length)return;
+  fs.mkdirSync(path.join(FIX,'hls'),{recursive:true});
+  const src=d=>['-y','-loglevel','error','-f','lavfi','-i',`testsrc=size=320x240:rate=25:duration=${d}`,'-f','lavfi','-i',`sine=frequency=440:duration=${d}`,'-c:v','libx264','-profile:v','baseline','-pix_fmt','yuv420p','-g','25','-c:a','aac','-b:a','64k'];
+  const ff=a=>execFileSync('ffmpeg',a,{stdio:'inherit'});
+  ff([...src(10),'-f','hls','-hls_time','2','-hls_list_size','0','-hls_segment_filename',path.join(FIX,'hls/ok%d.ts'),path.join(FIX,'hls/ok.m3u8')]);
+  ff([...src(10),'-f','mpegts',path.join(FIX,'raw.ts')]);
+  ff([...src(30),'-movflags','+faststart',path.join(FIX,'vod.mp4')]);
+}
+
+// hls.js / mpegts.js: depoda yok (proje.sh indirir). Testte npm paketinden ya da yerel kopyadan gelir.
+function vendor(name){
+  const local=path.join(ROOT,name);if(fs.existsSync(local))return local;
+  const rel={'hls.min.js':'hls.js/dist/hls.min.js','mpegts.js':'mpegts.js/dist/mpegts.js'}[name];
+  const paths=[ROOT,process.env.TEST_DEPS||''].filter(Boolean);
+  try{return require.resolve(rel,{paths})}catch(e){return null}
+}
+
+const CT={'.html':'text/html; charset=utf-8','.js':'text/javascript','.woff2':'font/woff2','.m3u8':'application/vnd.apple.mpegurl','.ts':'video/mp2t','.mp4':'video/mp4','.m3u':'audio/x-mpegurl','.xml':'application/xml','.json':'application/json'};
+function sendFile(q,r,f){
+  if(!f||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}
+  const st=fs.statSync(f),h={'content-type':CT[path.extname(f)]||'application/octet-stream','accept-ranges':'bytes'};
+  const m=/bytes=(\d*)-(\d*)/.exec(q.headers.range||'');
+  if(m){const s=m[1]?+m[1]:0,e=m[2]?Math.min(+m[2],st.size-1):st.size-1;r.writeHead(206,{...h,'content-range':`bytes ${s}-${e}/${st.size}`,'content-length':e-s+1});return fs.createReadStream(f,{start:s,end:e}).pipe(r)}
+  r.writeHead(200,{...h,'content-length':st.size});fs.createReadStream(f).pipe(r)
+}
+// routes: (url, req, res) => true ise istek işlendi demektir (sahte Xtream vb. için)
+function startServer(routes){
+  ensureFixtures();
+  return new Promise(res=>{
+    const srv=http.createServer((q,r)=>{
+      const u=decodeURIComponent(q.url.split('?')[0]);r.setHeader('Access-Control-Allow-Origin','*');
+      if(routes&&routes(u,q,r))return;
+      if(u=='/hls.min.js'||u=='/mpegts.js')return sendFile(q,r,vendor(u.slice(1)));
+      if(u.startsWith('/fx/'))return sendFile(q,r,path.join(FIX,u.slice(4)));
+      if(/^\/bad\/.*\.m3u8$/.test(u)){r.writeHead(200,{'content-type':'text/html'});return r.end('<html>error</html>')}
+      if(/^\/(bad|raw)\//.test(u))return sendFile(q,r,path.join(FIX,'raw.ts'));
+      if(u.startsWith('/lim/')){r.writeHead(403);return r.end('limit')}
+      if(u.startsWith('/nf/')){r.writeHead(404);return r.end('yok')}
+      const f=path.join(ROOT,u=='/'?'index.html':u);if(!f.startsWith(ROOT)){r.writeHead(403);return r.end()}
+      sendFile(q,r,f)
+    }).listen(0,'127.0.0.1',()=>res({url:`http://127.0.0.1:${srv.address().port}/`,close:()=>srv.close()}))
+  })
+}
+
+async function browser(){const {chromium}=require('playwright');return chromium.launch()}
+// Uygulamayı açar; dış internet istekleri engellenir. init: sayfa yüklenmeden önce çalışacak kod (ör. eski localStorage verisi)
+async function openApp(b,url,{locale='tr-TR',init,viewport={width:1280,height:720}}={}){
+  const c=await b.newContext({locale,viewport});const p=await c.newPage();const errs=[];
+  p.on('pageerror',e=>errs.push(e.message));
+  await p.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());
+  if(init)await p.addInitScript(init);
+  await p.goto(url);await p.waitForFunction(()=>typeof play=='function'&&typeof slots!='undefined',null,{timeout:15000});
+  await p.waitForTimeout(1200);
+  return {c,p,errs};
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+module.exports={ROOT,FIX,ok,finish,ensureFixtures,vendor,startServer,browser,openApp,sleep};
