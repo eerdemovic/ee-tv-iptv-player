@@ -11,7 +11,15 @@ ${U}raw/u/p/8.ts
 ${U}movie/u/p/1.mp4
 `;
 (async()=>{
-  let U='';const srv=await startServer((u,q,r)=>{if(u=='/list.m3u'){r.writeHead(200,{'content-type':'audio/x-mpegurl'});r.end(M3U(U));return true}return false});
+  // Sahte Xtream: 1 dizi, 1. sezonda 3 bölüm (bölüm dosyaları test videosuna yönlenir)
+  const XT=(u,q,r)=>{if(u.startsWith('/xt/series/')){r.writeHead(302,{location:'/fx/vod.mp4'});r.end();return true}
+    if(u!='/xt/player_api.php')return false;const a=new URL(q.url,'http://x').searchParams.get('action'),J=o=>{r.writeHead(200,{'content-type':'application/json'});r.end(JSON.stringify(o));return true};
+    if(!a)return J({user_info:{auth:1,status:'Active'},server_info:{}});
+    if(a=='get_series_categories')return J([{category_id:'9',category_name:'Dram'}]);
+    if(a=='get_series')return J([{name:'Test Dizisi',series_id:77,category_id:'9',cover:''}]);
+    if(a=='get_series_info')return J({info:{name:'Test Dizisi'},episodes:{'1':[1,2,3].map(n=>({id:String(700+n),episode_num:n,title:'Bölüm '+n,container_extension:'mp4',info:{}}))}});
+    return J([])};
+  let U='';const srv=await startServer((u,q,r)=>{if(u=='/list.m3u'){r.writeHead(200,{'content-type':'audio/x-mpegurl'});r.end(M3U(U));return true}return XT(u,q,r)});
   U=srv.url;const b=await browser();
   try{
     const {p,errs}=await openApp(b,srv.url);
@@ -53,6 +61,24 @@ ${U}movie/u/p/1.mp4
     await p.evaluate(()=>{$('#dlg').close();const m=IX.movie.all[0];play(m)});await p.waitForTimeout(800);await p.evaluate(()=>ctlMore(true));await p.waitForTimeout(300);
     ok(await p.evaluate(()=>getComputedStyle($('#bHide')).display=='none'),'filmde "Kanalı gizle" düğmesi görünmez');
     await p.evaluate(()=>{ctlMore(false);setFull(false)});
+    // --- Bölüm izlendi işareti
+    await p.evaluate(c=>ingest({xt:c},'XT',{xt:c}),{s:srv.url+'xt',u:'demo',p:'pw'});
+    if(!await until(p,()=>S.lists.length==2&&IX.series.all.some(x=>x.n=='Test Dizisi'),null,20000))throw new Error('Xtream dizi listesi eklenemedi');
+    await p.evaluate(()=>openDetail(IX.series.all.find(x=>x.n=='Test Dizisi')));
+    ok(await until(p,()=>DEPS.length==3,null,10000),'dizi detayında 3 bölüm listelendi');
+    ok(await p.evaluate(()=>!document.querySelector('#dEp .seen')),'başta hiçbir bölüm izlendi değil');
+    // 2. bölümü sonuna kadar izle (ended) → izlendi
+    await p.evaluate(()=>play(DEPS[1]));await until(p,()=>V().readyState>=2,null,10000);
+    await p.evaluate(()=>{const v=V();v.currentTime=Math.max(0,v.duration-1.5)});
+    ok(await until(p,()=>!!(S.seen&&S.seen[DEPS[1].key]),null,12000),'sonuna kadar izlenen bölüm "izlendi" olarak kaydedildi');
+    await p.evaluate(()=>{nxHide&&nxHide();setFull(false)});
+    await p.evaluate(()=>openDetail(IX.series.all.find(x=>x.n=='Test Dizisi')));await until(p,()=>DEPS.length==3,null,10000);
+    const marks=await p.evaluate(()=>[...document.querySelectorAll('#dEp .ep2')].map(b=>!!b.querySelector('.seen')));
+    ok(JSON.stringify(marks)=='[false,true,false]','bölüm listesinde yalnızca 2. bölümde ✓ var',JSON.stringify(marks));
+    // %90 kuralı ve kayıt sınırı
+    ok(await p.evaluate(()=>{S.seen={};for(let i=0;i<3005;i++)S.seen['k'+i]=i+1;markSeen({k:'movie',key:'yeni'});const n=Object.keys(S.seen).length;return n==3000&&S.seen.yeni&&!S.seen.k0}),'izlendi kaydı 3000 ile sınırlı (en eskiler silinir)');
+    ok(await p.evaluate(()=>{const b=Object.keys(S.seen).length;markSeen({k:'live',key:'canli'});return Object.keys(S.seen).length==b}),'canlı yayın izlendi olarak işaretlenmez');
+    await p.evaluate(()=>$('#dlg').open&&$('#dlg').close());
     ok(!errs.length,'sayfa hatası yok',errs.join(' | '));
   }catch(e){ok(false,'features testi: '+e.message)}
   await b.close();srv.close();finish('features')
