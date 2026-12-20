@@ -62,9 +62,11 @@ async function openApp(b,url,{locale='tr-TR',init,viewport={width:1280,height:72
   const c=await b.newContext({locale,viewport});const p=await c.newPage();const errs=[];
   p.on('pageerror',e=>errs.push(e.message));
   if(init)await p.addInitScript(init);
-  await p.goto(url);await p.waitForFunction(()=>typeof play=='function'&&typeof slots!='undefined',null,{timeout:15000});
+  await p.goto(url);if(!await until(p,()=>typeof play=='function'&&typeof slots!='undefined',null,15000))throw new Error('uygulama açılmadı');
   await p.waitForTimeout(1200);
   return {c,p,errs};
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-module.exports={ROOT,FIX,ok,finish,ensureFixtures,vendor,startServer,browser,openApp,sleep};
+// waitForFunction yerine basit yoklama: yeni Chrome sürümlerinde waitForFunction hemen hata verebiliyor.
+async function until(p,fn,arg,ms=15000){const t0=Date.now();let last='';while(Date.now()-t0<ms){try{if(await p.evaluate(fn,arg))return true}catch(e){last=e.message.split('\n')[0]}await sleep(250)}if(last)console.log('  (bekleme son hata: '+last+')');return false}
+module.exports={ROOT,FIX,ok,finish,ensureFixtures,vendor,startServer,browser,openApp,sleep,until};

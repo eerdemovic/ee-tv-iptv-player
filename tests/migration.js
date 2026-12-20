@@ -2,7 +2,7 @@
 // liste/favori/izleme konumu/tema kaydedilir, sonra güncel sürüm açılır ve verinin korunduğu doğrulanır.
 // Çalıştırma: node tests/migration.js   (git geçmişi gerekir; CI'da checkout fetch-depth: 0)
 const fs=require('fs'),path=require('path'),{execFileSync}=require('child_process');
-const {ROOT,FIX,ok,finish,startServer,browser}=require('./lib');
+const {ROOT,FIX,ok,finish,startServer,browser,until}=require('./lib');
 const OLD=[['v27','2e616c5'],['v19','dcc4590']];
 const M3U=U=>`#EXTM3U\n#EXTINF:-1 tvg-id="a" group-title="Haber",Eski Kanal\n${U}fx/hls/ok.m3u8\n#EXTINF:-1 group-title="Filmler",Eski Film\n${U}movie/u/p/1.mp4\n`;
 (async()=>{
@@ -20,16 +20,16 @@ const M3U=U=>`#EXTM3U\n#EXTINF:-1 tvg-id="a" group-title="Haber",Eski Kanal\n${U
     const c=await b.newContext({locale:'en-US',viewport:{width:1280,height:720}});const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
     try{
       // 1) Eski sürümde veri oluştur
-      await p.goto(srv.url+`old-${tag}.html`);await p.waitForFunction(()=>typeof ingest=='function'&&typeof S=='object',null,{timeout:15000});await p.waitForTimeout(1000);
+      await p.goto(srv.url+`old-${tag}.html`);if(!await until(p,()=>typeof ingest=='function'&&typeof S=='object',null,15000))throw new Error('bekleme zaman aşımı');await p.waitForTimeout(1000);
       await p.evaluate(u=>ingest({url:u},'Eski liste',{url:u}),srv.url+'list.m3u');
-      await p.waitForFunction(()=>S.lists.length==1&&typeof MAP!='undefined'&&MAP.size>0,null,{timeout:15000});
+      if(!await until(p,()=>S.lists.length==1&&typeof MAP!='undefined'&&MAP.size>0,null,15000))throw new Error('bekleme zaman aşımı');
       const before=await p.evaluate(()=>{const it=[...MAP.values()],mv=it.find(x=>x.k=='movie'),lv=it.find(x=>x.k=='live');
         if(typeof toggleFav=='function')toggleFav(lv);else{S.fav=[lv.key]}
         S.pos[mv.key]=321;S.dur=S.dur||{};S.dur[mv.key]=5400;S.rec=[mv.key,lv.key];S.theme='ocean';S.pin='4321';S.autoLast=true;
         (typeof saveNow=='function'?saveNow:save)();return {lists:S.lists.length,fav:S.fav.slice(),pos:S.pos[mv.key],mv:mv.key,items:MAP.size}});
       await p.waitForTimeout(800);
       // 2) Güncel sürümü aynı profilde aç
-      await p.goto(srv.url);await p.waitForFunction(()=>typeof play=='function'&&typeof IX!='undefined'&&IX,null,{timeout:20000});await p.waitForTimeout(800);
+      await p.goto(srv.url);if(!await until(p,()=>typeof play=='function'&&typeof IX!='undefined'&&IX,null,20000))throw new Error('bekleme zaman aşımı');await p.waitForTimeout(800);
       const after=await p.evaluate(mv=>({lists:S.lists.length,fav:S.fav.slice(),pos:S.pos[mv],items:MAP.size,theme:S.theme,pin:S.pin,autoLast:S.autoLast,lang:S.lang,htmlLang:document.documentElement.lang,
         cont:contList().some(x=>x.key==mv),home:!document.querySelector('#v-home .wel')}),before.mv);
       const d=JSON.stringify({before,after});

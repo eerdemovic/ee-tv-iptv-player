@@ -1,7 +1,7 @@
 // Temel kullanıcı akışları: M3U ekleme, EPG eşleşmesi, arama, favori, kaldığın yerden devam,
 // sahte Xtream sunucusu (doğru / yanlış şifre) ve kimlik bilgisinin günlük/rapora sızmaması.
 // Çalıştırma: node tests/flows.js
-const {ok,finish,startServer,browser,openApp}=require('./lib');
+const {ok,finish,startServer,browser,openApp,until}=require('./lib');
 const PW='S3cretPW-' + Math.random().toString(36).slice(2,8); // sızıntı aramak için benzersiz şifre
 const now=new Date(),fmt=d=>d.toISOString().replace(/[-:T]/g,'').slice(0,14)+' +0000';
 const M3U=U=>`#EXTM3U
@@ -45,7 +45,7 @@ function xtream(u,q,r){
   try{
     const {p,errs}=await openApp(b,srv.url);
     const consoleLog=[];p.on('console',m=>consoleLog.push(m.type()+': '+m.text().slice(0,200)));p.on('worker',w=>consoleLog.push('worker başladı '+w.url().slice(0,40)));
-    const wait=async(fn,arg,ms=15000)=>{try{await p.waitForFunction(fn,arg,{timeout:ms});return true}catch(e){return false}};
+    const wait=(fn,arg,ms=15000)=>until(p,fn,arg,ms);
     // 1) M3U bağlantısı ekleme (arayüzden)
     let T0=Date.now();const lap=m=>{console.log(`  süre: ${m} ${Date.now()-T0} ms`);T0=Date.now()};
     await p.evaluate(()=>openDlg('m3u'));await p.fill('#uN','Test listesi');await p.fill('#uU',srv.url+'list.m3u');lap('form');await p.click('#gU');lap('tıklama');
