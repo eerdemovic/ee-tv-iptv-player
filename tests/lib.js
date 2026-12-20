@@ -52,14 +52,15 @@ function startServer(routes){
 }
 
 // Açık kaynak Chromium'da H.264/AAC yok; CI'da PW_CHANNEL=chrome ile Google Chrome kullanılır.
+// Dış internet, istek yakalama (route) yerine DNS kuralıyla kapatılır: Chrome'da route, Worker isteklerini askıda bırakabiliyor.
+const ARGS=['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1'];
 async function browser(){const {chromium}=require('playwright'),ch=process.env.PW_CHANNEL;
-  if(ch){try{return await chromium.launch({channel:ch})}catch(e){console.log('UYARI: '+ch+' açılamadı, Chromium kullanılıyor: '+e.message.split('\n')[0])}}
-  return chromium.launch()}
+  if(ch){try{return await chromium.launch({channel:ch,args:ARGS})}catch(e){console.log('UYARI: '+ch+' açılamadı, Chromium kullanılıyor: '+e.message.split('\n')[0])}}
+  return chromium.launch({args:ARGS})}
 // Uygulamayı açar; dış internet istekleri engellenir. init: sayfa yüklenmeden önce çalışacak kod (ör. eski localStorage verisi)
 async function openApp(b,url,{locale='tr-TR',init,viewport={width:1280,height:720}}={}){
   const c=await b.newContext({locale,viewport});const p=await c.newPage();const errs=[];
   p.on('pageerror',e=>errs.push(e.message));
-  await p.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());
   if(init)await p.addInitScript(init);
   await p.goto(url);await p.waitForFunction(()=>typeof play=='function'&&typeof slots!='undefined',null,{timeout:15000});
   await p.waitForTimeout(1200);

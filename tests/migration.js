@@ -18,7 +18,6 @@ const M3U=U=>`#EXTM3U\n#EXTINF:-1 tvg-id="a" group-title="Haber",Eski Kanal\n${U
   for(const [tag] of olds){
     // İngilizce cihaz: mevcut kullanıcı yine de Türkçe'de kalmalı
     const c=await b.newContext({locale:'en-US',viewport:{width:1280,height:720}});const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
-    await p.route(/^https?:\/\/(?!127\.0\.0\.1)/,r=>r.abort());
     try{
       // 1) Eski sürümde veri oluştur
       await p.goto(srv.url+`old-${tag}.html`);await p.waitForFunction(()=>typeof ingest=='function'&&typeof S=='object',null,{timeout:15000});await p.waitForTimeout(1000);
