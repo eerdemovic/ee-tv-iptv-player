@@ -225,11 +225,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         w = new WebView(this);
         w.setBackgroundColor(0xFF090B10);
         w.setOverScrollMode(View.OVER_SCROLL_NEVER);
         setContentView(w);
+        w.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true);
         WebSettings s = w.getSettings();
         s.setJavaScriptEnabled(true);
         ua = s.getUserAgentString();
@@ -252,6 +252,15 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, android.webkit.WebResourceRequest req) {
                 return !req.getUrl().toString().startsWith("file:///android_asset/");
+            }
+            // WebView çökerse uygulama kapanmasın: sayfayı yeniden kur
+            @Override
+            public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+                if (v == w) {
+                    try { ((android.view.ViewGroup) v.getParent()).removeView(v); v.destroy(); } catch (Exception e) {}
+                    recreate();
+                }
+                return true;
             }
         });
         w.setWebChromeClient(new WebChromeClient() {
@@ -489,7 +498,31 @@ public class MainActivity extends Activity {
         });
     }
 
+    private final android.media.AudioManager.OnAudioFocusChangeListener afl = c -> {
+        if (c == android.media.AudioManager.AUDIOFOCUS_LOSS && w != null) w.post(() -> w.evaluateJavascript("window.onBg&&window.onBg()", null));
+    };
+    private boolean hasFocus = false;
+
+    @Override
+    public void onTrimMemory(int l) {
+        super.onTrimMemory(l);
+        if (l >= TRIM_MEMORY_RUNNING_LOW && w != null) w.evaluateJavascript("window.onLowMem&&window.onLowMem()", null);
+    }
+
     class Bridge {
+        // oynatma sırasında ekran açık kalsın ve ses odağı alınsın; menülerde ekran koruyucu çalışabilsin
+        @JavascriptInterface
+        public void playing(final boolean on) {
+            runOnUiThread(() -> {
+                if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                try {
+                    android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+                    if (on && !hasFocus) { am.requestAudioFocus(afl, android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.AUDIOFOCUS_GAIN); hasFocus = true; }
+                    else if (!on && hasFocus) { am.abandonAudioFocus(afl); hasFocus = false; }
+                } catch (Exception e) {}
+            });
+        }
         @JavascriptInterface
         public int versionCode() { return myVersion(); }
 
@@ -1406,6 +1439,8 @@ function download(url, dest, onP, hops = 0) {
 
 ipcMain.on('get-build', (e) => { e.returnValue = build(); });
 ipcMain.on('get-portable', (e) => { e.returnValue = !!process.env.PORTABLE_EXECUTABLE_FILE; });
+let psb = -1;
+ipcMain.on('playing', (e, on) => { const { powerSaveBlocker } = require('electron'); if (on && psb < 0) psb = powerSaveBlocker.start('prevent-display-sleep'); else if (!on && psb >= 0) { powerSaveBlocker.stop(psb); psb = -1; } });
 ipcMain.handle('fs-toggle', (e) => { const w = BrowserWindow.fromWebContents(e.sender); if (w) w.setFullScreen(!w.isFullScreen()); return w ? w.isFullScreen() : false; });
 
 // ---- içerik indirme (İndirilenler/EE TV)
@@ -1691,6 +1726,7 @@ contextBridge.exposeInMainWorld('EEDesktop', {
   openExt: (u) => ipcRenderer.invoke('open-ext', u),
   copy: (t) => ipcRenderer.invoke('copy', t),
   fs: () => ipcRenderer.invoke('fs-toggle'),
+  playing: (on) => ipcRenderer.send('playing', !!on),
   http: (u, o) => ipcRenderer.invoke('http', u, o),
   saveText: (n, t) => ipcRenderer.invoke('save-text', n, t),
   onDl: (cb) => ipcRenderer.on('dl-progress', (e, p) => cb(p)),
