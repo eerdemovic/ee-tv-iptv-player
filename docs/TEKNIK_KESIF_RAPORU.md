@@ -170,7 +170,7 @@ Her adımdan sonra şu kontroller çalıştırılır:
 | 1 | Geri tuşu koruması, kullanılmayan dosya, kanal numarası, kanal gizleme, bölüm izlendi, ses dili | ✅ |
 | 2 | Yıl/tür filtresi (yalnızca listede bilgi varsa), 3 güne kadar yayın akışı ızgarası, 500 kanal × 2 gün performans testi, hatırlatıcı analizi | ✅ |
 | 3 | Log maskeleme ✅, açılış/ilk görüntü ölçümü ✅, güvenli kimlik saklama: analiz ve kademeli plan ✅ (uygulama cihaz testi gerektirir) | kısmen |
-| 4 | Watch Party temeli (mock) | bekliyor |
+| 4 | Watch Party temeli (mock): `watchparty.js` + `tests/watchparty.js` | ✅ (uygulamaya bağlı değil) |
 
 **Bilinen notlar:**
 - Mevcut kullanıcılarda kanal numaraları, listenin bir sonraki otomatik yenilenmesinden sonra (en geç 8 saat) görünür.
@@ -208,3 +208,22 @@ Kod değişikliği yapılmadı; hatırlatıcı yol haritasında Faz 5+ maddesi. 
 4. **Test:** Uygulama içi geçiş testleri (`tests/migration.js`) tarayıcıda köprüsüz yolu doğrular. Keystore ve DPAPI ancak gerçek cihazda doğrulanabilir; bu adım cihaz testi yapılmadan yayınlanmamalı.
 
 Bu nedenle bu turda yalnızca analiz ve plan yazıldı. Kod, kullanıcı verisini riske atmamak için gerçek cihazda doğrulanabilecek bir sürümde uygulanmalı.
+
+## Watch Party temeli (Faz 4)
+
+`watchparty.js` bağımsız bir modüldür; `index.html` onu yüklemez, kurulum betiği (`proje.sh`) onu paketlere kopyalamaz. Kullanıcıya görünen bir değişiklik yoktur.
+
+| Parça | Ne yapar |
+|---|---|
+| `identityOf` / `matchIdentity` / `resolveLocal` (ContentIdentity) | İçeriği yalnızca tür, ad, yıl, sezon/bölüm ve canlı kanalda tvg-id ile tanımlar. Eşleşme düzeyi kesin, büyük olasılıkla, belirsiz ya da yok olur. Belirsiz eşleşmede otomatik oynatma yapılmaz; `confirm-needed` olayıyla kullanıcı onayı istenir. |
+| `createRoom` / `validateRoom` | Oda modeli: roomId, hostId, participants (en fazla 50), currentContent, playbackPosition, playbackState, seq, createdAt, updatedAt. İçinde adres veya kimlik bilgisi bulunan oda geçersiz sayılır. |
+| Olaylar | Her olayda eventId, seq ve ts bulunur. Kontrol olaylarını (load/play/pause/seek/state) yalnızca ev sahibi gönderebilir. Çift gelen (aynı eventId) ve eski (seq ≤ son seq) olaylar yok sayılır. |
+| `clockSample` / `clockEstimate` | NTP benzeri saat farkı tahmini; en düşük gecikmeli örneklerin ortancasını alır. |
+| `syncAction` (SyncEngine) | 0,25 sn'ye kadar kayma düzeltilmez. 3 sn'ye kadar kaymada oynatma hızı 0,92–1,08 arasında ayarlanır. Daha büyük kaymada kontrollü atlama yapılır. Sıfır gecikme garantisi verilmez. |
+| `SyncTransport` / `MockHub` / `MockTransport` | Aktarım arayüzü ve deterministik sahte ağ (gecikme, titreme, kayıp, çift mesaj). Gerçek WebSocket aktarımı Faz 5'te yazılacak. |
+| `videoAdapter` | `<video>` için oynat, duraklat, atla, hız ve konum işlemleri. |
+| `WatchPartyManager` | Oda kurma/katılma, ev sahibi kontrolleri, konukta eşitleme, kalp atışıyla toparlanma (kaybolan mesajdan sonra içerik ve konum yeniden gelir). |
+
+**Güvenlik:** Her giden ve gelen mesaj `findSecret` ile denetlenir. Adres, `username`/`password`/`token` ya da Xtream yolu içeren mesaj gönderilmez ve gelirse uygulanmaz. Testte aktarımdan geçen tüm mesajların hesap, adres ve liste bilgisi içermediği doğrulanır.
+
+**Test:** `tests/watchparty.js` 33 kontrol içerir: kimlik eşleştirme, oda doğrulama, saat farkı, kayma kararları, ev sahibi ve 2 konuk uçtan uca senaryosu (gecikme, titreme, %30 çift mesaj, ±5 sn saat farkı), %20 kayıplı ağ ve gerçek video öğesi üzerinde bağdaştırıcı.

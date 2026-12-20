@@ -45,6 +45,8 @@ jobs:
         run: node tests/epggrid.js
       - name: Faz 3 testleri
         run: node tests/faz3.js
+      - name: Watch Party temel testleri
+        run: node tests/watchparty.js
       - name: Kurulum betigi sozdizimi
         run: bash -n proje.sh
   android:
