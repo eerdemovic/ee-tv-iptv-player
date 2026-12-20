@@ -104,12 +104,13 @@ jobs:
           **EE TV**: Android, Android TV ve Windows için sade, hızlı IPTV oynatıcı. Tasarım: @eerdemovic
 
           **Bu sürümde yeni**
-          - Oynatıcı içinde kanal listesi (TiviMate / YouTube TV tarzı): izlerken ☰ düğmesi, C tuşu veya TV kumandasında sol tuş ile açılır; her kanalda şu anki program ve ilerleme çubuğu, arama
-          - Kanal değiştirince program rehberi şeridi: şu anki program, sıradaki program ve ilerleme
-          - 📊 Yayın bilgisi paneli: oynatma yöntemi, çözünürlük, tampon, düşen kare, internet hızı (⚙ > Araçlar)
-          - Hâlâ izliyor musun? 4 saat hiç işlem yapılmazsa canlı yayın durur, internet kotası boşa gitmez
-          - Liste yüklenirken iskelet görünüm (Netflix tarzı)
-          - Android'de yayının açıldıktan birkaç saniye sonra durması giderildi; canlı yayın kendiliğinden duraklamaz
+          - Tamamen yenilenen logo (uygulama simgesi, TV afişi, masaüstü simgesi dahil) ve yeni açılış animasyonu
+          - Mobilde açılışta logonun arkasında ana sayfanın görünmesi düzeltildi
+          - Yeni oynatıcı ayarları: YouTube/Netflix tarzı sade liste (altyazı, ses/dublaj, kalite, hız, görüntü oranı, uyku) ve araç kutucukları; renk/kontrast/parlaklık ayarları kaldırıldı
+          - Sadeleştirilmiş ayarlar ekranı: temel ayarlar önde, diğerleri tek bir Gelişmiş menüsünde
+          - İzlerken üstteki başlık alanı kaldırıldı; kanal adı ve şu anki program alt çubukta
+          - Akıllı önyükleme otomatik müdahale eder: bağlantı çok yavaşsa beklemeden başlatır ve kaliteyi düşürür, takılmalar sürerse kaliteyi bir kademe indirir
+          - Dizilerde Netflix tarzı Girişi atla düğmesi
 
           **Özellikler**
           - Netflix tarzı ana sayfa: her gün değişen film ve dizi önerileri
@@ -138,12 +139,13 @@ jobs:
           **EE TV**: a clean, fast IPTV player for Android, Android TV and Windows. Designed by @eerdemovic
 
           **New in this version**
-          - In-player channel list (TiviMate / YouTube TV style): ☰ button, C key or D-pad left; now-playing and progress for every channel, search
-          - Programme guide bar on channel change: now, next and progress
-          - 📊 Stream info panel: playback method, resolution, buffer, dropped frames, connection speed
-          - Are you still watching? Live playback stops after 4 hours without input to save data
-          - Skeleton loading screens
-          - Fixed streams stopping a few seconds after starting on Android; live never pauses on its own
+          - Completely new logo (app icon, TV banner, desktop icon) and a new intro animation
+          - Fixed the home page showing behind the logo at launch on mobile
+          - New player settings: clean YouTube/Netflix-style list and tool tiles; colour/contrast/brightness controls removed
+          - Simplified settings screen: essentials first, everything else under Advanced
+          - Title overlay removed during playback; channel name and current programme in the bottom bar
+          - Smart pre-buffering now intervenes automatically: starts at once on very slow connections and lowers quality, steps quality down on repeated stalls
+          - Skip intro button for series
 
           **Features**
           - Netflix-style home with daily rotating movie and series picks
