@@ -37,6 +37,8 @@ jobs:
         run: node tests/migration.js
       - name: Ozellik testleri
         run: node tests/features.js
+      - name: TV arayuz testleri
+        run: node tests/tvui.js
       - name: Kurulum betigi sozdizimi
         run: bash -n proje.sh
   android:
