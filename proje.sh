@@ -238,6 +238,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
+        s.setTextZoom(100); // cihazın yazı boyutu/yazı tipi ayarı arayüzü bozmasın
         s.setAllowFileAccess(true);
         s.setAllowFileAccessFromFileURLs(true);
         s.setAllowUniversalAccessFromFileURLs(true); // IPTV sunucularına CORS engeli olmadan erişim
@@ -1374,7 +1375,7 @@ cat > desktop/package.json <<'EEOF'
   "build": {
     "appId": "com.eetv.app",
     "productName": "EE TV",
-    "files": ["main.js", "preload.js", "index.html", "hls.min.js", "mpegts.js", "build/icon.png"],
+    "files": ["main.js", "preload.js", "index.html", "hls.min.js", "mpegts.js", "fonts/**", "build/icon.png"],
     "win": { "target": ["portable", "nsis"], "icon": "build/icon.png" },
     "portable": { "artifactName": "EE-TV.exe" },
     "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "artifactName": "EE-TV-Setup.exe" }
@@ -2441,6 +2442,7 @@ Xr16/PixMwzUl/vq6qlTpy6FnX+pqTH/D1yPOQcZAY6CAAAAAElFTkSuQmCC
 EEOF
 cp index.html app/src/main/assets/index.html
 cp index.html desktop/index.html
+mkdir -p app/src/main/assets/fonts desktop/fonts && cp fonts/*.woff2 app/src/main/assets/fonts/ 2>/dev/null && cp fonts/*.woff2 desktop/fonts/ 2>/dev/null || true
 esc() { printf '%s' "$1" | sed 's/[&|\\]/\\&/g'; }
 R_URL=$(esc "${REPORT_URL:-}"); P_URL=$(esc "${PROXY_URL:-}")
 sed -i "s|__REPO__|${GITHUB_REPOSITORY:-}|g;s|__TELEGRAM__|${TELEGRAM:-}|g;s|__BUILD__|${GITHUB_RUN_NUMBER:-0}|g;s|__REPORT__|${R_URL}|g;s|__PROXY__|${P_URL}|g" app/src/main/assets/index.html desktop/index.html
