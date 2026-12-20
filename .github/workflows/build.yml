@@ -41,6 +41,8 @@ jobs:
         run: node tests/tvui.js
       - name: Faz 2 testleri
         run: node tests/faz2.js
+      - name: Yayin akisi performans testi
+        run: node tests/epggrid.js
       - name: Kurulum betigi sozdizimi
         run: bash -n proje.sh
   android:

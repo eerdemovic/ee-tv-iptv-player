@@ -168,10 +168,23 @@ Her adımdan sonra şu kontroller çalıştırılır:
 |---|---|---|
 | 0 | Smoke, motor, akış ve yükseltme testleri; CI test adımı | ✅ |
 | 1 | Geri tuşu koruması, kullanılmayan dosya, kanal numarası, kanal gizleme, bölüm izlendi, ses dili | ✅ |
-| 2 | Yıl/tür filtresi, çok günlük EPG, performans testi | sırada |
+| 2 | Yıl/tür filtresi (yalnızca listede bilgi varsa), 3 güne kadar yayın akışı ızgarası, 500 kanal × 2 gün performans testi, hatırlatıcı analizi | ✅ |
 | 3 | Güvenli kimlik saklama, log maskeleme, cihaz içi ölçüm | bekliyor |
 | 4 | Watch Party temeli (mock) | bekliyor |
 
 **Bilinen notlar:**
 - Mevcut kullanıcılarda kanal numaraları, listenin bir sonraki otomatik yenilenmesinden sonra (en geç 8 saat) görünür.
 - Açık kaynak Chromium'da H.264/AAC çözücü olmadığı için CI testleri Google Chrome ile çalışır. Codec bulunmayan bir tarayıcıda oynatma hatası sırasında mpegts.js tarafında `Cannot read properties of null (reading 'trigger')` sayfa hatası görüldü; Android WebView ve Electron'da codec olduğu için kullanıcıyı etkilemiyor, ayrıca incelenecek.
+
+## Program hatırlatıcısı — platform ve izin analizi (Faz 2)
+
+Kod değişikliği yapılmadı; hatırlatıcı yol haritasında Faz 5+ maddesi. Mevcut durum ve gereksinimler:
+
+| Platform | Uygulama açıkken | Uygulama kapalı/arka plandayken | Gereken izin ve iş |
+|---|---|---|---|
+| Android telefon/tablet | Uygulama içi bildirim (toast) hemen yapılabilir | Yerel bildirim gerekir: `AlarmManager.setAndAllowWhileIdle` (birkaç dakika sapabilir) ya da WorkManager | `POST_NOTIFICATIONS` manifestte zaten var (indirme bildirimi için, Android 13+ çalışma anında soruluyor). Tam zamanında alarm için `SCHEDULE_EXACT_ALARM` (Android 12+) gerekir; Android 14'te varsayılan olarak verilmez, kullanıcının ayarlardan açması gerekir. Önerilen: tam zamanlı alarm yerine birkaç dakika önce tetiklenen zamanlı olmayan alarm. Cihaz yeniden başlayınca alarmları yeniden kurmak için `RECEIVE_BOOT_COMPLETED` gerekir. |
+| Android TV | Uygulama içi bildirim yapılabilir | Android TV standart bildirimleri çoğu cihazda ekranda göstermez | Arka plan hatırlatıcısı TV'de güvenilir değil; TV'de yalnızca uygulama içi hatırlatma önerilir. |
+| Windows (Electron) | Uygulama içi bildirim | Electron `Notification` uygulama çalışırken (tepside bile) gösterilebilir; uygulama tamamen kapalıysa gösterilemez | Windows'ta bildirim için AppUserModelID ayarı gerekir. |
+| Web | Sekme açıkken `Notification` API (izin ister) | Sekme kapalıyken push sunucusu olmadan mümkün değil | Sunucu gerektirdiği için kapsam dışı. |
+
+**Sonuç:** Tüm platformlarda ortak, güvenli ilk adım "uygulama açıkken, program başlamadan 2 dk önce uygulama içi uyarı" olur. Android telefonda arka plan bildirimi ayrı bir Java işidir (alarm + açılışta yeniden kurma). Hatırlatma verisi yalnızca cihazda (`S`) tutulur; kanal adresi veya hesap bilgisi bildirime yazılmaz.
