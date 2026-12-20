@@ -104,6 +104,8 @@ jobs:
           **EE TV**: Android, Android TV ve Windows için sade, hızlı IPTV oynatıcı. Tasarım: @eerdemovic
 
           **Bu sürümde yeni**
+          - **Düzeltme:** Android'de yayının açıldıktan birkaç saniye sonra durması ve görüntünün gitmesi giderildi (ses odağı çakışması)
+          - Canlı yayın artık kendiliğinden duraklamaz; sen durdurmadıkça kesintisiz devam eder
           - Yeni oynatıcı: Netflix/Disney tarzı sade ekran, ince ilerleme çubuğu ve kalan süre, ortada büyük oynat ve ±10 sn düğmeleri, canlı yayınlarda CANLI rozeti
           - Sonraki bölüm kartı: dizilerde son 30 saniyede çıkar, bölüm bitince geri sayımla otomatik başlar
           - Tema renginde şık bekleme ekranı ve dönen kum saati; arkadaki gri oynat simgesi kaldırıldı
@@ -139,6 +141,8 @@ jobs:
           **EE TV**: a clean, fast IPTV player for Android, Android TV and Windows. Designed by @eerdemovic
 
           **New in this version**
+          - **Fix:** on Android, streams stopping a few seconds after starting and the picture disappearing (audio-focus conflict)
+          - Live streams no longer pause on their own; they keep playing unless you pause them
           - New player: clean Netflix/Disney-style screen, slim progress bar with remaining time, big centre play and ±10s buttons, LIVE badge
           - Next-episode card with auto-play countdown
           - Theme-coloured loading screen with a spinning hourglass; the grey play icon behind it is gone

@@ -498,10 +498,6 @@ public class MainActivity extends Activity {
         });
     }
 
-    private final android.media.AudioManager.OnAudioFocusChangeListener afl = c -> {
-        if (c == android.media.AudioManager.AUDIOFOCUS_LOSS && w != null) w.post(() -> w.evaluateJavascript("window.onBg&&window.onBg()", null));
-    };
-    private boolean hasFocus = false;
 
     @Override
     public void onTrimMemory(int l) {
@@ -510,17 +506,12 @@ public class MainActivity extends Activity {
     }
 
     class Bridge {
-        // oynatma sırasında ekran açık kalsın ve ses odağı alınsın; menülerde ekran koruyucu çalışabilsin
+        // oynatma sırasında ekran açık kalsın; menülerde ekran koruyucu çalışabilsin (ses odağını WebView kendisi yönetir)
         @JavascriptInterface
         public void playing(final boolean on) {
             runOnUiThread(() -> {
                 if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                try {
-                    android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
-                    if (on && !hasFocus) { am.requestAudioFocus(afl, android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.AUDIOFOCUS_GAIN); hasFocus = true; }
-                    else if (!on && hasFocus) { am.abandonAudioFocus(afl); hasFocus = false; }
-                } catch (Exception e) {}
             });
         }
         @JavascriptInterface
