@@ -26,6 +26,13 @@ ${U}movie/u/p/1.mp4
     await p.evaluate(u=>ingest({url:u},'Numaralı liste',{url:u}),srv.url+'list.m3u');
     if(!await until(p,()=>S.lists.length==1&&IX&&IX.live.all.length==3,null,20000))throw new Error('liste eklenemedi');
 
+    // --- Kanal kartında program çubuğu: ince çubuk ve doğru doluluk (bölüm düğmesinin .ep stiliyle karışmamalı)
+    for(const m of ['','tv','mob']){
+      const e=await p.evaluate(async m=>{const o=body.className,E0=epg,n=Date.now();if(m)body.classList.add(m);epg={a:[{s:n-15*6e4,e:n+45*6e4,t:'Program'}]};goPage('live');renderLive();await new Promise(r=>setTimeout(r,300));
+        const x=document.querySelector('#v-live .kc .ep'),i=x&&x.firstElementChild,r=x&&{h:x.getBoundingClientRect().height,f:i.getBoundingClientRect().width/x.getBoundingClientRect().width,ih:i.getBoundingClientRect().height};body.className=o;epg=E0;goPage('home');return r},m);
+      ok(e&&e.h>=2&&e.h<=5&&Math.abs(e.ih-e.h)<.1&&Math.abs(e.f-.25)<.02,'kanal kartı program çubuğu ince ve %25 dolu ('+(m||'masaüstü')+')',JSON.stringify(e));
+    }
+
     // --- Kanal numarası (tvg-chno / Xtream num)
     const nos=await p.evaluate(()=>IX.live.all.map(x=>[x.n,x.no||0]));
     ok(JSON.stringify(nos.map(x=>x[1]).sort((a,b)=>a-b))=='[0,7,101]','M3U tvg-chno okunuyor',JSON.stringify(nos));
