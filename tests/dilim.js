@@ -12,6 +12,8 @@ const {ok,finish,startServer,browser,openApp,until}=require('./lib');
     const bad=await p.evaluate(K=>K.map(k=>[...k,kindOf(k[0],k[1],k[2])]).filter(k=>k[3]!=k[4]),K);
     ok(!bad.length,K.length+' adres/grup örneğinde tür doğru',JSON.stringify(bad));
     ok(await p.evaluate(()=>[...document.querySelectorAll('#ctl button')].every(b=>b.querySelectorAll('svg').length<2)),'oynatıcı düğmelerinde tek simge var');
+    const B=[['Bölüm 1',1,'Bölüm 1'],['1. Bölüm',1,'Bölüm 1'],['Episode 01',1,'Bölüm 1'],['Episode 3',3,'Bölüm 3'],['E04',4,'Bölüm 4'],['1',1,'Bölüm 1'],['',2,'Bölüm 2'],['Kayıp Ada',5,'5. Kayıp Ada'],['5. Kayıp Ada',5,'5. Kayıp Ada'],['05 - Kayıp Ada',5,'5. Kayıp Ada'],['Bölüm 5: Kayıp Ada',5,'5. Kayıp Ada'],['24 Saat',2,'2. 24 Saat'],['1 Numara',1,'1. 1 Numara'],['Episode 7',2,'2. Episode 7']];
+    const eb=await p.evaluate(B=>B.map(b=>[...b,typeof epT=='function'?epT({tt:b[0],meta:{ep:b[1]}}):'yok']).filter(b=>b[2]!=b[3]),B);ok(!eb.length,'bölüm adlarında numara bir kez yazılıyor',JSON.stringify(eb));
     // --- PIN penceresi
     ok(await p.evaluate(()=>!/[^\w.]prompt\(/.test([...document.scripts].map(s=>s.textContent).join('').replace(/\/\/.*$/gm,''))),'prompt() kullanılmıyor');
     await p.evaluate(u=>{S.pin='2580';window._L={k:'live',g:'XXX',n:'Kilitli',u:u+'fx/hls/ok.m3u8',key:'lock1'};play(_L)},srv.url);
@@ -19,6 +21,7 @@ const {ok,finish,startServer,browser,openApp,until}=require('./lib');
     await p.waitForTimeout(80);await p.keyboard.type('1111');await p.keyboard.press('Enter');
     ok(await p.evaluate(()=>$('#pinD').open&&!full&&$('#pinE').textContent.length>3&&!$('#pinI').value),'yanlış PIN reddediliyor');
     await p.click('#pinD [data-p="x"]');ok(await p.evaluate(()=>!$('#pinD').open&&!full&&!unl.has('XXX')),'vazgeçince kilit duruyor');
+    ok(await p.evaluate(async()=>{const D=$('#pinD');askPin(()=>{});D.close();askPin(()=>{});await new Promise(r=>setTimeout(r,200));const v=!!D._ok;D.close();await new Promise(r=>setTimeout(r,50));return v}),'PIN penceresi kapatılıp hemen açılınca çalışmaya devam ediyor');
     await p.evaluate(()=>play(_L));for(const d of '2580')await p.click(`#pinD [data-p="${d}"]`);await p.click('#pinD [data-p="ok"]');
     ok(await p.evaluate(()=>!$('#pinD').open&&full&&cur.key=='lock1'),'doğru PIN (tuş takımı) yayını açıyor');
     ok(!errs.length,'sayfa hatası yok',errs.join(' | '));await c.close();
