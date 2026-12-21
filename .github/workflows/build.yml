@@ -50,6 +50,8 @@ jobs:
         run: node tests/watchparty.js
       - name: Guvenli saklama testleri
         run: node tests/secure.js
+      - name: Donusum dilimleri testi
+        run: node tests/dilim.js
       - name: Kurulum betigi sozdizimi
         run: bash -n proje.sh
   android:
