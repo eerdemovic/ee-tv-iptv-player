@@ -1,0 +1,28 @@
+name: Eski surumleri temizle
+# Sürüm sayfasında yalnızca en son sürüm kalır. Etiketler (tag) silinmez.
+on:
+  workflow_run:
+    workflows: ["EE TV"]
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths: [".github/workflows/cleanup.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  cleanup:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: En son surum disindakileri sil
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          latest=$(gh api "repos/$REPO/releases/latest" --jq .id)
+          if [ -z "$latest" ]; then echo "En son surum bulunamadi, hicbir sey silinmedi"; exit 0; fi
+          gh api "repos/$REPO/releases?per_page=100" --paginate --jq ".[] | select(.id != $latest) | .id" | while read -r id; do
+            gh api -X DELETE "repos/$REPO/releases/$id" && echo "silindi: $id"
+          done
