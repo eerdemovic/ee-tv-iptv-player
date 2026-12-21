@@ -55,6 +55,8 @@ android {
     }
     buildTypes {
         debug {
+            // Dağıtılan APK bu derlemedir: hata ayıklama kapalı olmalı (açıkken USB ile veri klasörü okunabilir)
+            debuggable false
             if (ks.exists() && kp) signingConfig signingConfigs.eetv
         }
         release {
@@ -1472,6 +1474,11 @@ function download(url, dest, onP, hops = 0) {
   });
 }
 
+// IPC yalnızca uygulamanın kendi ana sayfasından kabul edilir (alt çerçeve ya da uzak sayfa reddedilir)
+const ipcOk = (e) => { const f = e.senderFrame; return !(f && (f.parent || /^(https?|data|blob):/i.test(f.url || ''))); };
+{ const on = ipcMain.on.bind(ipcMain), handle = ipcMain.handle.bind(ipcMain);
+  ipcMain.on = (c, fn) => on(c, (e, ...a) => { if (!ipcOk(e)) { e.returnValue = null; return; } fn(e, ...a); });
+  ipcMain.handle = (c, fn) => handle(c, (e, ...a) => { if (!ipcOk(e)) throw new Error('IPC reddedildi'); return fn(e, ...a); }); }
 ipcMain.on('get-build', (e) => { e.returnValue = build(); });
 // Güvenli saklama (Windows: DPAPI üzerinden safeStorage). Aşama A: şifreli kopya, düz metin uygulamada şimdilik korunur
 const SECF = () => path.join(app.getPath('userData'), 'sec.json');
@@ -2182,8 +2189,17 @@ esc() { printf '%s' "$1" | sed 's/[&|\\]/\\&/g'; }
 R_URL=$(esc "${REPORT_URL:-}"); P_URL=$(esc "${PROXY_URL:-}")
 sed -i "s|__REPO__|${GITHUB_REPOSITORY:-}|g;s|__TELEGRAM__|${TELEGRAM:-}|g;s|__BUILD__|${GITHUB_RUN_NUMBER:-0}|g;s|__REPORT__|${R_URL}|g;s|__PROXY__|${P_URL}|g" app/src/main/assets/index.html desktop/index.html
 sed -i "s|\"version\": \"1.0.0\"|\"version\": \"1.${GITHUB_RUN_NUMBER:-0}.0\"|" desktop/package.json
-curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js -o app/src/main/assets/hls.min.js || echo "hls.js indirilemedi, internetten yuklenecek"
+# Oynatıcı kütüphaneleri: sürüm ve içerik sabit. Özet tutmazsa sıradaki kaynağa geçilir, hiçbiri tutmazsa derleme durur.
+indir() { # hedef sha256 adres...
+  local f="$1" h="$2" u; shift 2
+  for u in "$@"; do
+    if curl -fsSL --retry 2 "$u" -o "$f" && echo "$h  $f" | sha256sum -c --status; then return 0; fi
+    echo "UYARI: alınamadı ya da özeti tutmadı: $u"
+  done
+  rm -f "$f"; echo "HATA: $f doğrulanamadı, derleme durduruldu"; exit 1
+}
+indir app/src/main/assets/hls.min.js 484054e8cd03d3f6d1781fb7f402bdc318d8a4c527f933a95c624e27cc9a9470 https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js
 cp app/src/main/assets/hls.min.js desktop/hls.min.js 2>/dev/null || true
-curl -fsSL https://cdn.jsdelivr.net/npm/mpegts.js@1.8.0/dist/mpegts.js -o app/src/main/assets/mpegts.js || curl -fsSL https://unpkg.com/mpegts.js@1.8.0/dist/mpegts.js -o app/src/main/assets/mpegts.js || echo "mpegts.js indirilemedi, internetten yuklenecek"
+indir app/src/main/assets/mpegts.js e998f7a6cec5fcab56ac14e8c22d61a42565c1ebf7174b3fda078343eda6cab0 https://cdn.jsdelivr.net/npm/mpegts.js@1.8.0/dist/mpegts.js https://unpkg.com/mpegts.js@1.8.0/dist/mpegts.js
 cp app/src/main/assets/mpegts.js desktop/mpegts.js 2>/dev/null || true
 
