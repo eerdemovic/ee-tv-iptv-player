@@ -27,6 +27,25 @@ const {ok,finish,startServer,browser,openApp,until}=require('./lib');
     for(const k of ['Enter','ArrowDown','Enter','ArrowDown','ArrowDown','ArrowRight','ArrowRight','Enter']){await t.p.keyboard.press(k);await t.p.waitForTimeout(130)}
     ok(await t.p.evaluate(()=>!$('#pinD').open&&full),'TV: PIN yalnızca kumanda tuşlarıyla girilebiliyor',await t.p.evaluate(()=>$('#pinI').value+' '+document.activeElement.dataset.p));
     ok(!t.errs.length,'TV: sayfa hatası yok',t.errs.join(' | '));await t.c.close();
+    // --- Tema geçişi: yalnızca hiç değiştirilmemiş eski varsayılan yeni temaya geçer
+    for(const [ad,eski,bek] of [['eski varsayılan',{theme:'night',acc2:'#2fe0c0'},['brand','#4c8dff']],['yeni kurulum',{},['brand','#4c8dff']],['elle seçilmiş tema',{theme:'ruby',acc2:'#ff4d6d'},['ruby','#ff4d6d']],['elle seçilmiş vurgu',{theme:'night',acc2:'#ffcc00'},['night','#ffcc00']],['geçişten sonra Gece seçen',{thV:1,theme:'night',acc2:'#2fe0c0'},['night','#2fe0c0']]]){
+      const x=await openApp(b,srv.url,{init:`if(!localStorage.eetv)localStorage.eetv=${JSON.stringify(JSON.stringify(eski))}`});const r=await x.p.evaluate(()=>[S.theme,S.acc2]);ok(JSON.stringify(r)==JSON.stringify(bek),'tema geçişi: '+ad,JSON.stringify(r));await x.c.close()}
+    // --- Açılış: ilk kurulumda tam, sonra içerik hazır olunca kapanır
+    const a=await openApp(b,srv.url,{viewport:{width:390,height:844}});const ac=async()=>{await a.p.reload();const ok1=await until(a.p,()=>typeof PERF!='undefined'&&!document.querySelector('#intro:not(.out)'),null,8000);return ok1&&a.p.evaluate(()=>performance.now())};
+    await a.p.evaluate(u=>{let m='#EXTM3U\n';for(let i=0;i<8;i++)m+=`#EXTINF:-1 tvg-id="k${i}" group-title="Ulusal",Uzun Adlı Deneme Kanalı ${i}\n${u}fx/hls/ok.m3u8?c=${i}\n`;return ingest({text:m},'Y',{})},srv.url);
+    const sure=await ac();ok(sure&&sure<1900,`ikinci açılışta giriş animasyonu kısa (${Math.round(sure)} ms, sınır 1900)`);
+    // --- Ana ekran "Şu an yayında" (EPG sonradan gelir) + telefonda oynatıcı başlığı
+    await a.p.waitForTimeout(500);const on=await a.p.evaluate(()=>{const n=Date.now();S.rec=[];S.fav=[];const E={};for(let i=0;i<8;i++)E['k'+i]=[{s:n-6e5,e:n+6e5,t:'Program '+i}];goPage('home');epg=E;paint();const h=$('#hOn');return{n:h?h.querySelectorAll('.kc .ep').length:-1,top:h?h.getBoundingClientRect().top:-1}});
+    ok(on.n==8&&on.top<844,'ana ekranda "Şu an yayında" rafı EPG gelince ilk ekranda görünüyor',JSON.stringify(on));
+    for(const w of [320,360,390,430]){await a.p.setViewportSize({width:w,height:800});await a.p.evaluate(()=>{body.classList.add('mob','touch');play(IX.live.all[0])});await a.p.waitForTimeout(500);
+      const r=await a.p.evaluate(()=>{M.classList.remove('idle');const h=$('#iN');return{t:h.textContent,f:h.scrollWidth<=h.clientWidth,v:getComputedStyle($('#info')).display!='none',y:h.getBoundingClientRect().top}});ok(r.v&&r.f&&r.t.length>=18&&r.y<100,'oynatıcı başlığı tam okunuyor ('+w+' px)',JSON.stringify(r));await a.p.evaluate(()=>{stopAll();setFull(false)})}
+    ok(await a.p.evaluate(()=>!/user-scalable|maximum-scale/.test(document.querySelector('meta[name=viewport]').content)),'web: yakınlaştırma serbest');
+    ok(!a.errs.length,'telefon: sayfa hatası yok',a.errs.join(' | '));await a.c.close();
+    // --- TV: Canlı TV açılınca ilk odak kanalda, OK kanalı açar
+    const v=await openApp(b,srv.url,{init:()=>{window.AndroidBridge={isTv:()=>true}}});await v.p.evaluate(u=>{let m='#EXTM3U\n';for(let i=0;i<8;i++)m+=`#EXTINF:-1 tvg-id="k${i}" group-title="Ulusal",K${i}\n${u}fx/hls/ok.m3u8?c=${i}\n`;return ingest({text:m},'Y',{})},srv.url);
+    await v.p.evaluate(()=>{const n=Date.now();epg={k0:[{s:n-6e5,e:n+6e5,t:'P'}]};paint();[...document.querySelectorAll('#tn button')][1].focus()});await v.p.keyboard.press('Enter');await v.p.waitForTimeout(700);
+    ok(await v.p.evaluate(()=>PG=='live'&&document.activeElement.classList.contains('kc')&&$('#lGd').offsetParent!=null),'TV: Canlı TV açılınca odak ilk kanalda',await v.p.evaluate(()=>document.activeElement.outerHTML.slice(0,80)));
+    await v.p.keyboard.press('Enter');await v.p.waitForTimeout(400);ok(await v.p.evaluate(()=>full&&cur.n=='K0'),'TV: OK tuşu kanalı açıyor');await v.c.close();
   }catch(e){ok(false,'dilim testi',e.message)}
   await b.close();srv.close();finish('dilim');
 })();
