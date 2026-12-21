@@ -52,6 +52,8 @@ jobs:
         run: node tests/secure.js
       - name: Donusum dilimleri testi
         run: node tests/dilim.js
+      - name: Gorsel karsilastirma testi
+        run: node tests/gorsel.js
       - name: Kurulum betigi sozdizimi
         run: bash -n proje.sh
   android:
@@ -154,10 +156,13 @@ jobs:
 
           ### ✨ Bu sürümde
 
-          - **TV kumandası:** Oynatıcı ayarlarında (altyazı, kalite, hız, uyku) sol/sağ tuşlarıyla değer değişir, panel kapanmaz
-          - **TV'de daha akıcı yayın:** Canlı yayında hız değiştirerek yakalama kapatıldı, kare düşünce kalite kendiliğinden iner, oynatıcı açıkken arka plan çizilmez
-          - **Güvenlik:** Hesap bilgileri cihazın şifreli deposunda da saklanır (Android Keystore / Windows)
-          - **Görünüm:** Üst köşede yalnızca logo
+          - **Yeni logo ve tema:** Tüm platformlarda yeni EE TV simgesi, okunaklı yeni varsayılan tema (elle seçtiğin tema korunur)
+          - **Canlı TV:** Kartlarda programın ilerlemesi görünür; sinema ve dizi kanalları artık film/dizi bölümüne karışmaz
+          - **Ana ekran:** Kaldığın yer ve "Şu an yayında" üst sıralarda; ilk kurulumdan sonra açılış animasyonu kısa
+          - **Oynatıcı:** Kanal ve program adı üst satırda, tam okunur
+          - **Diziler:** M3U listelerindeki bölümler sezon sezon gruplanır
+          - **TV kumandası:** Canlı TV açılınca odak ilk kanalda; PIN penceresi kumandayla kullanılır (Windows'ta da çalışır)
+          - **Güvenlik:** Dağıtılan APK'da hata ayıklama kapalı
 
           ### 📌 Bilmen gerekenler
 
@@ -174,7 +179,7 @@ jobs:
           | Windows installer (recommended) | [**EE-TV-Setup.exe**](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/EE-TV-Setup.exe) |
           | Windows portable | [**EE-TV.exe**](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/EE-TV.exe) |
 
-          **New:** remote-friendly player settings (left/right changes the value), smoother live playback on TV, account details also kept in the device's encrypted storage, cleaner header.
+          **New:** new logo and default theme, programme progress on live channels, "On now" row, shorter startup, channel and programme names at the top of the player, M3U series grouped by season, PIN window that works with a remote and on Windows, release APK no longer debuggable.
 
           Installed apps find and verify new versions automatically. EE TV does not provide any content; it only plays an IPTV subscription you own.
           </details>
