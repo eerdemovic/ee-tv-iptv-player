@@ -97,7 +97,7 @@ cat > app/src/main/AndroidManifest.xml <<'EEOF'
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
-        android:banner="@drawable/banner"
+        android:banner="@drawable/tv_banner"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="true"
         android:hardwareAccelerated="true"
@@ -114,11 +114,21 @@ cat > app/src/main/AndroidManifest.xml <<'EEOF'
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+        </activity>
+        <!-- TV ana ekranı afişi bileşen adına göre önbelleğe alır; afiş değişince eski resim kalmasın diye TV girişi ayrı bileşendir.
+             Telefon girişi (LAUNCHER) MainActivity'de kalır: ana ekrandaki kısayollar bozulmaz. -->
+        <activity-alias
+            android:name=".TvHome"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher"
+            android:banner="@drawable/tv_banner">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
             </intent-filter>
-        </activity>
+        </activity-alias>
         <service android:name=".DlService" android:exported="false"/>
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -1434,10 +1444,8 @@ const { spawn } = require('child_process');
 
 app.commandLine.appendSwitch('enable-blink-features', 'AudioVideoTracks'); // dublaj (ses izi) seçimi
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
-// akıcılık: ekran kartı hızlandırma, arka planda yavaşlamayı kapat
-app.commandLine.appendSwitch('ignore-gpu-blocklist');
+// akıcılık: arka planda yavaşlamayı kapat. Sürücü kara listesini yok sayma ve zero-copy bilerek yok: bazı ekran kartlarında görüntü titremesi yapar
 app.commandLine.appendSwitch('enable-gpu-rasterization');
-app.commandLine.appendSwitch('enable-zero-copy');
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('disable-background-timer-throttling');
 
@@ -1808,7 +1816,7 @@ cat > app/src/main/res/drawable/ic_mono.xml <<'EEOF'
     </group>
 </vector>
 EEOF
-base64 -d > app/src/main/res/drawable-xhdpi/banner.png <<'EEOF'
+base64 -d > app/src/main/res/drawable-xhdpi/tv_banner.png <<'EEOF'
 iVBORw0KGgoAAAANSUhEUgAAAoAAAAFoCAIAAABIUN0GAAAQAElEQVR4AezdW7BV9X0HcIEBoZII
 NgYbxcRqLjhegrng/Y4XBCTRPpRJnpo+tZN0JjNJZ2weOtGH9i19bp/SoVE4HOV+UTTgDe+ikUk6
 ghjBilI4gOU43LrHE/Vwztl7/9fa6/7/dNYc91nrv/7//+/zO5Nvz2afvcf/2Vl/6SBAgAABAgQK

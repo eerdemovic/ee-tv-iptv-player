@@ -35,6 +35,6 @@ const degis=(t,rx,y,ad)=>{const n=(t.match(new RegExp(rx.source,rx.flags+'g'))||
   const blok=(yol,ic,ad)=>{t=degis(t,new RegExp(`(?<=> ${yol.replace(/[.]/g,'\\.')} <<'EEOF'\\n)[\\s\\S]*?(?=\\nEEOF\\n)`),ic,ad)};
   blok('app/src/main/res/drawable/ic_fg.xml',vek(C.arka,C.on),'ic_fg');
   blok('app/src/main/res/drawable/ic_mono.xml',vek('#FFFFFFFF','#FFFFFFFF'),'ic_mono');
-  blok('app/src/main/res/drawable-xhdpi/banner.png',sar(ban),'banner');
+  blok('app/src/main/res/drawable-xhdpi/tv_banner.png',sar(ban),'banner');
   blok('desktop/build/icon.png',sar(win),'windows');
   fs.writeFileSync(f,t);console.log('Logo dosyaları yenilendi')})();

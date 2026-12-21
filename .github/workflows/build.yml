@@ -54,6 +54,8 @@ jobs:
         run: node tests/dilim.js
       - name: Gorsel karsilastirma testi
         run: node tests/gorsel.js
+      - name: Akicilik ve kumanda kaydirma testi
+        run: node tests/akicilik.js
       - name: Kurulum betigi sozdizimi
         run: bash -n proje.sh
   android:
@@ -156,13 +158,11 @@ jobs:
 
           ### ✨ Bu sürümde
 
-          - **Yeni logo ve tema:** Tüm platformlarda yeni EE TV simgesi, okunaklı yeni varsayılan tema (elle seçtiğin tema korunur)
-          - **Canlı TV:** Kartlarda programın ilerlemesi görünür; sinema ve dizi kanalları artık film/dizi bölümüne karışmaz
-          - **Ana ekran:** Kaldığın yer ve "Şu an yayında" üst sıralarda; ilk kurulumdan sonra açılış animasyonu kısa
-          - **Oynatıcı:** Kanal ve program adı üst satırda, tam okunur
-          - **Diziler:** M3U listelerindeki bölümler sezon sezon gruplanır
-          - **TV kumandası:** Canlı TV açılınca odak ilk kanalda; PIN penceresi kumandayla kullanılır (Windows'ta da çalışır)
-          - **Güvenlik:** Dağıtılan APK'da hata ayıklama kapalı
+          - **Titreme düzeltmesi (TV ve Windows):** Canlı yayın artık gerçek hızında oynar; oynatırken arkada çalışan ve kareleri geciktiren animasyon kaldırıldı
+          - **Geçmeli (1080i) yayınlar:** Güçlü cihazlarda taraklanma düzeltilir; Yayın bilgisi panelinde kare hızı ve tarama türü görünür
+          - **Kısa takılmalar:** Ekran kararıp açılmaz, son görüntü ekranda kalır
+          - **TV kumandası:** Canlı TV, Filmler ve Diziler kategorilerinde liste seçimle birlikte kayar
+          - **Android TV:** Ana ekranda yeni logo (sabitlediysen uygulamayı bir kez yeniden sabitlemen gerekebilir)
 
           ### 📌 Bilmen gerekenler
 
@@ -179,7 +179,7 @@ jobs:
           | Windows installer (recommended) | [**EE-TV-Setup.exe**](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/EE-TV-Setup.exe) |
           | Windows portable | [**EE-TV.exe**](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/EE-TV.exe) |
 
-          **New:** new logo and default theme, programme progress on live channels, "On now" row, shorter startup, channel and programme names at the top of the player, M3U series grouped by season, PIN window that works with a remote and on Windows, release APK no longer debuggable.
+          **New:** fixed flicker on 50 fps and Full HD channels (TV and Windows), interlaced streams corrected on capable devices, no screen darkening on brief stalls, category lists scroll with the remote selection, new logo on the Android TV home screen.
 
           Installed apps find and verify new versions automatically. EE TV does not provide any content; it only plays an IPTV subscription you own.
           </details>
