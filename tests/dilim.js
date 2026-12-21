@@ -32,7 +32,7 @@ const {ok,finish,startServer,browser,openApp,until}=require('./lib');
       const x=await openApp(b,srv.url,{init:`if(!localStorage.eetv)localStorage.eetv=${JSON.stringify(JSON.stringify(eski))}`});const r=await x.p.evaluate(()=>[S.theme,S.acc2]);ok(JSON.stringify(r)==JSON.stringify(bek),'tema geçişi: '+ad,JSON.stringify(r));await x.c.close()}
     // --- Açılış: ilk kurulumda tam, sonra içerik hazır olunca kapanır
     const a=await openApp(b,srv.url,{viewport:{width:390,height:844}});const ac=async()=>{await a.p.reload();const ok1=await until(a.p,()=>typeof PERF!='undefined'&&!document.querySelector('#intro:not(.out)'),null,8000);return ok1&&a.p.evaluate(()=>performance.now())};
-    await a.p.evaluate(u=>{let m='#EXTM3U\n';for(let i=0;i<8;i++)m+=`#EXTINF:-1 tvg-id="k${i}" group-title="Ulusal",Uzun Adlı Deneme Kanalı ${i}\n${u}fx/hls/ok.m3u8?c=${i}\n`;return ingest({text:m},'Y',{})},srv.url);
+    await a.p.evaluate(u=>{let m='#EXTM3U\n';for(let i=0;i<8;i++)m+=`#EXTINF:-1 tvg-id="k${i}" group-title="Ulusal",Uzun Deneme Kanalı ${i}\n${u}fx/hls/ok.m3u8?c=${i}\n`;return ingest({text:m},'Y',{})},srv.url);
     const sure=await ac();ok(sure&&sure<1900,`ikinci açılışta giriş animasyonu kısa (${Math.round(sure)} ms, sınır 1900)`);
     // --- Ana ekran "Şu an yayında" (EPG sonradan gelir) + telefonda oynatıcı başlığı
     await a.p.waitForTimeout(500);const on=await a.p.evaluate(()=>{const n=Date.now();S.rec=[];S.fav=[];const E={};for(let i=0;i<8;i++)E['k'+i]=[{s:n-6e5,e:n+6e5,t:'Program '+i}];goPage('home');epg=E;paint();const h=$('#hOn');return{n:h?h.querySelectorAll('.kc .ep').length:-1,top:h?h.getBoundingClientRect().top:-1}});
@@ -41,9 +41,38 @@ const {ok,finish,startServer,browser,openApp,until}=require('./lib');
       const r=await a.p.evaluate(()=>{M.classList.remove('idle');const h=$('#iN');return{t:h.textContent,f:h.scrollWidth<=h.clientWidth,v:getComputedStyle($('#info')).display!='none',y:h.getBoundingClientRect().top}});ok(r.v&&r.f&&r.t.length>=18&&r.y<100,'oynatıcı başlığı tam okunuyor ('+w+' px)',JSON.stringify(r));await a.p.evaluate(()=>{stopAll();setFull(false)})}
     ok(await a.p.evaluate(()=>!/user-scalable|maximum-scale/.test(document.querySelector('meta[name=viewport]').content)),'web: yakınlaştırma serbest');
     ok(!a.errs.length,'telefon: sayfa hatası yok',a.errs.join(' | '));await a.c.close();
+    // --- M3U dizi gruplama + simgeler
+    const d=await openApp(b,srv.url);
+    const M3=`#EXTM3U
+#EXTINF:-1 group-title="Diziler",Ada Günleri S01E02
+${srv.url}series/u/p/2.mp4
+#EXTINF:-1 group-title="Diziler",Ada Günleri S01E01 Başlangıç
+${srv.url}series/u/p/1.mp4
+#EXTINF:-1 group-title="Diziler",ADA GÜNLERİ S02 E01
+${srv.url}series/u/p/3.mp4
+#EXTINF:-1 group-title="Diziler",Kule 1. Sezon 4. Bölüm
+${srv.url}series/u/p/4.mp4
+#EXTINF:-1 group-title="Diziler",Kule 1. Sezon 5. Bölüm
+${srv.url}series/u/p/5.mp4
+#EXTINF:-1 group-title="Diziler",Tek Kayıt
+${srv.url}series/u/p/6.mp4
+#EXTINF:-1 group-title="Haber",Haber
+${srv.url}live/u/p/7.m3u8
+`;
+    await d.p.evaluate(async([m,u])=>{await ingest({text:m},'D',{});const k=S.lists[0].id+':'+u+'series/u/p/2.mp4';S.fav=[k];S.rec=[k];S.pos[k]=120;S.dur[k]=1500;saveNow()},[M3,srv.url]);await d.p.reload();await until(d.p,()=>typeof IX!='undefined'&&IX);
+    const g=await d.p.evaluate(()=>({n:IX.series.all.map(x=>x.n+':'+(x.eps?x.eps.map(e=>e.meta.season+'.'+e.meta.ep).join(','):'-')),fav:favs('series').length,cont:contList().map(x=>x.meta.ep),cnt:S.cnt.series}));
+    ok(JSON.stringify(g.n)==JSON.stringify(['Ada Günleri:1.1,1.2,2.1','Kule:1.4,1.5','Tek Kayıt:-'])&&g.cnt==3,'M3U bölümleri dizide toplanıyor, sıralı',JSON.stringify(g));
+    ok(g.fav==1&&g.cont[0]==2,'gruplama öncesi favori bölüm ve kaldığı yer korunuyor',JSON.stringify(g));
+    await d.p.waitForTimeout(1500);await d.p.evaluate(()=>openDetail(IX.series.all[0]));await d.p.waitForTimeout(300);
+    ok(await d.p.evaluate(()=>$('#dSe').children.length==2&&$('#dEp').querySelectorAll('.ep2').length==2),'dizi penceresinde sezonlar ve bölümler');
+    await d.p.evaluate(()=>$('#dSe').children[1].click());await d.p.evaluate(()=>$('#dEp .ep2').click());ok(await d.p.evaluate(()=>cur&&cur.meta&&cur.meta.season==2&&cur.meta.ep==1&&S.lastEp[cur.sk].s==2),'2. sezon 1. bölüm oynatılıyor ve "kaldığın yer" kaydediliyor');
+    await d.p.evaluate(()=>{stopAll();setFull(false);goPage('home');openDlg('main')});await d.p.waitForTimeout(200);
+    const em=await d.p.evaluate(()=>[...document.querySelectorAll('button,option')].filter(x=>[...x.textContent].some(c=>/[\u{1F300}-\u{1F5FF}\u{1F600}-\u{1FAFF}\u23e9-\u23fa\u2b07\u25b6\u2328]/u.test(c))).map(x=>x.id+':'+x.textContent.slice(0,20)));ok(!em.length,'düğme ve seçeneklerde emoji yok',JSON.stringify(em));
+    const nl=await d.p.evaluate(()=>[...document.querySelectorAll('button')].filter(x=>!x.textContent.trim()&&!x.title&&!x.getAttribute('aria-label')&&!x.closest('[aria-hidden=true]')).map(x=>x.id+'|'+x.className));ok(!nl.length,'yalnız simgeli düğmelerin adı var',JSON.stringify(nl));
+    ok(!d.errs.length,'dizi/simge: sayfa hatası yok',d.errs.join(' | '));await d.c.close();
     // --- TV: Canlı TV açılınca ilk odak kanalda, OK kanalı açar
     const v=await openApp(b,srv.url,{init:()=>{window.AndroidBridge={isTv:()=>true}}});await v.p.evaluate(u=>{let m='#EXTM3U\n';for(let i=0;i<8;i++)m+=`#EXTINF:-1 tvg-id="k${i}" group-title="Ulusal",K${i}\n${u}fx/hls/ok.m3u8?c=${i}\n`;return ingest({text:m},'Y',{})},srv.url);
-    await v.p.evaluate(()=>{const n=Date.now();epg={k0:[{s:n-6e5,e:n+6e5,t:'P'}]};paint();[...document.querySelectorAll('#tn button')][1].focus()});await v.p.keyboard.press('Enter');await v.p.waitForTimeout(700);
+    await until(v.p,()=>!document.querySelector('#intro'));ok(await v.p.evaluate(()=>$('#v-home').contains(document.activeElement)),'TV: açılıştan sonra odak ana ekranda');await v.p.evaluate(()=>{const n=Date.now();epg={k0:[{s:n-6e5,e:n+6e5,t:'P'}]};paint();[...document.querySelectorAll('#tn button')][1].focus()});await v.p.keyboard.press('Enter');await v.p.waitForTimeout(700);
     ok(await v.p.evaluate(()=>PG=='live'&&document.activeElement.classList.contains('kc')&&$('#lGd').offsetParent!=null),'TV: Canlı TV açılınca odak ilk kanalda',await v.p.evaluate(()=>document.activeElement.outerHTML.slice(0,80)));
     await v.p.keyboard.press('Enter');await v.p.waitForTimeout(400);ok(await v.p.evaluate(()=>full&&cur.n=='K0'),'TV: OK tuşu kanalı açıyor');await v.c.close();
   }catch(e){ok(false,'dilim testi',e.message)}
