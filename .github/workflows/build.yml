@@ -47,6 +47,8 @@ jobs:
         run: node tests/faz3.js
       - name: Watch Party temel testleri
         run: node tests/watchparty.js
+      - name: Guvenli saklama testleri
+        run: node tests/secure.js
       - name: Kurulum betigi sozdizimi
         run: bash -n proje.sh
   android:
@@ -137,69 +139,43 @@ jobs:
       - name: Surum aciklamasi
         run: |
           cat > release.md <<'EEOF'
-          ## 🇹🇷 Türkçe
+          <p align="center"><b>EE TV</b> · Android, Android TV ve Windows için IPTV oynatıcı<br><sub>Sürüm ${{ github.run_number }} · Tasarım @eerdemovic</sub></p>
 
-          **EE TV**: Android, Android TV ve Windows için sade, hızlı IPTV oynatıcı. Tasarım: @eerdemovic
+          ### ⬇️ İndir
 
-          **Bu sürümde yeni**
-          - Kanal numaraları: listedeki numara (M3U tvg-chno / Xtream num) kullanılır; kumandadan 101 yazınca 101 numaralı kanal açılır, kanal listesinde numaralar görünür
-          - Tek tek kanal gizleme: oynatıcıda Diğer > Kanalı gizle; Ayarlar > Kategorileri gizle > Gizlenen kanallar bölümünden geri açılır
-          - Dizilerde izlenen bölümler ✓ ile işaretlenir (%90'ı izlenen ya da sonuna kadar izlenen bölümler)
-          - Ses dili tercihi hatırlanır: Türkçe dublaj gibi bir ses seçtiğinde sonraki içeriklerde aynı dil varsa otomatik seçilir
-          - Kalite: her sürümden önce 70'ten fazla otomatik test çalışır (oynatıcı motoru, M3U/Xtream, EPG, eski sürümden yükseltme)
+          | Cihaz | Dosya |
+          |:--|:--|
+          | 📱 Android telefon, tablet ve Android TV (Android 8 ve üzeri) | [**EE-TV.apk**](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/EE-TV.apk) |
+          | 💻 Windows, kurulumlu (önerilen) | [**EE-TV-Setup.exe**](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/EE-TV-Setup.exe) |
+          | 💼 Windows, taşınabilir (kurulum gerektirmez) | [**EE-TV.exe**](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/EE-TV.exe) |
 
-          **Özellikler**
-          - Netflix tarzı ana sayfa: her gün değişen film ve dizi önerileri
-          - Canlı TV, Filmler, Diziler; M3U ve Xtream Codes desteği
-          - Listeler 8 saatte bir otomatik güncellenir, hesap bilgisi paneli
-          - Favoriler, son izlenenler, kaldığın yerden devam, arama
-          - Ses (dublaj) ve altyazı seçimi; internetten altyazı bulup izlerken ekleme
-          - Seçtiğin altyazıyla içerik indirme
-          - İnternet hızına göre otomatik önyükleme (elle ayarlanabilir)
-          - Küçük pencere (PiP), çoklu ekran, Android TV desteği
-          - Mobilde kaydırarak kategori değiştirme
-          - Uygulama içinden hata bildirme, güvenli (SHA-256 doğrulamalı) güncelleme
+          ### ✨ Bu sürümde
 
-          **Dosyalar**
-          - `EE-TV.apk`: Android telefon, tablet, TV (Android 8+)
-          - `EE-TV-Setup.exe`: Windows kurulum (hızlı açılır, önerilir)
-          - `EE-TV.exe`: Windows taşınabilir sürüm
-          - `.sha256`: dosya bütünlüğü doğrulaması içindir
+          - **TV kumandası:** Oynatıcı ayarlarında (altyazı, kalite, hız, uyku) sol/sağ tuşlarıyla değer değişir, panel kapanmaz
+          - **TV'de daha akıcı yayın:** Canlı yayında hız değiştirerek yakalama kapatıldı, kare düşünce kalite kendiliğinden iner, oynatıcı açıkken arka plan çizilmez
+          - **Güvenlik:** Hesap bilgileri cihazın şifreli deposunda da saklanır (Android Keystore / Windows)
+          - **Görünüm:** Üst köşede yalnızca logo
 
-          **Önemli:** EE TV bir içerik sağlayıcı değildir; yayın veya liste içermez, yalnızca senin sahip olduğun IPTV aboneliğini oynatır. Android'de güncelleme senin onayınla kurulur.
+          ### 📌 Bilmen gerekenler
 
-          ---
+          - Uygulama yüklüyse yeni sürüm kendiliğinden bulunur ve doğrulanarak indirilir; Android'de kurulum senin onayınla yapılır.
+          - EE TV bir içerik sağlayıcı değildir; kanal veya liste içermez, yalnızca sahip olduğun IPTV aboneliğini oynatır.
 
-          ## 🇬🇧 English
+          <details><summary>🇬🇧 English</summary>
 
-          **EE TV**: a clean, fast IPTV player for Android, Android TV and Windows. Designed by @eerdemovic
+          **EE TV** is an IPTV player for Android, Android TV and Windows.
 
-          **New in this version**
-          - Channel numbers: list numbers (M3U tvg-chno / Xtream num) are used; type 101 on the remote to open channel 101, numbers shown in the channel list
-          - Hide individual channels: in the player More > Hide channel; show them again under Settings > Hide categories > Hidden channels
-          - Watched episodes are marked with ✓ (90% watched or played to the end)
-          - Audio language preference is remembered: pick e.g. Turkish dub once and it is selected automatically when available
-          - Quality: more than 70 automated tests run before every release (player engine, M3U/Xtream, EPG, upgrade from older versions)
+          | Device | File |
+          |:--|:--|
+          | Android phone, tablet and Android TV (Android 8+) | [**EE-TV.apk**](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/EE-TV.apk) |
+          | Windows installer (recommended) | [**EE-TV-Setup.exe**](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/EE-TV-Setup.exe) |
+          | Windows portable | [**EE-TV.exe**](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/EE-TV.exe) |
 
-          **Features**
-          - Netflix-style home with daily rotating movie and series picks
-          - Live TV, Movies and Series; M3U and Xtream Codes support
-          - Playlists auto-refresh every 8 hours, account info panel
-          - Favorites, recently watched, resume playback, search
-          - Audio (dub) and subtitle selection; find and add subtitles online while watching
-          - Download content with your chosen subtitle
-          - Automatic pre-buffering based on your internet speed (manual override available)
-          - Picture-in-Picture, multi-screen, Android TV support
-          - Swipe between categories on mobile
-          - In-app bug reporting, secure updates verified with SHA-256
+          **New:** remote-friendly player settings (left/right changes the value), smoother live playback on TV, account details also kept in the device's encrypted storage, cleaner header.
 
-          **Files**
-          - `EE-TV.apk`: Android phone, tablet, TV (Android 8+)
-          - `EE-TV-Setup.exe`: Windows installer (starts faster, recommended)
-          - `EE-TV.exe`: Windows portable version
-          - `.sha256`: integrity check files only
+          Installed apps find and verify new versions automatically. EE TV does not provide any content; it only plays an IPTV subscription you own.
+          </details>
 
-          **Important:** EE TV is not a content provider. It includes no channels or playlists and only plays an IPTV subscription you own. On Android, updates are installed with your confirmation.
           EEOF
       - uses: softprops/action-gh-release@v2
         with:

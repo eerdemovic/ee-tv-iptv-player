@@ -26,6 +26,20 @@ for(let i=1;i<=5;i++)M+=`#EXTINF:-1 tvg-id="c${i}" group-title="Ulusal",Kanal ${
     const res=[];for(const s of ['#bPlay','#bBack']){await p.evaluate(s=>$(s).focus(),s);await p.waitForTimeout(350);res.push(await p.evaluate(s=>{const e=$(s),fo=document.activeElement==e,cs=getComputedStyle(e),sv=e.querySelector('svg.i');return[s+(fo?'':'(odaksız)'),cs.backgroundColor,sv?getComputedStyle(sv).fill:cs.color]},s))}
     ok(res.every(r=>r[1]=='rgb(255, 255, 255)'&&/rgb\(10, 12, 18\)/.test(r[2])),'TV tam ekran: odaklı oynatıcı ikonu beyaz zemin üstünde koyu (görünür)',JSON.stringify(res));
     if(SHOT){await p.evaluate(()=>$('#bPlay').focus());await p.waitForTimeout(300);await p.screenshot({path:SHOT+'/tv-oynatici-odak.png'})}
+    // Ayar paneli: kumandada sol/sağ değeri değiştirir, panelden çıkmaz; işlem seçenekleri (internetten altyazı) atlanır
+    await p.evaluate(u=>{setFull(false);play({k:'movie',key:'vodt',n:'Test Film',u:u+'fx/vod.mp4',g:'x'})},srv.url);await p.waitForTimeout(2000);
+    await p.evaluate(()=>{wake();$('#bMore').focus()});await p.keyboard.press('Enter');await p.waitForTimeout(400);
+    const seq=async ks=>{for(const k of ks){await p.keyboard.press(k);await p.waitForTimeout(200)}return p.evaluate(()=>({id:document.activeElement.id,more:$('#ctl').classList.contains('more'),val:document.activeElement.value,rate:slots[0].v.playbackRate,dlg:!!document.querySelector('dialog[open]')}))};
+    const r1=await seq(['ArrowRight','ArrowRight']);
+    ok(r1.id=='sT'&&r1.more&&!r1.dlg,'altyazı satırında sağ tuşu panelden çıkarmıyor, pencere açmıyor',JSON.stringify(r1));
+    const r2=await seq(['ArrowDown','ArrowDown','ArrowDown','ArrowRight','ArrowRight']);
+    ok(r2.id=='sSp'&&r2.more&&r2.val=='1.5'&&r2.rate==1.5,'oynatma hızı sağ tuşuyla 1,5× oldu, odak satırda kaldı',JSON.stringify(r2));
+    const r3=await seq(['ArrowLeft']);
+    ok(r3.id=='sSp'&&r3.val=='1.25','sol tuşu bir önceki değere döndü',JSON.stringify(r3));
+    const r4=await seq(['ArrowDown','ArrowDown','ArrowLeft']);
+    ok(r4.id=='bSleep'&&/90/.test(await p.evaluate(()=>$('#bSleep').textContent))&&r4.more,'uyku zamanlayıcıda sol tuşu geriye döndü (Kapalı → 90 dk)',JSON.stringify(r4));
+    if(SHOT){await seq(['ArrowUp','ArrowUp']);await p.screenshot({path:SHOT+'/tv-ayar-paneli.png'})}
+    ok(await p.evaluate(()=>!document.querySelector('.logo b')&&!!$('#brandImg')),'üst köşede yalnızca logo var (yanında yazı yok)');
     ok(!errs.length,'sayfa hatası yok',errs.join(' | '));
   }catch(e){ok(false,'TV arayüz testi',e.message)}
   await b.close();srv.close();finish('tvui');

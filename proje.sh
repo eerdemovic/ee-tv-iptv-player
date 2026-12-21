@@ -507,6 +507,48 @@ public class MainActivity extends Activity {
     }
 
     class Bridge {
+        // ---- Güvenli saklama (Android Keystore, AES-256-GCM). Aşama A: şifreli kopya; düz metin uygulama tarafında şimdilik korunur
+        private javax.crypto.SecretKey secKey() throws Exception {
+            java.security.KeyStore ks = java.security.KeyStore.getInstance("AndroidKeyStore");
+            ks.load(null);
+            if (ks.containsAlias("eetv_sec")) return (javax.crypto.SecretKey) ks.getKey("eetv_sec", null);
+            javax.crypto.KeyGenerator g = javax.crypto.KeyGenerator.getInstance(android.security.keystore.KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+            g.init(new android.security.keystore.KeyGenParameterSpec.Builder("eetv_sec",
+                    android.security.keystore.KeyProperties.PURPOSE_ENCRYPT | android.security.keystore.KeyProperties.PURPOSE_DECRYPT)
+                    .setBlockModes(android.security.keystore.KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(android.security.keystore.KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setKeySize(256).build());
+            return g.generateKey();
+        }
+        private boolean secKeyOk(String k) { return k != null && k.matches("[A-Za-z0-9_:.-]{1,80}"); }
+        @JavascriptInterface
+        public synchronized boolean secPut(String k, String v) {
+            if (!secKeyOk(k) || v == null || v.length() > 8192) return false;
+            try {
+                javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+                c.init(javax.crypto.Cipher.ENCRYPT_MODE, secKey());
+                byte[] ct = c.doFinal(v.getBytes("UTF-8"));
+                String s = Base64.encodeToString(c.getIV(), Base64.NO_WRAP) + ":" + Base64.encodeToString(ct, Base64.NO_WRAP);
+                return getSharedPreferences("eetv_sec", 0).edit().putString(k, s).commit();
+            } catch (Exception e) { return false; }
+        }
+        @JavascriptInterface
+        public synchronized String secGet(String k) {
+            if (!secKeyOk(k)) return null;
+            try {
+                String s = getSharedPreferences("eetv_sec", 0).getString(k, null);
+                if (s == null) return null;
+                int i = s.indexOf(':');
+                byte[] iv = Base64.decode(s.substring(0, i), Base64.NO_WRAP), ct = Base64.decode(s.substring(i + 1), Base64.NO_WRAP);
+                javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+                c.init(javax.crypto.Cipher.DECRYPT_MODE, secKey(), new javax.crypto.spec.GCMParameterSpec(128, iv));
+                return new String(c.doFinal(ct), "UTF-8");
+            } catch (Exception e) { return null; }
+        }
+        @JavascriptInterface
+        public synchronized void secDel(String k) {
+            if (secKeyOk(k)) getSharedPreferences("eetv_sec", 0).edit().remove(k).commit();
+        }
         // oynatma sırasında ekran açık kalsın; menülerde ekran koruyucu çalışabilsin (ses odağını WebView kendisi yönetir)
         @JavascriptInterface
         public void playing(final boolean on) {
@@ -1430,6 +1472,13 @@ function download(url, dest, onP, hops = 0) {
 }
 
 ipcMain.on('get-build', (e) => { e.returnValue = build(); });
+// Güvenli saklama (Windows: DPAPI üzerinden safeStorage). Aşama A: şifreli kopya, düz metin uygulamada şimdilik korunur
+const SECF = () => path.join(app.getPath('userData'), 'sec.json');
+const secRead = () => { try { return JSON.parse(fs.readFileSync(SECF(), 'utf8')) || {}; } catch (x) { return {}; } };
+const secK = (k) => /^[A-Za-z0-9_:.-]{1,80}$/.test(String(k || ''));
+ipcMain.on('sec-put', (e, k, v) => { try { const { safeStorage } = require('electron'); if (!secK(k) || typeof v != 'string' || v.length > 8192 || !safeStorage.isEncryptionAvailable()) { e.returnValue = false; return; } const o = secRead(); o[k] = safeStorage.encryptString(v).toString('base64'); fs.writeFileSync(SECF(), JSON.stringify(o)); e.returnValue = true; } catch (x) { e.returnValue = false; } });
+ipcMain.on('sec-get', (e, k) => { try { const { safeStorage } = require('electron'); const o = secRead(); e.returnValue = secK(k) && o[k] ? safeStorage.decryptString(Buffer.from(o[k], 'base64')) : null; } catch (x) { e.returnValue = null; } });
+ipcMain.on('sec-del', (e, k) => { try { const o = secRead(); if (secK(k) && o[k]) { delete o[k]; fs.writeFileSync(SECF(), JSON.stringify(o)); } } catch (x) {} e.returnValue = true; });
 ipcMain.on('get-portable', (e) => { e.returnValue = !!process.env.PORTABLE_EXECUTABLE_FILE; });
 let psb = -1;
 ipcMain.on('playing', (e, on) => { const { powerSaveBlocker } = require('electron'); if (on && psb < 0) psb = powerSaveBlocker.start('prevent-display-sleep'); else if (!on && psb >= 0) { powerSaveBlocker.stop(psb); psb = -1; } });
@@ -1726,7 +1775,10 @@ contextBridge.exposeInMainWorld('EEDesktop', {
   download: (url, sha, ver) => ipcRenderer.invoke('upd-dl', url, sha, ver),
   install: () => ipcRenderer.invoke('upd-install'),
   pending: () => ipcRenderer.invoke('upd-pending'),
-  onProgress: (cb) => ipcRenderer.on('upd-progress', (e, p) => cb(p))
+  onProgress: (cb) => ipcRenderer.on('upd-progress', (e, p) => cb(p)),
+  secPut: (k, v) => ipcRenderer.sendSync('sec-put', k, v),
+  secGet: (k) => ipcRenderer.sendSync('sec-get', k),
+  secDel: (k) => ipcRenderer.sendSync('sec-del', k)
 });
 EEOF
 base64 -d > app/src/main/res/drawable-nodpi/ic_fg.png <<'EEOF'

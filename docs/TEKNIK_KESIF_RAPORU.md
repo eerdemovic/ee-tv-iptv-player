@@ -169,7 +169,7 @@ Her adımdan sonra şu kontroller çalıştırılır:
 | 0 | Smoke, motor, akış ve yükseltme testleri; CI test adımı | ✅ |
 | 1 | Geri tuşu koruması, kullanılmayan dosya, kanal numarası, kanal gizleme, bölüm izlendi, ses dili | ✅ |
 | 2 | Yıl/tür filtresi (yalnızca listede bilgi varsa), 3 güne kadar yayın akışı ızgarası, 500 kanal × 2 gün performans testi, hatırlatıcı analizi | ✅ |
-| 3 | Log maskeleme ✅, açılış/ilk görüntü ölçümü ✅, güvenli kimlik saklama: analiz ve kademeli plan ✅ (uygulama cihaz testi gerektirir) | kısmen |
+| 3 | Log maskeleme ✅, açılış/ilk görüntü ölçümü ✅, güvenli kimlik saklama Aşama A ✅ (şifreli kopya + doğrulama; Aşama B cihaz onayından sonra) | kısmen |
 | 4 | Watch Party temeli (mock): `watchparty.js` + `tests/watchparty.js` | ✅ (uygulamaya bağlı değil) |
 
 **Bilinen notlar:**
@@ -227,3 +227,21 @@ Bu nedenle bu turda yalnızca analiz ve plan yazıldı. Kod, kullanıcı verisin
 **Güvenlik:** Her giden ve gelen mesaj `findSecret` ile denetlenir. Adres, `username`/`password`/`token` ya da Xtream yolu içeren mesaj gönderilmez ve gelirse uygulanmaz. Testte aktarımdan geçen tüm mesajların hesap, adres ve liste bilgisi içermediği doğrulanır.
 
 **Test:** `tests/watchparty.js` 33 kontrol içerir: kimlik eşleştirme, oda doğrulama, saat farkı, kayma kararları, ev sahibi ve 2 konuk uçtan uca senaryosu (gecikme, titreme, %30 çift mesaj, ±5 sn saat farkı), %20 kayıplı ağ ve gerçek video öğesi üzerinde bağdaştırıcı.
+
+## Güncel durum: güvenli saklama Aşama A ve TV oynatma
+
+**Güvenli saklama, Aşama A (uygulandı):**
+- Android: `AB.secPut/secGet/secDel` köprüleri eklendi. Değerler Android Keystore'daki AES-256-GCM anahtarıyla şifrelenip `eetv_sec` SharedPreferences dosyasına yazılıyor.
+- Windows: `EEDesktop.secPut/secGet/secDel` eklendi. Değerler `safeStorage` (DPAPI) ile şifrelenip `userData/sec.json` dosyasına yazılıyor.
+- Uygulama her açılışta ve her liste ekleme/silmede, liste adresi ile Xtream bilgilerini şifreli depoya yansıtıyor, geri okuyup karşılaştırıyor ve sonucu `S.secOk` olarak kaydediyor. Silinen listelerin şifreli kopyaları da siliniyor.
+- Düz metin `S` içinde duruyor; eski sürüme dönüş tamamen güvenli.
+- Doğrulama: Ayarlar → Hakkında ve güncelleme ekranında "✓ Hesap bilgilerin cihazın şifreli deposunda da saklanıyor" yazısı görünmeli. Tarayıcı testinde sahte köprüyle doğrulandı; Java kodu derleniyor. Gerçek Keystore ve DPAPI davranışı ancak cihazda görülebilir.
+- Aşama B (düz metnin kaldırılması), cihazlarda Aşama A'nın sorunsuz çalıştığı görüldükten sonra yapılacak.
+
+**TV'de takılma ve kare atlaması için yapılanlar:**
+- hls.js: TV'de ve hafif modda canlı yayını yakalamak için oynatma hızı değiştirilmiyor (`maxLiveSyncPlaybackRate: 1`). Kare düşünce kalite kendiliğinden iniyor (`capLevelOnFPSDrop`, 4 sn içinde %15). Geri tampon artık 15–20 sn.
+- mpegts.js: TV'de ve hafif modda hız değiştirerek gecikme kovalama kapalı (`liveSync`). Başlangıç tamponu 768 KB. Kaynak tamponu daha sık ve küçük parçalar halinde temizleniyor.
+- Oynatıcı açıkken arkadaki sayfa hiç çizilmiyor (`content-visibility: hidden`).
+- Kontroller gizliyken ilerleme çubuğu ve süre her saniye yeniden yazılmıyor.
+
+**GitHub:** Güncelleme denetimi artık GitHub'ın dosya özetini (`digest`) kullanıyor. `.sha256` dosyaları, eski sürümlerin bu sürüme güncellenebilmesi için bir sürüm daha yayınlanıyor; ardından kaldırılabilir.
