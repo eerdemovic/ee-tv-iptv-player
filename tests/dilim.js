@@ -11,6 +11,7 @@ const {ok,finish,startServer,browser,openApp,until}=require('./lib');
       ['http://h/series/u/p/1.mkv','Filmler','X','series'],['http://h/x.mp4','DİZİLER','X','series'],['http://h/x.mp4','Yerli','Ada S01E02','series'],['http://h/x.m3u8','Diziler','X','series'],['http://h/x.m3u8','Dizi','Ada S01E02','series'],['http://h/x.m3u8','TV Series','X','series']];
     const bad=await p.evaluate(K=>K.map(k=>[...k,kindOf(k[0],k[1],k[2])]).filter(k=>k[3]!=k[4]),K);
     ok(!bad.length,K.length+' adres/grup örneğinde tür doğru',JSON.stringify(bad));
+    ok(await p.evaluate(()=>[...document.querySelectorAll('#ctl button')].every(b=>b.querySelectorAll('svg').length<2)),'oynatıcı düğmelerinde tek simge var');
     // --- PIN penceresi
     ok(await p.evaluate(()=>!/[^\w.]prompt\(/.test([...document.scripts].map(s=>s.textContent).join('').replace(/\/\/.*$/gm,''))),'prompt() kullanılmıyor');
     await p.evaluate(u=>{S.pin='2580';window._L={k:'live',g:'XXX',n:'Kilitli',u:u+'fx/hls/ok.m3u8',key:'lock1'};play(_L)},srv.url);
