@@ -589,6 +589,7 @@ body.zayif .cd:focus .ps{box-shadow:0 0 0 3px var(--a)}
 #prW{display:flex;align-items:center;flex-wrap:wrap}#prQ{flex:none;width:232px;height:232px;margin:4px 22px 10px 0;padding:0;border-radius:14px;background:#fff;overflow:hidden}[dir=rtl] #prQ{margin:4px 0 10px 22px}#prQ svg{display:block;width:100%;height:100%}#prQ.off{opacity:.15}
 #prT{flex:1 1 220px;min-width:0}#prT ol{margin:0 0 10px;padding-inline-start:20px;padding-left:20px;line-height:1.5}[dir=rtl] #prT ol{padding-left:0;padding-right:20px}#prT li{margin-bottom:6px}#prU{display:block;font-size:19px;letter-spacing:.02em;overflow-wrap:anywhere;color:var(--a)}
 #prS{margin:8px 0 2px;min-height:22px;font-weight:600}#prS.er{color:#ff8f8f}
+.lsel{display:block;background:var(--p2);border:1px solid var(--b);color:var(--t);border-radius:10px;padding:8px 12px;min-height:44px;cursor:pointer;text-align:start;font:inherit}.lsel.act{border-color:var(--a);background:rgba(76,141,255,.14)}.lsel .lon{margin-inline-start:8px;color:var(--a);font-weight:600;font-style:normal}
 /* Karekod penceresi: adres tek satırda kalsın, 960x540 ölçekli televizyonlarda kaydırmadan sığsın */
 @media(min-width:760px){dialog.tel{width:720px;max-width:94vw}}
 @media(max-height:600px) and (min-width:700px){dialog.tel #prQ{width:210px;height:210px}dialog.tel #prT ol{font-size:17px;line-height:1.4;margin-bottom:6px}dialog.tel .note{margin:4px 0}}
@@ -798,7 +799,7 @@ const EPX=/^(.*?)[\s._|:–-]*\bS(\d{1,2})\s*[._-]?\s*[EB](?:P|ölüm)?\s*\.?(\d
 function grpSeries(d,li,M){const G=new Map(),out=[];for(const x of d){const m=x.k=='series'&&x.u&&!x.sid&&(EPX.exec(x.n)||EPT.exec(x.n));if(!m||!m[1].trim()){out.push(x);continue}
 const n=m[1].trim(),key=li+':grp:'+x.g+'|'+n.toLocaleLowerCase('tr');let g=G.get(key);if(!g){g={k:'series',n,l:x.l,g:x.g,li,key,eps:[]};G.set(key,g);out.push(g)}if(!g.l)g.l=x.l;x.meta={title:n,season:+m[2],ep:+m[3]};x.sk=key;x.tt=m[4]||'Bölüm '+(+m[3]);g.eps.push(x)}
 G.forEach(g=>{g.eps.sort((a,b)=>a.meta.season-b.meta.season||a.meta.ep-b.meta.ep);M.set(g.key,g)});return out}
-async function loadItems(){const I=[],M=new Map(),c={live:0,movie:0,series:0};for(const l of S.lists){const d=await idb('get',l.id)||[];for(const x of d){x.li=l.id;x.key=l.id+':'+(x.u||x.sid);M.set(x.key,x)}for(const x of grpSeries(d,l.id,M)){I.push(x);c[x.k]=(c[x.k]||0)+1}}ITEMS=I;MAP=M;S.cnt=c;save();itemsReady=true;if(!PERF.ready)PERF.ready=Math.round(performance.now())}
+async function loadItems(){const I=[],M=new Map(),c={live:0,movie:0,series:0};for(const l of S.lists){const d=await idb('get',l.id)||[];for(const x of d){x.li=l.id;x.key=l.id+':'+(x.u||x.sid);M.set(x.key,x)}for(const x of grpSeries(d,l.id,M)){I.push(x);c[x.k]=(c[x.k]||0)+1}}if(S.actL&&!S.lists.some(l=>l.id==S.actL))S.actL='';ITEMS=I;MAP=M;S.cnt=c;save();itemsReady=true;if(!PERF.ready)PERF.ready=Math.round(performance.now())}
 function kindOf(u,g,n){const p=String(u).split(/[?#]/)[0];g=String(g||'').replace(/[İı]/g,'i');n=String(n||'');
 // 1) adres yolu, 2) dosya uzantısı, 3) grup adı. "Sinema"/"Dizi" tek başına canlı kanal grubu da olabilir: canlı akış uzantısında canlı sayılır
 if(/\/series\//i.test(p))return'series';if(/\/movie\//i.test(p))return'movie';if(/\/live\//i.test(p))return'live';
@@ -847,8 +848,16 @@ $('#gX').onclick=()=>{const c={s:$('#xS').value.trim().replace(/\/$/,''),u:$('#x
 $('#gP').onclick=()=>{S.pin=$('#pin').value;save();toast(S.pin?'PIN kaydedildi':'Kilit kapatıldı')};$('#gPx').onclick=()=>{const v=$('#pxU').value.trim();if(v&&!/^https:\/\//.test(v))return toast('Proxy adresi https ile başlamalı');S.proxy=v;save();toast(v?'Proxy kaydedildi':'Proxy kapatıldı')};$('#gS').onclick=()=>{S.subLang=$('#subLang').value;S.subKey=$('#subKey').value.trim();S.osKey=$('#osKey').value.trim();save();toast('Kaydedildi')};
 $('#gE').onclick=()=>{S.epg=$('#eU').value.trim();save();loadEpg()};
 $('#bRef').onclick=async()=>{for(const l of S.lists.filter(x=>x.url||x.xt))await refresh(l)};
-function renderLs(){$('#ls').innerHTML=S.lists.map((l,i)=>`<div class="row"><span style="flex:1">${esc(l.name)}<br><small style="color:var(--m)">${l.cnt||0} öğe · ${l.url||l.xt?new Date(l.t).toLocaleString('tr'):'dosya'}</small></span><button data-d="${i}">Sil</button></div>`).join('')||'<small style="color:var(--m)">Henüz liste yok</small>';
-document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{const l=S.lists.splice(b.dataset.d,1)[0];await idb('del',l.id);save();setTimeout(secSync,300);await loadItems();renderLs();draw();homeRender()})}
+function renderLs(){const ls=$('#ls'),AL=S.actL||'',mult=S.lists.length>1;
+if(!S.lists.length){ls.innerHTML='<small style="color:var(--m)">Henüz liste yok</small>';return}
+const meta=l=>`${l.cnt||0} öğe · ${l.url||l.xt?new Date(l.t).toLocaleString('tr'):'dosya'}`,sel=(on,id,inner)=>`<button class="lsel${on?' act':''}" data-act="${id}" style="flex:1">${inner}${on?'<em class="lon">✓ Aktif</em>':''}</button>`;
+let h=mult?`<p class="note" style="margin:0 0 8px">Hangi listenin içeriği gösterilsin? Bir liste seçince yalnızca onun kanal, film ve dizileri görünür.</p><div class="row">${sel(!AL,'','<b>Tümü</b> · bütün listeler')}</div>`:'';
+h+=S.lists.map((l,i)=>{const inner=`<span>${esc(l.name)}</span><br><small style="color:var(--m)">${meta(l)}</small>`;return `<div class="row">${mult?sel(AL==l.id,l.id,inner):`<span style="flex:1">${inner}</span>`}<button data-d="${i}">Sil</button></div>`}).join('');
+ls.innerHTML=h;
+ls.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>setActL(b.dataset.act));
+ls.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{const l=S.lists.splice(b.dataset.d,1)[0];await idb('del',l.id);save();setTimeout(secSync,300);await loadItems();renderLs();draw();homeRender()})}
+// Etkin liste: '' ise tüm listeler, aksi hâlde yalnızca o listenin içeriği gösterilir (buildIndex süzüyor)
+function setActL(id){id=id||'';if((S.actL||'')===id)return;S.actL=id;save();UIdata=null;RV.movie=RV.series=RV.live=-1;DIRTY.home=1;try{refreshUI()}catch(e){}renderLs();const f=$('#ls .lsel.act');if(TV&&f)f.focus();const l=S.lists.find(x=>x.id==id);toast(l?l.name+' gösteriliyor':'Tüm listeler gösteriliyor',2000)}
 async function showAcc(){const xs=S.lists.filter(l=>l.xt);$('#aS').innerHTML=xs.map(l=>`<option value="${l.id}">${esc(l.name)}</option>`).join('');
 if(!xs.length)$('#aB').innerHTML='<p style="color:var(--m)">Üyelik bilgisi için Xtream girişi yap veya kullanıcı adı ve şifre içeren M3U bağlantısı ekle.</p>';else accLoad();$('#acc').showModal()}
 async function accLoad(){const l=S.lists.find(x=>x.id==$('#aS').value);if(!l)return;const c=l.xt,B=$('#aB');B.innerHTML='<p style="color:var(--m)">Yükleniyor…</p>';
@@ -1508,7 +1517,7 @@ function daily(arr,n,salt){if(!arr.length)return[];const r=rng(dayKey()+'|'+salt
 for(let i=0;i<n*8&&out.length<Math.min(n,src.length);i++){const x=src[Math.floor(r()*src.length)];if(!seen.has(x)){seen.add(x);out.push(x)}}return out}
 // ---- katalog indeksi
 function buildIndex(){const K={live:{m:new Map(),ct:{},all:[]},movie:{m:new Map(),ct:{},all:[]},series:{m:new Map(),ct:{},all:[]}};CATID.clear();
-const HID=new Set(S.hid||[]),HCH=new Set(S.hidCh||[]);for(const x of ITEMS){const o=K[x.k];if(!o)continue;const p=catParse(x.g),key=p.ct+'|'+p.f;let c=o.m.get(key);if(!c){c={id:x.k+'|'+key,k:x.k,ct:p.ct,n:p.n,items:[]};o.m.set(key,c);CATID.set(c.id,c)}c.items.push(x);x.c=c;if(HID.has(c.id)||HCH.has(x.key)){x.hid=1;continue}x.hid=0;o.all.push(x);o.ct[p.ct]=(o.ct[p.ct]||0)+1}
+const HID=new Set(S.hid||[]),HCH=new Set(S.hidCh||[]),AL=S.actL||'';for(const x of ITEMS){if(AL&&x.li!=AL){x.hid=1;continue}const o=K[x.k];if(!o)continue;const p=catParse(x.g),key=p.ct+'|'+p.f;let c=o.m.get(key);if(!c){c={id:x.k+'|'+key,k:x.k,ct:p.ct,n:p.n,items:[]};o.m.set(key,c);CATID.set(c.id,c)}c.items.push(x);x.c=c;if(HID.has(c.id)||HCH.has(x.key)){x.hid=1;continue}x.hid=0;o.all.push(x);o.ct[p.ct]=(o.ct[p.ct]||0)+1}
 const ix={};for(const k in K){const o=K[k],cts=Object.keys(o.ct).filter(c=>c);const top=(f,n)=>{const a=[];for(const x of o.all)if(f(x)&&!ADULT.test(x.g))a.push(x);return a};
 ix[k]={cats:[...o.m.values()].filter(c=>!HID.has(c.id)),ct:o.ct,cts:cts.sort((a,b)=>o.ct[b]-o.ct[a]),all:o.all};
 if(k!='live'){ix[k].nw=top(x=>x.t>0).sort((a,b)=>b.t-a.t).slice(0,40);ix[k].tp=top(x=>x.r>=7).sort((a,b)=>b.r-a.r).slice(0,40)}

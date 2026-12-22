@@ -62,6 +62,8 @@ jobs:
         run: node tests/yerel.js
       - name: Telefondan (karekodla) liste ekleme testi
         run: node tests/telefon.js
+      - name: Coklu listeden aktif liste secimi testi
+        run: node tests/liste.js
       - name: Uyumluluk kaynak denetimi
         run: node tests/eski.js
       - name: Kurulum betigi sozdizimi
