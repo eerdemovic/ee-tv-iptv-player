@@ -23,7 +23,7 @@ const {FIX,ok,finish,startServer,browser,openApp,until,sleep}=require('./lib');
       const x=await p.evaluate(()=>({f:RT.f,d:window._dm,t:document.querySelector('#toast').textContent,tip:!!S.hzTip}));
       ok(x.f==fps,ad+': yayın hızı doğru ölçülüyor',x.f+'');ok(JSON.stringify(x.d)==JSON.stringify(bek),ad+': ekran isteği '+(bek.length?'bir kez':'yok'),JSON.stringify(x.d));
       if(ad=='Otomatik, kesintili')ok(x.tip&&/Ekran hızı/.test(x.t),'uyumsuz ekranda bir kez yol gösteriliyor',x.t);
-      if(ad=='Her zaman, 50 fps'){await p.evaluate(()=>document.querySelector('#bInf').click());await sleep(2600);const t=await p.evaluate(()=>document.querySelector('#sInf').innerText.replace(/\n+/g,' '));ok(/50 fps/.test(t)&&/50 Hz/.test(t)&&/\d+ ms/.test(t),'bilgi paneli gerçek ekran hızını gösteriyor',t);
+      if(ad=='Her zaman, 50 fps'){await p.evaluate(()=>document.querySelector('#bInf').click());await sleep(2600);const t=await p.evaluate(()=>document.querySelector('#sInf').innerText.replace(/\n+/g,' '));const rv=await p.evaluate(()=>'requestVideoFrameCallback' in HTMLVideoElement.prototype);ok(/50 fps/.test(t)&&/50 Hz/.test(t)&&(!rv||/\d+ ms/.test(t)),'bilgi paneli gerçek ekran hızını gösteriyor',t);
         await p.evaluate(()=>stopAll());await sleep(100);ok(JSON.stringify(await p.evaluate(()=>window._dm))=='[2]','kapanınca 50 Hz\'de kalıyor, gereksiz ekran geçişi yok')}
       ok(!errs.length,ad+': sayfa hatası yok',errs.join('|'));await c.close()}
     // 3) Seçim kutuları kumandayla
@@ -40,16 +40,18 @@ const {FIX,ok,finish,startServer,browser,openApp,until,sleep}=require('./lib');
     // 4) Cihaz bilgisi raporu: ölçümler var, hesap/adres/kanal adı yok, tek tuşla gidiyor
     {const c=await b.newContext({locale:'tr-TR',viewport:{width:960,height:540}}),p=await c.newPage(),errs=[],gelen=[];p.on('pageerror',e=>errs.push(e.message));let cevap=200;
       await p.route(x=>x.pathname=='/'||x.pathname.endsWith('/index.html'),async r=>{const y=await r.fetch();await r.fulfill({response:y,body:(await y.text()).replace("REPORT='__REPORT__'","REPORT='https://rapor.test/x'")})});
-      await p.route('https://rapor.test/**',r=>{gelen.push(JSON.parse(r.request().postData()));return r.fulfill({status:cevap,headers:{'access-control-allow-origin':'*'},body:'ok'})});
+      await p.route('https://rapor.test/**',r=>{return r.fulfill({status:cevap,headers:{'access-control-allow-origin':'*'},body:'ok'})});
       await p.addInitScript(`(${tv})({r:60,m:[60,50],pref:1});AndroidBridge.devInfo=()=>JSON.stringify({dev:'Marka Model',os:'12 (31)',soc:'Yonga X',abi:'armeabi-v7a',wv:'120.0.1',ram:1900,free:600,low:false,vc:['OMX.x.avc 1080p50+ 4K50-']})`);
+      // gövde sayfa içinden yakalanır: eski motorda test aracı gönderilen metni göremiyor
+      await p.exposeFunction('_gelen',x=>{gelen.push(JSON.parse(x))});await p.addInitScript(()=>{const f=window.fetch;window.fetch=(a,o)=>{if(/rapor\.test/.test(a))window._gelen(o.body);return f(a,o)}});
       await p.goto(u);await until(p,()=>typeof play=='function'&&!document.querySelector('#intro'));
-      await p.evaluate(x=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());play({k:'live',g:'G',n:'GizliKanal',key:'g1',u:x+'fx/r50.ts?username=ali&password=sifre123'})},u);await until(p,()=>RT.f>0);await sleep(1500);await p.evaluate(()=>{logErr('http://sunucu.test/live/ali/sifre123/5.ts açılmadı');stopAll()});
+      await p.evaluate(x=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());play({k:'live',g:'G',n:'GizliKanal',key:'g1',u:x+'fx/r50.ts?username=ali&password=sifre123'})},u);await until(p,()=>RT.f>0);await sleep(5500);await p.evaluate(()=>{logErr('http://sunucu.test/live/ali/sifre123/5.ts açılmadı');stopAll()});
       await p.evaluate(()=>{const o=document.querySelector('.mi[data-act=dev]');o.closest('dialog').showModal();o.click()});await sleep(300);
       ok(await p.evaluate(()=>document.querySelector('#dv').open&&document.activeElement.id=='dvK'),'rapor penceresi açılıyor, sorun seçimi odakta');await p.keyboard.press('ArrowRight');await sleep(100);
       const g=await p.evaluate(()=>{const e=document.querySelector('#dvGo').getBoundingClientRect(),d=document.querySelector('#dv').getBoundingClientRect();return e.bottom<=innerHeight&&d.bottom<=innerHeight+1});ok(g,'TV ekranında Gönder düğmesi görünür');
-      await p.evaluate(()=>document.querySelector('#dvGo').click());await sleep(400);const m=(gelen[0]||{}).m||'';console.log(m);
+      await p.evaluate(()=>document.querySelector('#dvGo').click());await until(p,()=>!document.querySelector('#dv').open,null,6000);const m=(gelen[0]||{}).m||'';console.log(m);
       ok(gelen.length==1&&/^#cihaz #acilmiyor\nRapor [A-Z2-9]{4} /.test(m)&&m.length<=1480,'rapor bir kez, kodla gidiyor',m.length+'');
-      ok(/Marka Model/.test(m)&&/1080p50\+/.test(m)&&/60 Hz \[60 50\]/.test(m)&&/live ts 320x180p 50 fps/.test(m)&&/aralık \d+-\d+ ms/.test(m),'cihaz, çözücü, ekran ve son yayın ölçümleri raporda');
+      ok(/Marka Model/.test(m)&&/1080p50\+/.test(m)&&/60 Hz \[60 50\]/.test(m)&&/live ts 320x180p 50 fps/.test(m)&&/(aralık|sayfa) \d+-\d+ ms/.test(m),'cihaz, çözücü, ekran ve son yayın ölçümleri raporda');
       ok(!/sifre123|ali\b|sunucu\.test|GizliKanal|127\.0\.0\.1|localhost/.test(JSON.stringify(gelen)),'raporda adres, kullanıcı adı, şifre ve kanal adı yok');
       ok(await p.evaluate(()=>!document.querySelector('#dv').open&&/Rapor kodun: [A-Z2-9]{4}/.test(document.querySelector('#toast').textContent)),'gönderince rapor kodu gösteriliyor');
       await p.evaluate(()=>{openDv();document.querySelector('#dvGo').click()});await sleep(200);ok(gelen.length==1&&await p.evaluate(()=>/biraz bekle/.test(document.querySelector('#dvS').textContent)),'art arda gönderim sınırlanıyor');

@@ -11,7 +11,7 @@ const {ROOT,FIX,ok,finish,startServer,browser,openApp,until,sleep}=require('./li
     for(const [ad,init] of [['masaüstü',guclu],['TV',tv]]){
       const {c,p,errs}=await openApp(b,u,{init});await until(p,()=>!document.querySelector('#intro'));
       await cal(p,u+'fx/hls/ok.m3u8');await until(p,()=>slots[0].v.currentTime>.5);await p.evaluate(()=>M.classList.add('idle'));await sleep(600);
-      const an=await p.evaluate(()=>document.getAnimations().filter(a=>a.playState=='running'&&a.effect.getTiming().iterations==Infinity).map(a=>a.animationName||a.transitionProperty));
+      const an=await p.evaluate(()=>[...document.querySelectorAll('*')].flatMap(e=>['','::before','::after'].map(x=>[e,x,getComputedStyle(e,x||null)])).filter(([e,x,s])=>e.getClientRects().length&&(!x||!/^(none|normal)$/.test(s.content))&&s.animationName!='none'&&/infinite/.test(s.animationIterationCount)&&s.animationPlayState!='paused').map(([e,x,s])=>(e.id||e.className)+x+' '+s.animationName));
       ok(!an.length,ad+': oynatırken arkada animasyon çalışmıyor',an.join());
       ok(await p.evaluate(()=>getComputedStyle(M).willChange=='auto'&&getComputedStyle(M).transform=='none'),ad+': video kalıcı efekt katmanında değil');
       ok(await p.evaluate(()=>slots[0].hls.config.maxLiveSyncPlaybackRate==1),ad+': HLS canlı yayın hızlandırılmıyor');
@@ -23,7 +23,7 @@ const {ROOT,FIX,ok,finish,startServer,browser,openApp,until,sleep}=require('./li
       ok(await p.evaluate(()=>SCAN.il===false&&!DI.s),ad+': aşamalı yayında düzeltme devreye girmiyor');
       await cal(p,u+'fx/gec.ts');await until(p,()=>slots[0].v.currentTime>.3&&slots[0].ts);
       ok(await p.evaluate(()=>slots[0].ts._config?slots[0].ts._config.liveSync===false:true),ad+': TS canlı yayın hızlandırılmıyor');
-      const g=await p.evaluate(()=>({il:SCAN.il,di:!!DI.s,off:DI.off}));ok(g.il===true&&(ad=='TV'?!g.di:g.di||g.off),ad+': geçmeli yayın tanınıyor'+(ad=='TV'?' (hafif modda düzeltme kapalı)':', düzeltme açık'),JSON.stringify(g));
+      const g=await p.evaluate(()=>({il:SCAN.il,di:!!DI.s,off:DI.off}));const rv=await p.evaluate(()=>'requestVideoFrameCallback' in HTMLVideoElement.prototype);ok(g.il===true&&(ad=='TV'||!rv?!g.di:g.di||g.off),ad+': geçmeli yayın tanınıyor'+(ad=='TV'?' (hafif modda düzeltme kapalı)':', düzeltme açık'),JSON.stringify(g));
       await p.evaluate(()=>stopAll());ok(await p.evaluate(()=>!document.querySelector('canvas.di')&&!DI.s),ad+': kapanınca düzeltme temizleniyor');
       ok(!errs.length,ad+': sayfa hatası yok',errs.join('|'));await c.close();
     }

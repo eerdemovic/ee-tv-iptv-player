@@ -64,6 +64,8 @@ function startServer(routes){
 // Dış internet, istek yakalama (route) yerine DNS kuralıyla kapatılır: Chrome'da route, Worker isteklerini askıda bırakabiliyor.
 const ARGS=['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1'];
 async function browser(){const {chromium}=require('playwright'),ch=process.env.PW_CHANNEL;
+  // ESKI=<klasör>: ucuz Android TV'lerdeki eski WebView motoru (Chrome 83) ile çalıştır
+  if(process.env.ESKI){const d=process.env.ESKI;return chromium.launch({executablePath:path.join(d,'chromium'),args:[...ARGS,'--no-proxy-server'],env:{...process.env,LD_LIBRARY_PATH:d+'/lib:'+d}})}
   if(ch){try{return await chromium.launch({channel:ch,args:ARGS})}catch(e){console.log('UYARI: '+ch+' açılamadı, Chromium kullanılıyor: '+e.message.split('\n')[0])}}
   return chromium.launch({args:ARGS})}
 // Uygulamayı açar; dış internet istekleri engellenir. init: sayfa yüklenmeden önce çalışacak kod (ör. eski localStorage verisi)

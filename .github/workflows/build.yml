@@ -58,6 +58,11 @@ jobs:
         run: node tests/akicilik.js
       - name: Ekran hizi, secim kutulari ve cihaz raporu testi
         run: node tests/ekran.js
+      - name: Eski televizyon motoru uyumlulugu (Chromium 83)
+        run: |
+          node tests/eski.js
+          node tests/eski-motor.js /tmp/eski
+          for t in eski ekran akicilik tvui dilim; do ESKI=/tmp/eski node tests/$t.js || exit 1; done
       - name: Kurulum betigi sozdizimi
         run: bash -n proje.sh
   android:
@@ -160,10 +165,9 @@ jobs:
 
           ### ✨ Bu sürümde
 
-          - **Ekran hızı (Android TV):** Televizyonun hızı 25/50 karelik yayınlara uydurulabilir. Ayarlar → Gelişmiş → Performans → Ekran hızı
-          - **Kumandayla ayar seçimi:** TAMAM tuşu seçenek listesini açar, sol/sağ tuşu değeri değiştirir
-          - **Cihaz bilgisi gönder:** Sorun yaşayan kullanıcı ekran ve oynatma ölçümlerini tek tuşla iletir; hesap, adres ve kanal adı gönderilmez
-          - **Yayın bilgisi paneli:** Ekranın gerçek hızı ve kareler arası süre gösterilir
+          - **Eski yazılımlı televizyonlar:** Film ve dizi afişleri, detay sayfası, düğme ve yazı boşlukları artık doğru görünür
+          - **Kumandayla ayar seçimi:** TAMAM tuşu seçenek listesini her televizyonda açar; yukarı/aşağı listenin içinde gezer
+          - **Ekran hızı:** Yayının kare hızı doğrudan yayından okunur; ayar eski televizyonlarda da çalışır
 
           ### 📌 Bilmen gerekenler
 
