@@ -32,7 +32,7 @@ ok(JSON.stringify(await live())=='["Kanal A1","Kanal B1"]','Tümünü göster se
 await p.evaluate(()=>document.querySelector(`#ls [data-act="${S.lists[0].id}"]`).click());
 await until(p,()=>S.actL==S.lists[0].id);
 await p.evaluate(()=>{const b=[...document.querySelectorAll('#ls [data-d]')].find((x,i)=>S.lists[i].id==S.actL);b.click()});
-await until(p,()=>S.lists.length==1&&itemsReady);
+await until(p,()=>S.lists.length==1&&S.actL==S.lists[0].id&&ITEMS.length>0&&ITEMS.every(x=>x.li==S.lists[0].id),null,8000);
 ok(await p.evaluate(()=>S.actL==S.lists[0].id&&ITEMS.every(x=>x.li==S.lists[0].id)),'etkin liste silinince kalan listeye düşüyor');
 ok(await p.evaluate(()=>document.querySelectorAll('#ls [data-act]').length==0),'tek liste kalınca seçici gizleniyor');
 ok(errs.length==0,'konsol hatası yok',errs.join(' | '));
