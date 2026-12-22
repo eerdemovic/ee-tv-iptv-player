@@ -576,6 +576,16 @@ body.mob .gr .gc{width:112px}body.mob .gdh h2{font-size:18px}
 
 body.tv #cmore .cr:focus-within::after{content:"‹  ›";border:0;transform:none;width:auto;height:auto;margin-left:-16px;margin-right:10px;font-size:18px;font-weight:700;color:#0a0c12;letter-spacing:2px}
 
+/* Kaydırılan satırlar kendi içinde tek katman: yoksa eski motorlar her afişi ayrı ekran kartı katmanı yapar (Chromium 83 TV: 112 → 14 katman) */
+.rs,.chips,#lCat{position:relative;z-index:0}
+/* Yayın izlenirken videonun üstünde görünmeyen katman kalmaz: tarayıcının gizli düğmeleri, solmuş başlık, kapalı kanal listesi */
+.slot video::-webkit-media-controls{display:none!important}
+#main.idle.fsm #info{visibility:hidden;transition:opacity .3s,visibility 0s .3s}
+body.lite #chP:not(.on){display:none}
+body.tv #cpl{display:none!important}
+/* Belleği çok düşük cihaz (1 GB ve altı): seçim gölgesi yerine düz çerçeve */
+body.zayif .cd:focus .ps{box-shadow:0 0 0 3px var(--a)}
+
 /* oynatıcı açıkken arkadaki sayfa hiç çizilmez (TV'de kare atlamasını azaltır; kaydırma konumu korunur) */
 body.plon #app{content-visibility:hidden}
 /* ===== Eski televizyon motorları (Android WebView 80-110). Yeni motorlarda bu bloklar uygulanmaz ===== */
@@ -1100,7 +1110,7 @@ else if(/^\d$/.test(k)){digits+=k;const hit=chByNo(+digits);toast('Kanal '+digit
 
 // Kanal numarası: listede tvg-chno / Xtream num varsa ona göre, yoksa mevcut listedeki sıraya göre
 function chByNo(n){if(!(n>0))return null;const live=(typeof IX!='undefined'&&IX&&IX.live)?IX.live.all:[];const numbered=rows.some(x=>x&&x.no)||live.some(x=>x.no);if(numbered)return rows.find(x=>x&&x.k=='live'&&x.no==n)||live.find(x=>x.no==n)||null;return rows[n-1]||null}
-function setMode(){const mu=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);try{TV=!!(AB&&AB.isTv&&AB.isTv())}catch(e){TV=false}TOUCH=!TV&&(!!AB||mu||(window.matchMedia&&matchMedia('(pointer:coarse)').matches));MOB=!TV&&innerWidth<1000&&(!!AB||mu);body.classList.toggle('tv',TV);body.classList.toggle('mob',MOB);body.classList.toggle('touch',TOUCH);body.classList.toggle('app',!!AB);body.classList.toggle('lite',isLite());RH=TV?72:MOB?64:56;if(!HTMLMediaElement.prototype.captureStream)$('#bRec').style.display='none'}
+function setMode(){const mu=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);try{TV=!!(AB&&AB.isTv&&AB.isTv())}catch(e){TV=false}TOUCH=!TV&&(!!AB||mu||(window.matchMedia&&matchMedia('(pointer:coarse)').matches));MOB=!TV&&innerWidth<1000&&(!!AB||mu);body.classList.toggle('tv',TV);body.classList.toggle('mob',MOB);body.classList.toggle('touch',TOUCH);body.classList.toggle('app',!!AB);body.classList.toggle('lite',isLite());body.classList.toggle('zayif',zayif());RH=TV?72:MOB?64:56;if(!HTMLMediaElement.prototype.captureStream)$('#bRec').style.display='none'}
 function syncFsm(){const f=!!document.fullscreenElement||full;M.classList.toggle('fsm',f);if(f)wake();else{M.classList.remove('idle');clearTimeout(idleT)}}
 function setFull(b){if(!b&&!full&&!body.classList.contains('full'))return;full=b;if(AB)try{AB.immersive(b)}catch(e){}clearTimeout(M._ct);
 if(b){M.classList.remove('closing');body.classList.add('full');syncFsm();M._ct=setTimeout(()=>body.classList.add('plon'),(MOB||TV)?240:450)}
@@ -1663,13 +1673,13 @@ if(els.indexOf(f)<0){els[0]&&els[0].focus({preventScroll:true});return}
 const r=f.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,H=k=='ArrowLeft'||k=='ArrowRight';let best=null,bd=1e12;
 for(const e of els){if(e==f)continue;const b=e.getBoundingClientRect();if(!b.width)continue;const x=b.left+b.width/2-cx,y=b.top+b.height/2-cy;
 const ok=k=='ArrowRight'?x>4:k=='ArrowLeft'?x<-4:k=='ArrowDown'?y>8:y<-8;if(!ok)continue;const d=H?x*x+y*y*6:y*y+x*x*.35+(Math.abs(y)<8?1e9:0);if(d<bd){bd=d;best=e}}
-if(!best){if(!dop&&!inTop&&k=='ArrowUp'){const t=$('#tn button.on')||$('#tn button');t&&t.focus();PGE&&PGE.scrollTo({top:0,behavior:'smooth'})}else if(!dop&&inTop&&k=='ArrowDown')focusPage();return}best.focus({preventScroll:true});const rs=best.closest('.rs');if(rs){const L=best.offsetLeft-rs.offsetLeft,pad=parseFloat(getComputedStyle(rs).paddingLeft)||0;if(L<rs.scrollLeft+pad||L+best.offsetWidth>rs.scrollLeft+rs.clientWidth-pad)rs.scrollTo({left:Math.max(0,L-pad),behavior:'smooth'})}
+if(!best){if(!dop&&!inTop&&k=='ArrowUp'){const t=$('#tn button.on')||$('#tn button');t&&t.focus();PGE&&PGE.scrollTo({top:0,behavior:'smooth'})}else if(!dop&&inTop&&k=='ArrowDown')focusPage();return}best.focus({preventScroll:true});const rs=best.closest('.rs');if(rs){const L=best.offsetLeft-(best.offsetParent==rs?0:rs.offsetLeft),pad=parseFloat(getComputedStyle(rs).paddingLeft)||0;if(L<rs.scrollLeft+pad||L+best.offsetWidth>rs.scrollLeft+rs.clientWidth-pad)rs.scrollTo({left:Math.max(0,L-pad),behavior:SMO()})}
 if(best.closest('.vg')){best.scrollIntoView({block:'nearest',inline:'nearest'});return}
 const pg=best.closest('.page'),rw=pg&&best.closest('.rw,.hero,.chips,.sbx,.ph2,.greet');seeEl(best,!rw?null:rw.classList.contains('hero')?0:rw.offsetTop-topPx()-10)}
 const topPx=()=>parseFloat(getComputedStyle(document.body).getPropertyValue('--top'))||84;
 // Seçilen öğeyi en yakın kaydırılabilir kapta görünür tutar. pre: tercih edilen konum (satır başı); öğe yine de dışarıda kalıyorsa öğe esas alınır
 function seeEl(e,pre){const sc=(x,y)=>{let p=e.parentElement;while(p&&p!=document.body){const o=getComputedStyle(p);if(y?p.scrollHeight>p.clientHeight+2&&/auto|scroll/.test(o.overflowY):p.scrollWidth>p.clientWidth+2&&/auto|scroll/.test(o.overflowX))return p;p=p.parentElement}return null},r=e.getBoundingClientRect(),now=Date.now();
-let p=sc(0,1);if(p){const q=p.getBoundingClientRect(),y=r.top-q.top-p.clientTop+p.scrollTop,pg=p.classList.contains('page'),mt=pg?topPx()+14:14,mb=pg?26:14,cur=now-(p._sT||0)<450?p._sY:p.scrollTop;let s=pre!=null&&pg?pre:cur;s=Math.max(s,y+r.height+mb-p.clientHeight);s=Math.max(0,Math.min(s,y-mt));if(Math.abs(s-cur)>1){p._sT=now;p._sY=s;p.scrollTo({top:s,behavior:pg?'smooth':'auto'})}}
+let p=sc(0,1);if(p){const q=p.getBoundingClientRect(),y=r.top-q.top-p.clientTop+p.scrollTop,pg=p.classList.contains('page'),mt=pg?topPx()+14:14,mb=pg?26:14,cur=now-(p._sT||0)<450?p._sY:p.scrollTop;let s=pre!=null&&pg?pre:cur;s=Math.max(s,y+r.height+mb-p.clientHeight);s=Math.max(0,Math.min(s,y-mt));if(Math.abs(s-cur)>1){p._sT=now;p._sY=s;p.scrollTo({top:s,behavior:pg?SMO():'auto'})}}
 if(!e.closest('.rs')&&(p=sc(1,0))){const q=p.getBoundingClientRect(),x=r.left-q.left-p.clientLeft+p.scrollLeft,m=40;let s=Math.max(p.scrollLeft,x+r.width+m-p.clientWidth);s=Math.max(0,Math.min(s,x-m));if(Math.abs(s-p.scrollLeft)>1)p.scrollTo({left:s})}}
 // ---- oynatıcıdan dönünce
 function uiAfterPlayer(open){if(open){favBtn();return}dirty();if(PG=='home'||PG=='my')renderPage(PG,true);else if(PG=='live')vgRefresh($('#lGrid'));else if(PG=='grid')vgRefresh($('#gGrid'));
@@ -1739,11 +1749,13 @@ setTimeout(async()=>{try{const p=PLAT=='android'?AB.pendingVersion():PLAT=='desk
 window.onInstallHelp=()=>{$('#ihU').textContent=repoOk()?'https://github.com/'+REPO+'/releases/latest/download/EE-TV.apk':'';if(!$('#ih').open)$('#ih').showModal();setTimeout(()=>$('#ihR').focus(),60)};
 $('#ihS').onclick=()=>{try{AB&&AB.openInstallPerm&&AB.openInstallPerm()}catch(e){}};$('#ihR').onclick=()=>{$('#ih').close();try{AB.installUpdate()}catch(e){}};
 // ===== Performans modu ve optimizasyon
+/* 1 GB ve altı bellek: 904 MB'lık Android 11 televizyonla aynı sınıf. Kaydırma animasyonsuz, tuşa anında yanıt */
+function zayif(){return(navigator.deviceMemory||9)<=1&&S.perf!='high'}function SMO(){return zayif()?'auto':'smooth'}
 function isLite(){const m=S.perf||'auto';if(m=='lite')return true;if(m=='high')return false;const dm=navigator.deviceMemory||0,hc=navigator.hardwareConcurrency||0;return TV||(dm&&dm<=2)||(hc&&hc<=2)}
 function perfNote(){const n=$('#perfN');if(n)n.textContent=(S.perf||'auto')=='auto'?'Şu an: '+(isLite()?'Hafif':'Normal')+' mod (cihaz: '+(navigator.deviceMemory?navigator.deviceMemory+' GB bellek, ':'')+(navigator.hardwareConcurrency||'?')+' çekirdek)':S.perf=='lite'?'Animasyonlar kısalır, bellek tamponu küçülür, kalite ekran boyutuyla sınırlanır.':'En yüksek kalite seçilir, tampon belleği büyür.'}
-$('#perfM').onchange=e=>{S.perf=e.target.value;save();body.classList.toggle('lite',isLite());perfNote();toast('Performans modu bir sonraki yayında tam uygulanır',3000)};
+$('#perfM').onchange=e=>{S.perf=e.target.value;save();body.classList.toggle('lite',isLite());body.classList.toggle('zayif',zayif());perfNote();toast('Performans modu bir sonraki yayında tam uygulanır',3000)};
 $('#optGo').onclick=async()=>{const b=$('#optGo');b.disabled=true;$('#spdR').textContent='Optimizasyon yenileniyor…';S.spd=0;S.spdT=0;window._slow=0;try{CP.clear()}catch(e){}
-const m=await speedTest(true);slots.forEach(s=>{s.lv=null;applyBuf(s)});abNote();body.classList.toggle('lite',isLite());perfNote();save();b.disabled=false;
+const m=await speedTest(true);slots.forEach(s=>{s.lv=null;applyBuf(s)});abNote();body.classList.toggle('lite',isLite());body.classList.toggle('zayif',zayif());perfNote();save();b.disabled=false;
 $('#spdR').textContent=m?'Hız: '+m.toFixed(1)+' Mbps → ayarlar '+(m>=15?'hızlı':m>=7?'iyi':m>=3?'orta':'yavaş')+' bağlantıya göre yenilendi':'Hız ölçülemedi; dengeli varsayılanlar kuruldu';toast('✓ Optimizasyon yenilendi',3000)};
 // ===== Genel: açılışta son kanal, varsayılan indirme yöntemi, yedekleme
 $('#autoL').onchange=e=>{S.autoLast=e.target.checked;save()};$('#dlDef').onchange=e=>{S.dlM=e.target.value;save()};

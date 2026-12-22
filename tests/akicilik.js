@@ -37,6 +37,13 @@ const {ROOT,FIX,ok,finish,startServer,browser,openApp,until,sleep}=require('./li
       if(ad=='film satırları'){await p.evaluate(()=>{$('#v-movie').scrollTop=0;document.querySelector('#v-movie .cd').focus()});await sleep(300);for(let i=0;i<20;i++){await p.keyboard.press('ArrowDown');await sleep(60)}
         const n=await p.evaluate(()=>[...document.querySelectorAll('#v-movie .rw')].indexOf(document.activeElement.closest('.rw')));ok(n>=19,'TV: aşağı tuşu her basışta bir satır iniyor, yüklenmemiş satırda kilitlenmiyor',n+'. satırda kaldı')}
       ok(!kotu,'TV: '+ad+' kumandayla gezerken seçim hep ekranda',kotu+' kez dışarıda')}
+    // Zayıf ekran kartı: kaydırma satırları tek katman, izlerken videonun üstünde görünmeyen katman yok
+    ok(await p.evaluate(()=>['.rs','.chips'].every(s=>{const e=document.querySelector('#v-movie '+s),c=getComputedStyle(e);return c.position=='relative'&&c.zIndex=='0'})),'afiş satırları kendi içinde tek katman');
+    await p.evaluate(u=>play({k:'live',g:'Grup 1',n:'Kanal X',key:'kx',u}),srv.url+'fx/raw.ts');await until(p,()=>A().v.currentTime>.3);
+    await p.evaluate(()=>{wake()});await sleep(450);ok(await p.evaluate(()=>getComputedStyle($('#info')).visibility=='visible'&&getComputedStyle($('#info')).opacity=='1'),'kumandaya basınca yayın başlığı görünüyor');
+    await p.evaluate(()=>{clearTimeout(idleT);M.classList.add('idle')});await sleep(700);const ust=await p.evaluate(()=>['#info','#cpl','#chP'].filter(s=>{const c=getComputedStyle($(s));return c.display!='none'&&c.visibility!='hidden'}));ok(!ust.length,'izlerken videonun üstünde gizli katman kalmıyor',ust.join());
+    await p.evaluate(()=>chShow());await sleep(400);ok(await p.evaluate(()=>getComputedStyle($('#chP')).visibility=='visible'&&$('#chP').contains(document.activeElement)),'kanal listesi açılıyor ve odak içinde');
+    await p.evaluate(()=>chClose());await sleep(450);ok(await p.evaluate(()=>getComputedStyle($('#chP')).display=='none'),'kapanan kanal listesi çizilmiyor');await p.evaluate(()=>stopAll());
     ok(!errs.length,'TV gezinme: sayfa hatası yok',errs.join('|'));await c.close();
     const sh=fs.readFileSync(path.join(ROOT,'proje.sh'),'utf8');ok(/<activity-alias[^>]*TvHome[^>]*tv_banner/.test(sh)&&(sh.match(/LEANBACK_LAUNCHER/g)||[]).length==1,'Android TV girişi ayrı bileşen ve yeni afişle');
     ok(!/appendSwitch\('(ignore-gpu-blocklist|enable-zero-copy)'/.test(sh),'Windows: ekran kartı kara listesi ve zero-copy zorlaması yok');
