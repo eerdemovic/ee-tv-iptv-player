@@ -64,6 +64,8 @@ jobs:
         run: node tests/telefon.js
       - name: Coklu listeden aktif liste secimi testi
         run: node tests/liste.js
+      - name: Icerikten donunce odak testi
+        run: node tests/odak.js
       - name: Uyumluluk kaynak denetimi
         run: node tests/eski.js
       - name: Kurulum betigi sozdizimi
@@ -90,7 +92,7 @@ jobs:
         if: matrix.grup == 'a11'
         run: |
           node tests/eski-motor.js /tmp/eski
-          for t in eski ekran akicilik tvui dilim; do ESKI=/tmp/eski node tests/$t.js || exit 1; done
+          for t in eski ekran akicilik tvui dilim liste odak; do ESKI=/tmp/eski node tests/$t.js || exit 1; done
       - name: Android 9 ve 10 (Chromium 69, 74, 80)
         if: matrix.grup == 'a9-a10'
         run: |

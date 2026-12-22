@@ -190,7 +190,7 @@ body.plon #app{visibility:hidden}
 .cd{flex:none;width:var(--cw);padding:0;border:0;background:none;text-align:left;scroll-snap-align:start;border-radius:12px;position:relative;transition:transform .22s var(--ease)}
 .cd:hover{border:0}
 .ps{display:block;position:relative;aspect-ratio:2/3;border-radius:12px;overflow:hidden;background:linear-gradient(160deg,hsl(var(--h,200) 35% 22%),hsl(var(--h,200) 40% 10%));box-shadow:0 0 0 1px #ffffff12;transition:box-shadow .22s,transform .22s var(--ease)}
-.ps img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}.ps img.ok{opacity:1}
+.ps img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s;border-radius:inherit}.ps img.ok{opacity:1}
 .ps .ph{position:absolute;left:10px;right:10px;bottom:12px;font-weight:700;font-size:14px;line-height:1.2;color:#fff;text-shadow:0 1px 6px #000}
 .ps .ph:before{content:'';display:block;width:26px;height:3px;background:var(--a);border-radius:3px;margin-bottom:8px}
 .cd .cn{display:block;margin-top:8px;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#dfe4ee}
@@ -799,7 +799,9 @@ const EPX=/^(.*?)[\s._|:–-]*\bS(\d{1,2})\s*[._-]?\s*[EB](?:P|ölüm)?\s*\.?(\d
 function grpSeries(d,li,M){const G=new Map(),out=[];for(const x of d){const m=x.k=='series'&&x.u&&!x.sid&&(EPX.exec(x.n)||EPT.exec(x.n));if(!m||!m[1].trim()){out.push(x);continue}
 const n=m[1].trim(),key=li+':grp:'+x.g+'|'+n.toLocaleLowerCase('tr');let g=G.get(key);if(!g){g={k:'series',n,l:x.l,g:x.g,li,key,eps:[]};G.set(key,g);out.push(g)}if(!g.l)g.l=x.l;x.meta={title:n,season:+m[2],ep:+m[3]};x.sk=key;x.tt=m[4]||'Bölüm '+(+m[3]);g.eps.push(x)}
 G.forEach(g=>{g.eps.sort((a,b)=>a.meta.season-b.meta.season||a.meta.ep-b.meta.ep);M.set(g.key,g)});return out}
-async function loadItems(){const I=[],M=new Map(),c={live:0,movie:0,series:0};for(const l of S.lists){const d=await idb('get',l.id)||[];for(const x of d){x.li=l.id;x.key=l.id+':'+(x.u||x.sid);M.set(x.key,x)}for(const x of grpSeries(d,l.id,M)){I.push(x);c[x.k]=(c[x.k]||0)+1}}if(S.actL&&!S.lists.some(l=>l.id==S.actL))S.actL='';ITEMS=I;MAP=M;S.cnt=c;save();itemsReady=true;if(!PERF.ready)PERF.ready=Math.round(performance.now())}
+// Bellek koruması: zayıf televizyonlar bütün listeleri aynı anda bellekte tutamaz (motor çöküp uygulamayı yeniden başlatıyordu).
+// Yalnızca etkin listenin öğeleri belleğe yüklenir. S.actL: '*' hepsi (kullanıcı açıkça seçer), geçerli bir id o liste, boş/geçersiz → en son eklenen tek liste.
+async function loadItems(){const I=[],M=new Map(),c={live:0,movie:0,series:0};let al=S.actL;if(al!='*'&&!(al&&S.lists.some(l=>l.id==al)))al=S.lists.length?S.lists[S.lists.length-1].id:'';if(al!=S.actL)S.actL=al;const ALL=al=='*';for(const l of S.lists){if(!ALL&&l.id!=al)continue;const d=await idb('get',l.id)||[];for(const x of d){x.li=l.id;x.key=l.id+':'+(x.u||x.sid);M.set(x.key,x)}for(const x of grpSeries(d,l.id,M)){I.push(x);c[x.k]=(c[x.k]||0)+1}}ITEMS=I;MAP=M;S.cnt=c;save();itemsReady=true;if(!PERF.ready)PERF.ready=Math.round(performance.now())}
 function kindOf(u,g,n){const p=String(u).split(/[?#]/)[0];g=String(g||'').replace(/[İı]/g,'i');n=String(n||'');
 // 1) adres yolu, 2) dosya uzantısı, 3) grup adı. "Sinema"/"Dizi" tek başına canlı kanal grubu da olabilir: canlı akış uzantısında canlı sayılır
 if(/\/series\//i.test(p))return'series';if(/\/movie\//i.test(p))return'movie';if(/\/live\//i.test(p))return'live';
@@ -837,7 +839,7 @@ function gunzip(d){let p=10;const f=d[3];if(f&4)p+=2+(d[p]|d[p+1]<<8);if(f&8)whi
 async function prep(job){if(job.url){const x=await(await nf(job.url)).text();tvgOf(x);return{m3u:x,lid:job.lid}}if(job.text!=null){tvgOf(job.text);return{m3u:job.text,lid:job.lid}}if(job.xt)return{xt:job.xt,texts:await xtFetch(job.xt),lid:job.lid};if(job.epg){const r=await nf(job.epg);let t;const ab=new Uint8Array(await r.arrayBuffer());if(ab[0]==0x1f&&ab[1]==0x8b&&!window.DecompressionStream)t=new TextDecoder().decode(gunzip(ab));else if(ab[0]==0x1f&&ab[1]==0x8b)t=await new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream('gzip'))).text();else t=new TextDecoder().decode(ab);return{epgText:t}}}
 const work=async job=>{const pj=await prep(job);return new Promise((a,b)=>{if(!W){W=new Worker(URL.createObjectURL(new Blob([WSRC()])));W.onmessage=e=>{const p=wp[e.data.id];delete wp[e.data.id];e.data.err?p[1]():p[0](e.data)};W.onerror=e=>{e.preventDefault();for(const k in wp){wp[k][1](new Error('WORKER'));delete wp[k]}try{W.terminate()}catch(x){}W=null}}const id=++wid;wp[id]=[a,b];W.postMessage({id,job:pj})})};
 function whyFail(e){const m=(e&&e.message)||'';if(m=='NET')return IS_WEB()?'Tarayıcı bu sunucuya doğrudan bağlanamıyor (güvenlik kuralı: CORS veya http/https). Ayarlar > Diğer seçenekler > Bağlantı bölümünden proxy gir ya da Android/Windows uygulamasını kullan.':'Sunucuya bağlanılamadı. Adresi ve internet bağlantını kontrol et.';if(/^HTTP 40[13]/.test(m))return 'Sunucu erişimi reddetti (kullanıcı adı, şifre veya abonelik).';if(/^HTTP 404/.test(m))return 'Adres bulunamadı (404). Liste adresini kontrol et.';if(/^HTTP/.test(m))return 'Sunucu hata verdi ('+m+').';return 'Listede içerik bulunamadı veya bilgiler hatalı.'}
-async function ingest(job,name,o){const lid=Date.now().toString(36);toast('Yükleniyor…',60000);try{const r=await work({...job,lid});S.lists.push({id:lid,name,t:Date.now(),cnt:r.n,...o});save();setTimeout(secSync,300);await loadItems();draw(true);renderLs();if($('#dlg').open)$('#dlg').close();toast(r.n+' öğe eklendi');return{n:r.n}}catch(e){toast(whyFail(e),8000);if(e&&e.message=='NET'&&IS_WEB()&&$('#dlg').open&&dStack[dStack.length-1]!='net')pushPg('net');return{e:whyFail(e)}}}
+async function ingest(job,name,o){const lid=Date.now().toString(36);toast('Yükleniyor…',60000);try{const r=await work({...job,lid});S.lists.push({id:lid,name,t:Date.now(),cnt:r.n,...o});S.actL=lid;save();setTimeout(secSync,300);await loadItems();draw(true);renderLs();if($('#dlg').open)$('#dlg').close();toast(r.n+' öğe eklendi');return{n:r.n}}catch(e){toast(whyFail(e),8000);if(e&&e.message=='NET'&&IS_WEB()&&$('#dlg').open&&dStack[dStack.length-1]!='net')pushPg('net');return{e:whyFail(e)}}}
 async function refresh(l,silent){try{if(!silent)toast('Güncelleniyor…',60000);const r=await work(l.url?{url:l.url,lid:l.id}:{xt:l.xt,lid:l.id});l.t=Date.now();l.cnt=r.n;save();await loadItems();draw(true);homeRender();renderLs();if(!silent)toast(l.name+': '+r.n+' öğe güncellendi')}catch(e){if(!silent)toast(l.name+': '+whyFail(e),7000)}}
 function parseEpg(t){const out={},now=Date.now(),lim=now+2592e5,rx=/<programme\s([^>]*)>([\s\S]*?)<\/programme>/g;let m;while(m=rx.exec(t)){const a=m[1],g=k=>(new RegExp(k+'="([^"]*)"').exec(a)||[])[1]||'';const e=pt(g('stop'));if(e<now)continue;const s=pt(g('start'));if(s>lim)continue;const tt=/<title[^>]*>([\s\S]*?)<\/title>/.exec(m[2]),c=g('channel');(out[c]=out[c]||[]).push({s,e,t:tt?tt[1].replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'"):''})}return out}
 
@@ -851,13 +853,14 @@ $('#bRef').onclick=async()=>{for(const l of S.lists.filter(x=>x.url||x.xt))await
 function renderLs(){const ls=$('#ls'),AL=S.actL||'',mult=S.lists.length>1;
 if(!S.lists.length){ls.innerHTML='<small style="color:var(--m)">Henüz liste yok</small>';return}
 const meta=l=>`${l.cnt||0} öğe · ${l.url||l.xt?new Date(l.t).toLocaleString('tr'):'dosya'}`,sel=(on,id,inner)=>`<button class="lsel${on?' act':''}" data-act="${id}" style="flex:1">${inner}${on?'<em class="lon">✓ Aktif</em>':''}</button>`;
-let h=mult?`<p class="note" style="margin:0 0 8px">Hangi listenin içeriği gösterilsin? Bir liste seçince yalnızca onun kanal, film ve dizileri görünür.</p><div class="row">${sel(!AL,'','<b>Tümü</b> · bütün listeler')}</div>`:'';
+let h=mult?`<p class="note" style="margin:0 0 8px">Hangi liste gösterilsin? Bir liste seçtiğinde yalnızca onun içeriği belleğe yüklenir; diğerleri kayıtlı kalır, televizyonu yormaz. "Tümünü göster" hepsini birden açar ve daha çok bellek kullanır.</p>`:'';
 h+=S.lists.map((l,i)=>{const inner=`<span>${esc(l.name)}</span><br><small style="color:var(--m)">${meta(l)}</small>`;return `<div class="row">${mult?sel(AL==l.id,l.id,inner):`<span style="flex:1">${inner}</span>`}<button data-d="${i}">Sil</button></div>`}).join('');
+if(mult)h+=`<div class="row">${sel(AL=='*','*','<b>Tümünü göster</b> · bütün listeler birden')}</div>`;
 ls.innerHTML=h;
 ls.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>setActL(b.dataset.act));
 ls.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{const l=S.lists.splice(b.dataset.d,1)[0];await idb('del',l.id);save();setTimeout(secSync,300);await loadItems();renderLs();draw();homeRender()})}
-// Etkin liste: '' ise tüm listeler, aksi hâlde yalnızca o listenin içeriği gösterilir (buildIndex süzüyor)
-function setActL(id){id=id||'';if((S.actL||'')===id)return;S.actL=id;save();UIdata=null;RV.movie=RV.series=RV.live=-1;DIRTY.home=1;try{refreshUI()}catch(e){}renderLs();const f=$('#ls .lsel.act');if(TV&&f)f.focus();const l=S.lists.find(x=>x.id==id);toast(l?l.name+' gösteriliyor':'Tüm listeler gösteriliyor',2000)}
+// Etkin liste: '*' ise tüm listeler, geçerli id ise yalnızca o liste. Seçildiğinde o liste belleğe yüklenir (loadItems süzüyor), böylece arka planda yük artmaz.
+async function setActL(id){id=id||'*';if((S.actL||'')===id)return;S.actL=id;save();const l=S.lists.find(x=>x.id==id);toast((id=='*'?'Tüm listeler':l?l.name:'Liste')+' yükleniyor…',60000);await loadItems();UIdata=null;RV.movie=RV.series=RV.live=-1;DIRTY.home=1;try{refreshUI()}catch(e){}renderLs();const f=$('#ls .lsel.act');if(TV&&f)f.focus();toast(id=='*'?'Tüm listeler gösteriliyor':(l?l.name+' gösteriliyor':'Liste gösteriliyor'),2000)}
 async function showAcc(){const xs=S.lists.filter(l=>l.xt);$('#aS').innerHTML=xs.map(l=>`<option value="${l.id}">${esc(l.name)}</option>`).join('');
 if(!xs.length)$('#aB').innerHTML='<p style="color:var(--m)">Üyelik bilgisi için Xtream girişi yap veya kullanıcı adı ve şifre içeren M3U bağlantısı ekle.</p>';else accLoad();$('#acc').showModal()}
 async function accLoad(){const l=S.lists.find(x=>x.id==$('#aS').value);if(!l)return;const c=l.xt,B=$('#aB');B.innerHTML='<p style="color:var(--m)">Yükleniyor…</p>';
@@ -1476,7 +1479,7 @@ $('#bAud').onclick=openAu;
 
 // ===================== v2 arayüz: ana sayfa, kategoriler, arama, detay =====================
 const IMG=(document.querySelector('link[rel=icon]')||{}).href||'';$('#brandImg').src=IMG;
-let PG='',PH=[],UIV=0,IX=null,UIdata=null,rid=0,DX=null,DEPS=[],lastFoc=null;
+let PG='',PH=[],UIV=0,IX=null,UIdata=null,rid=0,DX=null,DEPS=[],lastFoc=null,lastK=null;
 const ROWS={},PR={},HER={},RV={},VGS={},INFO=new Map(),CATID=new Map();
 S.ctf=S.ctf||{};S.epm=S.epm||{};S.lastEp=S.lastEp||{};S.dur=S.dur||{};S.qh=S.qh||[];S.osKey=S.osKey||'';
 // ---- metin yardımcıları
@@ -1517,7 +1520,7 @@ function daily(arr,n,salt){if(!arr.length)return[];const r=rng(dayKey()+'|'+salt
 for(let i=0;i<n*8&&out.length<Math.min(n,src.length);i++){const x=src[Math.floor(r()*src.length)];if(!seen.has(x)){seen.add(x);out.push(x)}}return out}
 // ---- katalog indeksi
 function buildIndex(){const K={live:{m:new Map(),ct:{},all:[]},movie:{m:new Map(),ct:{},all:[]},series:{m:new Map(),ct:{},all:[]}};CATID.clear();
-const HID=new Set(S.hid||[]),HCH=new Set(S.hidCh||[]),AL=S.actL||'';for(const x of ITEMS){if(AL&&x.li!=AL){x.hid=1;continue}const o=K[x.k];if(!o)continue;const p=catParse(x.g),key=p.ct+'|'+p.f;let c=o.m.get(key);if(!c){c={id:x.k+'|'+key,k:x.k,ct:p.ct,n:p.n,items:[]};o.m.set(key,c);CATID.set(c.id,c)}c.items.push(x);x.c=c;if(HID.has(c.id)||HCH.has(x.key)){x.hid=1;continue}x.hid=0;o.all.push(x);o.ct[p.ct]=(o.ct[p.ct]||0)+1}
+const HID=new Set(S.hid||[]),HCH=new Set(S.hidCh||[]);for(const x of ITEMS){const o=K[x.k];if(!o)continue;const p=catParse(x.g),key=p.ct+'|'+p.f;let c=o.m.get(key);if(!c){c={id:x.k+'|'+key,k:x.k,ct:p.ct,n:p.n,items:[]};o.m.set(key,c);CATID.set(c.id,c)}c.items.push(x);x.c=c;if(HID.has(c.id)||HCH.has(x.key)){x.hid=1;continue}x.hid=0;o.all.push(x);o.ct[p.ct]=(o.ct[p.ct]||0)+1}
 const ix={};for(const k in K){const o=K[k],cts=Object.keys(o.ct).filter(c=>c);const top=(f,n)=>{const a=[];for(const x of o.all)if(f(x)&&!ADULT.test(x.g))a.push(x);return a};
 ix[k]={cats:[...o.m.values()].filter(c=>!HID.has(c.id)),ct:o.ct,cts:cts.sort((a,b)=>o.ct[b]-o.ct[a]),all:o.all};
 if(k!='live'){ix[k].nw=top(x=>x.t>0).sort((a,b)=>b.t-a.t).slice(0,40);ix[k].tp=top(x=>x.r>=7).sort((a,b)=>b.r-a.r).slice(0,40)}
@@ -1628,6 +1631,10 @@ function moveInd(){const b=$('#tn button.on'),i=$('#tni');if(!b){i.style.width='
 function topSolid(){const s=$('#v-'+PG);$('#top').classList.toggle('solid',!s||!s.querySelector('.hero')||s.scrollTop>40)}
 document.querySelectorAll('#pages>.page').forEach(s=>s.addEventListener('scroll',()=>{if(s.id=='v-'+PG)topSolid()},{passive:true}));
 function focusPage(){const s=$('.page.on');if(!s)return;if(PG=='live'){const k=s.querySelector('.vg .kc.cur')||s.querySelector('.vg .kc');if(k&&k.offsetParent){k.focus({preventScroll:true});return}}const top=s.getBoundingClientRect().top+40;const c=[...s.querySelectorAll('.hero .btn,.rw .cd,.rw .kc,.vg .cd,.vg .kc,.chip,input,.cd,button')].find(e=>e.offsetParent&&e.getBoundingClientRect().bottom>top)||(TV&&$('#tn .on'));if(c)c.focus({preventScroll:true})}
+// İçerik/yayından dönünce son açılan öğenin kartına odaklan (kategori sekmesine atlamasın). Kart yeniden çizimde yenilenmiş olabileceğinden anahtarla (data-k) yeniden bulunur.
+function focusLast(){if(!TV)return;let el=lastFoc&&document.contains(lastFoc)&&lastFoc.offsetParent?lastFoc:null;
+if(!el&&lastK){const s=$('.page.on');if(s)el=[...s.querySelectorAll('[data-k]')].find(c=>c.dataset.k===lastK&&c.offsetParent)}
+if(el){try{el.scrollIntoView({block:'center',inline:'nearest'})}catch(e){}el.focus({preventScroll:true});return}focusPage()}
 function refreshUI(){if(ITEMS!==UIdata){UIdata=ITEMS;IX=itemsReady&&ITEMS.length?buildIndex():null;UIV++;INFO.clear();if(IX)idleFold()}RV[PG]=-1;renderPage(PG,true)}
 // ---- sanal ızgara (binlerce öğe için yalnızca görünenler çizilir)
 function vgSet(el,items,mode){const st=VGS[el.id]||(VGS[el.id]={nodes:new Map()});st.items=items;st.mode=mode;el.scrollTop=0;el.firstElementChild.innerHTML='';st.nodes.clear();vgRelayout(el)}
@@ -1696,7 +1703,7 @@ async function openDetail(x){const D=$('#det');DX=x;DEPS=[];resetRows('det');con
 D.querySelector('.dbg').style.backgroundImage=x.l?`url("${cssu(x.l)}")`:'none';D.querySelector('.dm').innerHTML=detMeta(x);D.querySelector('.dpl').textContent=x.p||'';D.querySelector('.dcr').textContent='';$('#dSe').innerHTML='';
 $('#dEp').innerHTML=x.k=='series'?'<div class="sk"></div><div class="sk"></div><div class="sk" style="width:60%"></div>':'';detBtns(x);
 const sim=x.c?daily(noAdult(x.c.items).filter(y=>y!==x),14,'sim'+x.key):[];$('#dSim').innerHTML=row('det','Benzer içerikler',sim,{n:14});
-if(!D.open){lastFoc=document.activeElement;D.showModal()}D.querySelector('.dsc').scrollTop=0;if(TV)setTimeout(()=>{const b=D.querySelector('.dbt .btn');b&&b.focus()},60);
+if(!D.open){lastFoc=document.activeElement;lastK=x.key;D.showModal()}D.querySelector('.dsc').scrollTop=0;if(TV)setTimeout(()=>{const b=D.querySelector('.dbt .btn');b&&b.focus()},60);
 const j=await fetchInfo(x);if(DX!==x)return;const I=j?(x.k=='movie'?j:(j.info||{})):null;
 if(I){const pl=I.plot||I.description||'';if(pl){x.p=String(pl).slice(0,400);D.querySelector('.dpl').textContent=pl}const bd=[].concat(I.backdrop_path||[]).filter(Boolean)[0];if(bd)D.querySelector('.dbg').style.backgroundImage=`url("${cssu(bd)}")`;
 D.querySelector('.dm').innerHTML=detMeta(x,I);D.querySelector('.dcr').textContent=[I.genre&&'Tür: '+I.genre,I.director&&'Yönetmen: '+I.director,I.cast&&'Oyuncular: '+String(I.cast).slice(0,180)].filter(Boolean).join('  ·  ')}
@@ -1719,14 +1726,14 @@ $('#det').addEventListener('click',e=>{const t=e.target,D=$('#det');if(t==D||t.c
 const b=t.closest('[data-dp]');if(b){const a=b.dataset.dp;if(a=='play'){D.close();rows=x.c?x.c.items:[x];play(x)}else if(a=='restart'){delete S.pos[x.key];D.close();rows=x.c?x.c.items:[x];play(x)}
 else if(a=='fav'){toggleFav(x);detBtns(x)}else if(a=='dl')openDl(x);else if(a=='cont'){const le=S.lastEp[x.key],e2=le&&DEPS.find(z=>z.key==le.k)||DEPS[0];if(e2)playEp(e2);else toast('Bölümler yükleniyor, birazdan tekrar dene')}return}
 const ep=t.closest('[data-ep]');if(ep){playEp(DEPS[+ep.dataset.ep]);return}const dd=t.closest('[data-epd]');if(dd){openDl(DEPS[+dd.dataset.epd]);return}});
-$('#det').addEventListener('close',()=>{DX=null;if(TV&&lastFoc&&document.contains(lastFoc))lastFoc.focus({preventScroll:true})});
+$('#det').addEventListener('close',()=>{DX=null;if(TV)focusLast()});
 // ---- favori, seçim, şans
 function toggleFav(x){if(!x)return;const on=!FAV.has(x.key);on?FAV.add(x.key):FAV.delete(x.key);S.fav=[...FAV];save();dirty();toast(on?'♥ Listene eklendi':'Listenden çıkarıldı',1600);
 document.querySelectorAll(`[data-k="${CSS.escape(x.key)}"]`).forEach(c=>{const ps=c.querySelector('.ps')||c,fv=c.querySelector('.fv');if(on&&!fv)ps.insertAdjacentHTML('beforeend','<em class="fv">♥</em>');if(!on&&fv)fv.remove()});
 const hf=document.querySelector(`[data-hf="${CSS.escape(x.key)}"]`);if(hf){hf.classList.toggle('on2',on);hf.textContent=on?'✓':'＋'}if(cur&&cur.key==x.key)favBtn()}
 function favBtn(){const b=$('#bFav');if(b){const f=cur&&FAV.has(cur.key);ic(b,f?'heartF':'heart');b.classList.toggle('fon',!!f)}}
 function setOrigin(el){try{const r=el.getBoundingClientRect();$('#main').style.setProperty('--ox',(r.left+r.width/2)+'px');$('#main').style.setProperty('--oy',(r.top+r.height/2)+'px')}catch(e){}}
-function openItem(x,list,el,direct){if(el)setOrigin(el);lastFoc=el||document.activeElement;if(x.k=='live'||x.meta||(direct&&x.k=='movie')){rows=list&&list.length?list:[x];if(x.meta)keepEp(x);play(x);return}openDetail(x)}
+function openItem(x,list,el,direct){if(el)setOrigin(el);lastFoc=el||document.activeElement;lastK=x&&x.key;if(x.k=='live'||x.meta||(direct&&x.k=='movie')){rows=list&&list.length?list:[x];if(x.meta)keepEp(x);play(x);return}openDetail(x)}
 function lucky(k){const pool=noAdult(k=='home'||!IX?itemsFor('movie').concat(itemsFor('series')):itemsFor(k)).filter(x=>x.l);if(!pool.length)return toast('Önce film veya dizi içeren bir liste ekle');
 const L=$('#lucky'),img=L.querySelector('img'),w=L.querySelector('.lw');L.classList.add('on');let n=0;const it=setInterval(()=>{const x=pool[Math.floor(Math.random()*pool.length)];img.src=x.l;if(++n>=12){clearInterval(it);w.classList.add('go');setTimeout(()=>{L.classList.remove('on');w.classList.remove('go');openDetail(x)},520)}},85)}
 // ---- tıklamalar (tek dinleyici)
@@ -1767,7 +1774,7 @@ let p=sc(0,1);if(p){const q=p.getBoundingClientRect(),y=r.top-q.top-p.clientTop+
 if(!e.closest('.rs')&&(p=sc(1,0))){const q=p.getBoundingClientRect(),x=r.left-q.left-p.clientLeft+p.scrollLeft,m=40;let s=Math.max(p.scrollLeft,x+r.width+m-p.clientWidth);s=Math.max(0,Math.min(s,x-m));if(Math.abs(s-p.scrollLeft)>1)p.scrollTo({left:s})}}
 // ---- oynatıcıdan dönünce
 function uiAfterPlayer(open){if(open){favBtn();return}dirty();if(PG=='home'||PG=='my')renderPage(PG,true);else if(PG=='live')vgRefresh($('#lGrid'));else if(PG=='grid')vgRefresh($('#gGrid'));
-if(TV)setTimeout(()=>{if(lastFoc&&document.contains(lastFoc))lastFoc.focus({preventScroll:true});else focusPage()},320)}
+if(TV)setTimeout(focusLast,320)}
 // bölüm bitince sıradakine geç
 function nextOf(c){const i=rows.indexOf(c),n=i>=0?rows[i+1]:null;return c&&c.meta&&n&&n.meta?n:null}
 function goNext(c,n){nxHide();if(slots[0].cur!==c)return;if(DX===null&&S.lastEp[c.sk]!==undefined)S.lastEp[c.sk]={s:n.meta.season,e:n.meta.ep,k:n.key};keepEp(n);play(n)}
