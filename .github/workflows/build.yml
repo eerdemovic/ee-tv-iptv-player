@@ -158,6 +158,11 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npx electron-builder --win portable nsis --publish never
+      - name: Uygulamayi gercek Windows'ta ac ve dene
+        run: |
+          npm install --no-save --no-package-lock playwright@1.49.1 hls.js@1.5.17 mpegts.js@1.8.0 @ffmpeg-installer/win32-x64@4.1.0
+          export PATH="$PWD/node_modules/@ffmpeg-installer/win32-x64:$PATH"
+          node tests/windows.js "desktop/dist/win-unpacked/EE TV.exe"
       - name: Dosyalari hazirla
         run: |
           mkdir out
@@ -185,7 +190,7 @@ jobs:
       - name: Surum aciklamasi
         run: |
           cat > release.md <<'EEOF'
-          <p align="center"><b>EE TV</b> · Android, Android TV ve Windows için IPTV oynatıcı<br><sub>Sürüm ${{ github.run_number }} · Tasarım @eerdemovic</sub></p>
+          <p align="center"><b>EE TV</b> · Android, Android TV ve Windows için IPTV oynatıcı<br><sub>Sürüm @SURUM@ · Tasarım @eerdemovic</sub></p>
 
           ### ⬇️ İndir
 
@@ -197,6 +202,8 @@ jobs:
 
           ### ✨ Bu sürümde
 
+          - **Windows ekran kartı ayarı:** Görüntü titriyorsa Ayarlar → Gelişmiş → Performans → Ekran kartı bölümünden düzeltilebilir; sürücü hata verirse uygulama kendiliğinden daha güvenli ayara geçer
+          - **Telefonlar:** Eski yazılımlı telefonlarda simge ve yazı boşlukları düzeltildi
           - **Android 9 ve 10 televizyonlar:** Uygulama artık fabrika yazılımıyla da açılır (önceden açılış ekranında kalıyordu)
           - **Eski yazılımlı televizyonlar:** Film ve dizi afişleri, detay sayfası, düğme ve yazı boşlukları artık doğru görünür
           - **Kumandayla ayar seçimi:** TAMAM tuşu seçenek listesini her televizyonda açar; yukarı/aşağı listenin içinde gezer
@@ -223,10 +230,13 @@ jobs:
           </details>
 
           EEOF
+          V=$(awk 'BEGIN{print ${{ github.run_number }}/100}')
+          sed -i "s/@SURUM@/$V/" release.md
+          echo "SURUM=$V" >> "$GITHUB_ENV"
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
           target_commitish: ${{ github.sha }}
-          name: EE TV v${{ github.run_number }}
+          name: EE TV v${{ env.SURUM }}
           body_path: release.md
           files: out/*

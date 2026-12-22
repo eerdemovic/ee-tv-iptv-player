@@ -41,7 +41,7 @@ android {
         minSdk 26          // Android 8.0 ve üzeri
         targetSdk 33
         versionCode buildNo
-        versionName "1.${buildNo}"
+        versionName String.valueOf(buildNo / 100.0d)   // 71 -> 0.71; guncelleme versionCode ile calisir
     }
     signingConfigs {
         eetv {
@@ -1509,6 +1509,27 @@ app.commandLine.appendSwitch('disable-background-timer-throttling');
 
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 
+// Ekran kartı uyumluluğu. auto: sürücü hatası görülürse sonraki açılışta bir basamak iner · ovl: video ayrı ekran katmanına verilmez (katman titremesi) · soft: ekran kartı kullanılmaz
+const GPF = () => path.join(app.getPath('userData'), 'gpu.json'), GPL = ['auto', 'ovl', 'soft'];
+let GP = { m: 'auto', l: 0, n: 0, d: '' }, gpT = [], gpC = 0;
+try { const o = JSON.parse(fs.readFileSync(GPF(), 'utf8')); GP = { m: GPL.includes(o.m) ? o.m : 'auto', l: Math.max(0, Math.min(2, o.l | 0)), n: o.n | 0, d: String(o.d || '') }; } catch (e) {}
+const gpSave = () => { try { fs.mkdirSync(path.dirname(GPF()), { recursive: true }); fs.writeFileSync(GPF(), JSON.stringify(GP)); } catch (e) {} };
+if (GP.n >= 2) { GP.n = 0; if (GP.m === 'auto') GP.l = 2; else GP.m = 'soft'; }   // son iki açılışta pencere hiç gelmedi
+const gpA = GP.m === 'auto' ? GPL[GP.l] : GP.m;
+if (gpA === 'ovl') app.commandLine.appendSwitch('disable_direct_composition_video_overlays');
+if (gpA === 'soft') app.disableHardwareAcceleration();
+const gpOk = () => { if (GP.n) { GP.n = 0; gpSave(); } };
+app.on('child-process-gone', (e, d) => {
+  if (d.type !== 'GPU' || d.reason === 'clean-exit' || d.reason === 'killed') return;
+  const n = Date.now(); gpC++; gpT = gpT.filter((x) => n - x < 600000); gpT.push(n);
+  if (gpT.length !== 2 || GP.m !== 'auto' || GP.l > 1) return;
+  GP.l++; gpSave();
+  for (const w of BrowserWindow.getAllWindows()) { try { w.webContents.send('gpu-note'); } catch (x) {} }
+});
+const gpDev = async () => { try { const i = await app.getGPUInfo('complete'); return (i.gpuDevice || []).filter((x) => x.vendorId).slice(0, 2).map((x) => x.vendorId.toString(16) + ':' + x.deviceId.toString(16) + ' ' + (x.driverVersion || '?')); } catch (e) { return []; } };
+// sürücü güncellenmişse otomatik basamak sıfırlanır; yeni sürücüyle yeniden tam hız denenir
+const gpWatch = async () => { const d = (await gpDev()).join(' '); if (!d || d === GP.d) return; if (GP.d) GP.l = 0; GP.d = d; gpSave(); };
+
 const OPEN_OK = /^https:\/\/(t\.me|telegram\.me|github\.com)\//;     // dışarı açılabilen adresler
 const hostOk = (h) => h === 'github.com' || h.endsWith('.githubusercontent.com');
 const tmpFile = () => path.join(app.getPath('temp'), process.env.PORTABLE_EXECUTABLE_FILE ? 'EE-TV-update.exe' : 'EE-TV-Setup-update.exe');
@@ -1553,6 +1574,9 @@ const secK = (k) => /^[A-Za-z0-9_:.-]{1,80}$/.test(String(k || ''));
 ipcMain.on('sec-put', (e, k, v) => { try { const { safeStorage } = require('electron'); if (!secK(k) || typeof v != 'string' || v.length > 8192 || !safeStorage.isEncryptionAvailable()) { e.returnValue = false; return; } const o = secRead(); o[k] = safeStorage.encryptString(v).toString('base64'); fs.writeFileSync(SECF(), JSON.stringify(o)); e.returnValue = true; } catch (x) { e.returnValue = false; } });
 ipcMain.on('sec-get', (e, k) => { try { const { safeStorage } = require('electron'); const o = secRead(); e.returnValue = secK(k) && o[k] ? safeStorage.decryptString(Buffer.from(o[k], 'base64')) : null; } catch (x) { e.returnValue = null; } });
 ipcMain.on('sec-del', (e, k) => { try { const o = secRead(); if (secK(k) && o[k]) { delete o[k]; fs.writeFileSync(SECF(), JSON.stringify(o)); } } catch (x) {} e.returnValue = true; });
+ipcMain.handle('gpu-info', async () => { let f = {}, hz = 0; try { f = app.getGPUFeatureStatus(); hz = require('electron').screen.getPrimaryDisplay().displayFrequency; } catch (e) {} return { m: GP.m, a: gpA, l: GP.l, c: gpC, dev: await gpDev(), vd: f.video_decode, gc: f.gpu_compositing, hz, os: require('os').release() }; });
+ipcMain.handle('gpu-set', (e, m) => { if (!GPL.includes(m)) return false; GP.m = m; GP.l = 0; gpSave(); return true; });
+ipcMain.handle('relaunch', () => { if (process.env.PORTABLE_EXECUTABLE_FILE) return false; app.relaunch(); app.quit(); return true; });
 ipcMain.on('get-portable', (e) => { e.returnValue = !!process.env.PORTABLE_EXECUTABLE_FILE; });
 let psb = -1;
 ipcMain.on('playing', (e, on) => { const { powerSaveBlocker } = require('electron'); if (on && psb < 0) psb = powerSaveBlocker.start('prevent-display-sleep'); else if (!on && psb >= 0) { powerSaveBlocker.stop(psb); psb = -1; } });
@@ -1779,6 +1803,7 @@ ipcMain.handle('upd-install', () => {
 });
 
 function createWindow() {
+  GP.n++; gpSave();   // pencere açılınca ya da düzgün kapanınca sıfırlanır
   Menu.setApplicationMenu(null);
   const win = new BrowserWindow({
     width: 1366, height: 820, minWidth: 900, minHeight: 560, title: 'EE TV',
@@ -1791,6 +1816,9 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js')
     }
   });
+  // sayfa süreci çökerse beyaz pencere kalmaz, uygulama kendini yeniden yükler
+  let rgT = 0;
+  win.webContents.on('render-process-gone', (e, d) => { const n = Date.now(); if (d.reason === 'clean-exit' || n - rgT < 20000) return; rgT = n; setTimeout(() => { if (!win.isDestroyed()) win.loadFile('index.html'); }, 400); });
   // güvenlik: başka adrese gezinme ve yeni pencere engellenir
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.webContents.setWindowOpenHandler(({ url }) => { if (OPEN_OK.test(url)) shell.openExternal(url); return { action: 'deny' }; });
@@ -1811,7 +1839,7 @@ function createWindow() {
     });
     item.once('done', (e2, st) => send(st === 'completed' ? 'done' : 'fail', st === 'completed' ? 100 : last, st));
   });
-  win.once('ready-to-show', () => { win.maximize(); win.show(); });
+  win.once('ready-to-show', () => { win.maximize(); win.show(); setTimeout(gpOk, 6000); setTimeout(gpWatch, 8000); });
   win.on('leave-full-screen', () => { try { win.webContents.send('fs-left'); } catch (x) {} });   // beyaz/boş pencere görünmeden, hazır olunca aç
   setTimeout(() => { if (!win.isDestroyed() && !win.isVisible()) win.show(); }, 4000);
   win.loadFile('index.html');
@@ -1825,7 +1853,7 @@ app.whenReady().then(() => {
 });
 app.on('web-contents-created', (e, c) => c.on('will-attach-webview', (ev) => ev.preventDefault()));
 app.on('window-all-closed', () => app.quit());
-app.on('before-quit', () => { for (const t of DLS.values()) { t.cancel = true; try { t.req && t.req.destroy(); } catch (x) {} try { fs.unlinkSync(t.part); } catch (x) {} } });
+app.on('before-quit', () => { gpOk(); for (const t of DLS.values()) { t.cancel = true; try { t.req && t.req.destroy(); } catch (x) {} try { fs.unlinkSync(t.part); } catch (x) {} } });
 EEOF
 cat > desktop/preload.js <<'EEOF'
 const { contextBridge, ipcRenderer } = require('electron');
@@ -1850,6 +1878,10 @@ contextBridge.exposeInMainWorld('EEDesktop', {
   install: () => ipcRenderer.invoke('upd-install'),
   pending: () => ipcRenderer.invoke('upd-pending'),
   onProgress: (cb) => ipcRenderer.on('upd-progress', (e, p) => cb(p)),
+  gpu: () => ipcRenderer.invoke('gpu-info'),
+  gpuSet: (m) => ipcRenderer.invoke('gpu-set', m),
+  relaunch: () => ipcRenderer.invoke('relaunch'),
+  onGpu: (cb) => ipcRenderer.on('gpu-note', () => cb()),
   secPut: (k, v) => ipcRenderer.sendSync('sec-put', k, v),
   secGet: (k) => ipcRenderer.sendSync('sec-get', k),
   secDel: (k) => ipcRenderer.sendSync('sec-del', k)
@@ -2254,7 +2286,7 @@ mkdir -p app/src/main/assets/fonts desktop/fonts && cp fonts/*.woff2 app/src/mai
 esc() { printf '%s' "$1" | sed 's/[&|\\]/\\&/g'; }
 R_URL=$(esc "${REPORT_URL:-}"); P_URL=$(esc "${PROXY_URL:-}")
 sed -i "s|__REPO__|${GITHUB_REPOSITORY:-}|g;s|__TELEGRAM__|${TELEGRAM:-}|g;s|__BUILD__|${GITHUB_RUN_NUMBER:-0}|g;s|__REPORT__|${R_URL}|g;s|__PROXY__|${P_URL}|g" app/src/main/assets/index.html desktop/index.html
-sed -i "s|\"version\": \"1.0.0\"|\"version\": \"1.${GITHUB_RUN_NUMBER:-0}.0\"|" desktop/package.json
+sed -i "s|\"version\": \"1.0.0\"|\"version\": \"0.${GITHUB_RUN_NUMBER:-0}.0\"|" desktop/package.json
 # Oynatıcı kütüphaneleri: sürüm ve içerik sabit. Özet tutmazsa sıradaki kaynağa geçilir, hiçbiri tutmazsa derleme durur.
 indir() { # hedef sha256 adres...
   local f="$1" h="$2" u; shift 2
