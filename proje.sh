@@ -108,7 +108,7 @@ cat > app/src/main/AndroidManifest.xml <<'EEOF'
             android:exported="true"
             android:launchMode="singleTask"
             android:supportsPictureInPicture="true"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|colorMode"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
@@ -568,6 +568,64 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            });
+        }
+        // Ekran hızı (Hz): karar arayüzde verilir, burada yalnızca bilgi okunur ve aynı çözünürlükteki bir mod istenir
+        @JavascriptInterface
+        public String dispInfo() {
+            try {
+                android.view.Display d = getWindowManager().getDefaultDisplay();
+                android.view.Display.Mode c = d.getMode();
+                org.json.JSONArray m = new org.json.JSONArray(), a = new org.json.JSONArray();
+                for (android.view.Display.Mode x : d.getSupportedModes())
+                    if (x.getPhysicalWidth() == c.getPhysicalWidth() && x.getPhysicalHeight() == c.getPhysicalHeight())
+                        m.put(new org.json.JSONObject().put("id", x.getModeId()).put("r", (double) x.getRefreshRate()));
+                int pref = -1;
+                if (Build.VERSION.SDK_INT >= 31) {
+                    for (float r : c.getAlternativeRefreshRates()) a.put((double) r);
+                    pref = ((android.hardware.display.DisplayManager) getSystemService(DISPLAY_SERVICE)).getMatchContentFrameRateUserPreference();
+                }
+                return new org.json.JSONObject().put("r", (double) c.getRefreshRate()).put("m", m).put("alt", a).put("pref", pref).toString();
+            } catch (Exception e) { return ""; }
+        }
+        // Teşhis raporu: yalnızca donanım ve yazılım bilgisi; seri no, hesap, ağ kimliği okunmaz
+        @JavascriptInterface
+        public String devInfo() {
+            org.json.JSONObject o = new org.json.JSONObject();
+            try {
+                o.put("dev", Build.MANUFACTURER + " " + Build.MODEL).put("os", Build.VERSION.RELEASE + " (" + Build.VERSION.SDK_INT + ")").put("abi", Build.SUPPORTED_ABIS[0]);
+                o.put("soc", Build.VERSION.SDK_INT >= 31 ? Build.SOC_MANUFACTURER + " " + Build.SOC_MODEL : Build.HARDWARE + " " + Build.BOARD);
+                android.content.pm.PackageInfo wv = WebView.getCurrentWebViewPackage();
+                if (wv != null) o.put("wv", wv.versionName);
+                android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+                android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
+                am.getMemoryInfo(mi);
+                o.put("ram", mi.totalMem >> 20).put("free", mi.availMem >> 20).put("low", am.isLowRamDevice());
+            } catch (Exception e) { }
+            try {
+                org.json.JSONArray vc = new org.json.JSONArray();
+                for (android.media.MediaCodecInfo ci : new android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
+                    String n = ci.getName();
+                    if (ci.isEncoder() || n.startsWith("OMX.google.") || n.startsWith("c2.android.") || n.endsWith(".secure")) continue;
+                    for (String ty : ci.getSupportedTypes()) {
+                        if (!"video/avc".equalsIgnoreCase(ty) && !"video/hevc".equalsIgnoreCase(ty)) continue;
+                        android.media.MediaCodecInfo.VideoCapabilities v = ci.getCapabilitiesForType(ty).getVideoCapabilities();
+                        if (v != null) vc.put(n + " 1080p50" + (v.areSizeAndRateSupported(1920, 1080, 50) ? "+" : "-") + " 4K50" + (v.areSizeAndRateSupported(3840, 2160, 50) ? "+" : "-"));
+                    }
+                }
+                o.put("vc", vc);
+            } catch (Exception e) { }
+            return o.toString();
+        }
+        @JavascriptInterface
+        public void dispMode(final int id) {
+            runOnUiThread(() -> {
+                try {
+                    WindowManager.LayoutParams p = getWindow().getAttributes();
+                    if (p.preferredDisplayModeId == id) return;
+                    p.preferredDisplayModeId = id; // 0: sistemin seçimi
+                    getWindow().setAttributes(p);
+                } catch (Exception e) { }
             });
         }
         @JavascriptInterface

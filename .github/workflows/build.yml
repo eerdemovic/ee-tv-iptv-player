@@ -56,6 +56,8 @@ jobs:
         run: node tests/gorsel.js
       - name: Akicilik ve kumanda kaydirma testi
         run: node tests/akicilik.js
+      - name: Ekran hizi, secim kutulari ve cihaz raporu testi
+        run: node tests/ekran.js
       - name: Kurulum betigi sozdizimi
         run: bash -n proje.sh
   android:
@@ -158,11 +160,10 @@ jobs:
 
           ### ✨ Bu sürümde
 
-          - **Titreme düzeltmesi (TV ve Windows):** Canlı yayın artık gerçek hızında oynar; oynatırken arkada çalışan ve kareleri geciktiren animasyon kaldırıldı
-          - **Geçmeli (1080i) yayınlar:** Güçlü cihazlarda taraklanma düzeltilir; Yayın bilgisi panelinde kare hızı ve tarama türü görünür
-          - **Kısa takılmalar:** Ekran kararıp açılmaz, son görüntü ekranda kalır
-          - **TV kumandası:** Canlı TV, Filmler ve Diziler kategorilerinde liste seçimle birlikte kayar
-          - **Android TV:** Ana ekranda yeni logo (sabitlediysen uygulamayı bir kez yeniden sabitlemen gerekebilir)
+          - **Ekran hızı (Android TV):** Televizyonun hızı 25/50 karelik yayınlara uydurulabilir. Ayarlar → Gelişmiş → Performans → Ekran hızı
+          - **Kumandayla ayar seçimi:** TAMAM tuşu seçenek listesini açar, sol/sağ tuşu değeri değiştirir
+          - **Cihaz bilgisi gönder:** Sorun yaşayan kullanıcı ekran ve oynatma ölçümlerini tek tuşla iletir; hesap, adres ve kanal adı gönderilmez
+          - **Yayın bilgisi paneli:** Ekranın gerçek hızı ve kareler arası süre gösterilir
 
           ### 📌 Bilmen gerekenler
 
