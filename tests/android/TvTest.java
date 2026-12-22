@@ -58,6 +58,8 @@ public class TvTest {
         Bitmap b = in.getUiAutomation().takeScreenshot();
         File f = new File(in.getTargetContext().getExternalFilesDir(null), ad + ".png");
         try (FileOutputStream o = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 90, o); }
+        // Uygulama test sonunda kaldırılınca kendi klasörü silinir: CI için ayrıca ortak klasöre yaz
+        try (InputStream i = new android.os.ParcelFileDescriptor.AutoCloseInputStream(in.getUiAutomation().executeShellCommand("screencap -p /sdcard/Download/eetest/" + ad + ".png"))) { while (i.read() >= 0) { } }
         return b.copy(Bitmap.Config.ARGB_8888, false);
     }
 
@@ -147,7 +149,14 @@ public class TvTest {
     public void t3_acilamayan_ve_kopan_yayin() throws Exception {
         ac(L + "kes.ts", "kes");
         bekle("kopacak yayın", "A().nv&&NV.rs==4", 40);
-        bekle("kendiliğinden yeniden bağlanma", "NV.re.length>0&&A().nv&&NV.rs==4", 60);
+        // Media3 kopan bağlantıyı aynı oynatıcı içinde yeniler (olmazsa arayüz yeniden açar): sunucuya ikinci istek gelmeli ve görüntü akmalı
+        long son = SystemClock.uptimeMillis() + 40000;
+        while (!http("GET", B + "/kesn", null).equals("200 2") && SystemClock.uptimeMillis() < son) SystemClock.sleep(500);
+        assertEquals("kopunca yeniden bağlanıyor", "200 2", http("GET", B + "/kesn", null));
+        String n0 = js("nvI().n");
+        SystemClock.sleep(6000);
+        bekle("kopmadan sonra sürüyor", "A().nv&&NV.rs==4&&nvI().n>" + n0 + "+50", 30);
+        assertTrue("kopmadan sonra görüntü var", renk(cek("7-kopma-sonrasi")) > 12);
         ac(L + "red.ts", "red");
         bekle("sunucu reddi bildiriliyor", "/403/.test(NV.err)&&!A().nv", 40);
         ac(L + "ac3.ts", "ac3");
