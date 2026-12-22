@@ -585,7 +585,7 @@ public class MainActivity extends Activity {
                     for (float r : c.getAlternativeRefreshRates()) a.put((double) r);
                     pref = ((android.hardware.display.DisplayManager) getSystemService(DISPLAY_SERVICE)).getMatchContentFrameRateUserPreference();
                 }
-                return new org.json.JSONObject().put("r", (double) c.getRefreshRate()).put("m", m).put("alt", a).put("pref", pref).toString();
+                return new org.json.JSONObject().put("r", (double) c.getRefreshRate()).put("rr", (double) d.getRefreshRate()).put("m", m).put("alt", a).put("pref", pref).toString();
             } catch (Exception e) { return ""; }
         }
         // Teşhis raporu: yalnızca donanım ve yazılım bilgisi; seri no, hesap, ağ kimliği okunmaz

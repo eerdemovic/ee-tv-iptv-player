@@ -7,6 +7,7 @@ function ok(c,m,extra){if(c)passes++;else fails++;console.log((c?'PASS ':'FAIL '
 function finish(name){console.log(`\n[${name}] ${passes} geçti, ${fails} başarısız`);process.exitCode=fails?1:0;return fails}
 
 function ensureFixtures(){
+  if(process.env.FIX_AZ)return fs.mkdirSync(FIX,{recursive:true});   // yalnızca kendi videosunu üreten testler (windows.js)
   const need=['hls/ok.m3u8','raw.ts','vod.mp4','ml/master.m3u8'].filter(f=>!fs.existsSync(path.join(FIX,f)));if(!need.length)return;
   fs.mkdirSync(path.join(FIX,'hls'),{recursive:true});
   const src=d=>['-y','-loglevel','error','-f','lavfi','-i',`testsrc=size=320x240:rate=25:duration=${d}`,'-f','lavfi','-i',`sine=frequency=440:duration=${d}`,'-c:v','libx264','-profile:v','baseline','-pix_fmt','yuv420p','-g','25','-c:a','aac','-b:a','64k'];

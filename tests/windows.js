@@ -1,6 +1,6 @@
 // Masaüstü uygulamasını gerçekten açıp dener (CI'da derlenen .exe ile, gerçek Windows'ta).
 // Çalıştırma: node tests/windows.js <EE TV.exe>   ya da   node tests/windows.js <electron> <desktop klasörü>
-const {_electron}=require('playwright');const fs=require('fs'),os=require('os'),path=require('path');const {ok,finish,startServer,sleep,FIX}=require('./lib');
+process.env.FIX_AZ='1';const {_electron}=require('playwright');const fs=require('fs'),os=require('os'),path=require('path');const {ok,finish,startServer,sleep,FIX}=require('./lib');
 const exe=path.resolve(process.argv[2]),dir=process.argv[3]?[path.resolve(process.argv[3])]:[],lin=process.platform=='linux'?['--no-sandbox']:[];
 const cfg=()=>fs.mkdtempSync(path.join(os.tmpdir(),'eetv-'));
 (async()=>{const srv=await startServer();if(!fs.existsSync(path.join(FIX,'r50.ts')))require('child_process').execFileSync('ffmpeg',['-y','-loglevel','error','-f','lavfi','-i','testsrc2=size=1280x720:rate=50','-f','lavfi','-i','sine=frequency=440','-t','12','-c:v','libx264','-preset','ultrafast','-pix_fmt','yuv420p','-g','50','-c:a','aac','-f','mpegts',path.join(FIX,'r50.ts')]);
