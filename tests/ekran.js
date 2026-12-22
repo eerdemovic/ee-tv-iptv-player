@@ -27,7 +27,7 @@ const {FIX,ok,finish,startServer,browser,openApp,until,sleep}=require('./lib');
         await p.evaluate(()=>stopAll());await sleep(100);ok(JSON.stringify(await p.evaluate(()=>window._dm))=='[2]','kapanınca 50 Hz\'de kalıyor, gereksiz ekran geçişi yok')}
       ok(!errs.length,ad+': sayfa hatası yok',errs.join('|'));await c.close()}
     // 3) Seçim kutuları kumandayla
-    {const {c,p,errs}=await ac({r:60,m:[60,50]});await p.evaluate(()=>{const o=document.querySelector('.mi[data-p=buf]');o.closest('dialog').showModal();o.click()});await sleep(200);
+    {const {c,p,errs}=await ac({r:60,m:[60,50]});await p.evaluate(()=>{const o=document.querySelector('.mi[data-p=buf]');o.closest('dialog').showModal();o.click()});await sleep(200);ok(await p.evaluate(()=>document.activeElement.id=='perfM'),'ayar sayfası ilk seçeneğe odaklanıyor');
       const od=()=>p.evaluate(()=>document.activeElement.id),val=()=>p.evaluate(()=>[document.querySelector('#qCap').value,String(S.qcap||0)].join()),odak=()=>p.evaluate(()=>document.querySelector('#qCap').focus()),bas=async k=>{await p.keyboard.press(k);await sleep(300)};
       await odak();await bas('ArrowRight');ok(await od()=='qCap'&&await val()=='1080,1080','sağ tuş değeri değiştiriyor ve kaydediyor',await val());await bas('ArrowLeft');ok(await val()=='0,0','sol tuş geri alıyor',await val());await bas('ArrowLeft');ok(await od()=='qCap'&&await val()=='0,0','ilk seçenekte sol tuş başka yere atlamıyor');
       await bas('Enter');ok(await p.evaluate(()=>SD.open&&document.activeElement.classList.contains('on')&&/Azami/.test(SD.textContent)),'TAMAM listeyi açıyor, seçili değer odakta');
