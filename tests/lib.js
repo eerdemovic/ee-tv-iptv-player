@@ -63,7 +63,7 @@ function startServer(routes){
 
 // Açık kaynak Chromium'da H.264/AAC yok; CI'da PW_CHANNEL=chrome ile Google Chrome kullanılır.
 // Dış internet, istek yakalama (route) yerine DNS kuralıyla kapatılır: Chrome'da route, Worker isteklerini askıda bırakabiliyor.
-const ARGS=['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1'];
+const ARGS=['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1 , EXCLUDE 10.* , EXCLUDE 172.* , EXCLUDE 192.168.*'];
 async function browser(){const {chromium}=require('playwright'),ch=process.env.PW_CHANNEL;
   // ESKI=<klasör>: ucuz Android TV'lerdeki eski WebView motoru (Chrome 83) ile çalıştır
   if(process.env.ESKI){const d=process.env.ESKI;return chromium.launch({executablePath:path.join(d,'chromium'),args:[...ARGS,'--no-proxy-server'],env:{...process.env,LD_LIBRARY_PATH:d+'/lib:'+d}})}

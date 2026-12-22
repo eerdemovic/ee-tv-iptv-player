@@ -25,7 +25,7 @@ jobs:
           node-version: '20'
       - name: Playwright kur
         run: |
-          npm install --no-save --no-package-lock playwright@1.49.1 hls.js@1.5.17 mpegts.js@1.8.0
+          npm install --no-save --no-package-lock playwright@1.49.1 hls.js@1.5.17 mpegts.js@1.8.0 jsqr@1.4.0
           timeout 240 npx playwright install --with-deps chromium || timeout 240 npx playwright install --with-deps chromium
           command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - name: Smoke testleri
@@ -58,6 +58,10 @@ jobs:
         run: node tests/akicilik.js
       - name: Ekran hizi, secim kutulari ve cihaz raporu testi
         run: node tests/ekran.js
+      - name: TV oynaticisi testi (arayuz)
+        run: node tests/yerel.js
+      - name: Telefondan (karekodla) liste ekleme testi
+        run: node tests/telefon.js
       - name: Uyumluluk kaynak denetimi
         run: node tests/eski.js
       - name: Kurulum betigi sozdizimi
@@ -98,6 +102,57 @@ jobs:
           node tests/eski-motor.js /tmp/m92 @sparticuz/chromium@92.0.0
           node tests/eski-motor.js /tmp/m106 @sparticuz/chromium@106.0.2
           for m in m92 m106; do ESKI=/tmp/$m node tests/eski.js || exit 1; ESKI=/tmp/$m node tests/ekran.js || exit 1; done
+  # Gercek Android TV (Android 11) oykunucusunde TV oynaticisi ve telefondan ekleme. Yayinlamayi durdurmaz.
+  tv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: KVM ac
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Uygulama ve test derle
+        run: |
+          bash proje.sh
+          mkdir -p app/src/androidTest/java/com/eetv/app && cp tests/android/TvTest.java app/src/androidTest/java/com/eetv/app/
+          cat >> app/build.gradle <<'EOF'
+          android { defaultConfig { testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner' } }
+          dependencies {
+              androidTestImplementation 'androidx.test:runner:1.6.2'
+              androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+          }
+          EOF
+          gradle assembleDebug assembleDebugAndroidTest --no-daemon --console=plain -q
+      - name: Android TV oykunucusu
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: android-tv
+          arch: x86
+          profile: tv_1080p
+          ram-size: 2048M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash tests/android/calistir.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tv-ekran
+          path: ekran
+          retention-days: 5
+          if-no-files-found: ignore
   android:
     runs-on: ubuntu-latest
     permissions:
@@ -203,9 +258,10 @@ jobs:
 
           ### ✨ Bu sürümde
 
+          - **Telefondan liste ekleme:** Android TV'de Liste ekle → Telefondan ekle bölümündeki karekodu telefonunla okut, listeni telefonda yaz ve televizyona gönder
+          - **TV oynatıcısı (deneme):** Canlı yayını televizyonun kendi donanımı gösterir. Takılma veya titreme varsa Ayarlar → Gelişmiş → Performans → Canlı yayın oynatıcısı bölümünden aç
           - **Zayıf televizyonlar:** Film ve dizi sayfalarında gezinme hafifledi, yayın izlerken ekran kartına düşen yük azaltıldı
-          - **Windows ekran kartı ayarı:** Görüntü titriyorsa Ayarlar → Gelişmiş → Performans → Ekran kartı bölümünden düzeltilebilir; sürücü hata verirse uygulama kendiliğinden daha güvenli ayara geçer
-          - **Telefonlar:** Eski yazılımlı telefonlarda simge ve yazı boşlukları düzeltildi
+          - **Windows ekran kartı ayarı:** Görüntü titriyorsa Ayarlar → Gelişmiş → Performans → Ekran kartı bölümünden düzeltilebilir
           - **Android 9 ve 10 televizyonlar:** Uygulama artık fabrika yazılımıyla da açılır (önceden açılış ekranında kalıyordu)
           - **Eski yazılımlı televizyonlar:** Film ve dizi afişleri, detay sayfası, düğme ve yazı boşlukları artık doğru görünür
           - **Kumandayla ayar seçimi:** TAMAM tuşu seçenek listesini her televizyonda açar; yukarı/aşağı listenin içinde gezer

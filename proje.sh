@@ -72,6 +72,511 @@ android {
 
 dependencies {
     implementation 'androidx.core:core:1.12.0'
+    // Android TV'de canlı yayın için donanım oynatıcısı (NativePlayer.java)
+    implementation 'androidx.media3:media3-exoplayer:1.4.1'
+    implementation 'androidx.media3:media3-exoplayer-hls:1.4.1'
+}
+EEOF
+cat > app/src/main/java/com/eetv/app/NativePlayer.java <<'EEOF'
+package com.eetv.app;
+
+import android.app.Activity;
+import android.app.ActivityManager;
+import android.content.Context;
+import android.graphics.Color;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.SurfaceView;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.WebView;
+import android.widget.FrameLayout;
+import androidx.media3.common.AudioAttributes;
+import androidx.media3.common.C;
+import androidx.media3.common.Format;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.MimeTypes;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
+import androidx.media3.common.TrackSelectionOverride;
+import androidx.media3.common.Tracks;
+import androidx.media3.common.VideoSize;
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.datasource.HttpDataSource;
+import androidx.media3.exoplayer.DecoderCounters;
+import androidx.media3.exoplayer.DefaultLoadControl;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy;
+import java.util.Arrays;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/**
+ * Canlı yayını TV'nin kendi video katmanında gösterir: görüntü SurfaceView'e, saydam WebView'in ALTINA çizilir.
+ * Böylece kareler ekranın gerçek yenileme anına hizalanır; web sayfasının çizim hızı görüntüyü etkilemez.
+ * Bütün oynatıcı çağrıları ana iş parçacığındadır. Adresler hiçbir yere yazılmaz (kütüphanenin günlüğü de kapalıdır).
+ */
+@UnstableApi
+class NativePlayer {
+    private static final int PAGE_BG = 0xFF0A1222;
+    private final Activity a;
+    private final WebView w;
+    private final String ua;
+    private final Handler h = new Handler(Looper.getMainLooper());
+    private SurfaceView sv;
+    private ExoPlayer p;
+    private int id = -1, vw = 0, vh = 0, fit = 0, skip = 0;
+    private float par = 1, vol = 1;
+    private boolean started = false, waiting = false, fpsSent = false;
+    volatile String snap = "";
+    // kare ölçümü: oynatma iş parçacığı yazar, ana iş parçacığı okur
+    private final long[] pts = new long[64], rel = new long[128];
+    private int nP = 0, nR = 0;
+
+    NativePlayer(Activity a, WebView w, String ua) {
+        this.a = a;
+        this.w = w;
+        this.ua = ua;
+        androidx.media3.common.util.Log.setLogLevel(androidx.media3.common.util.Log.LOG_LEVEL_OFF); // adres ve hesap bilgisi günlüğe düşmesin
+    }
+
+    private void ev(int pid, String e, Object v) {
+        if (pid != id || a.isDestroyed()) return;
+        w.evaluateJavascript("window.onNv&&onNv(" + pid + ",'" + e + "'," + (v instanceof String ? JSONObject.quote((String) v) : String.valueOf(v)) + ")", null);
+    }
+
+    private void surface() {
+        if (sv == null) {
+            sv = new SurfaceView(a);
+            ViewGroup root = (ViewGroup) w.getParent();
+            root.addView(sv, 0, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
+            root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (r - l != or - ol || b - t != ob - ot) h.post(this::layout); });
+        }
+        sv.setVisibility(View.VISIBLE);
+        ((View) sv.getParent()).setBackgroundColor(Color.BLACK); // görüntünün dışında kalan kenarlar siyah olsun
+        w.setBackgroundColor(Color.TRANSPARENT);
+    }
+
+    // 0: sığdır, 1: doldur (taşan kırpılır), 2: uzat
+    private void layout() {
+        if (sv == null || sv.getParent() == null) return;
+        View root = (View) sv.getParent();
+        int W = root.getWidth(), H = root.getHeight(), x = W, y = H;
+        if (W == 0 || H == 0) return;
+        if (vw > 0 && vh > 0 && fit != 2) {
+            double r = vw * (double) par / vh, s = W / (double) H;
+            if ((r > s) == (fit == 0)) y = (int) Math.round(W / r); else x = (int) Math.round(H * r);
+            if (Math.abs(x - W) <= 2) x = W;
+            if (Math.abs(y - H) <= 2) y = H;
+        }
+        FrameLayout.LayoutParams q = (FrameLayout.LayoutParams) sv.getLayoutParams();
+        if (q.width == x && q.height == y) return;
+        q.width = x;
+        q.height = y;
+        q.gravity = Gravity.CENTER;
+        sv.setLayoutParams(q);
+    }
+
+    void play(final int pid, String url, JSONObject o) {
+        release();
+        id = pid;
+        vw = vh = 0;
+        par = 1;
+        started = waiting = fpsSent = false;
+        skip = 0;
+        synchronized (pts) { nP = nR = 0; }
+        fit = o.optInt("fit", 0);
+        vol = (float) o.optDouble("vol", 1);
+        surface();
+        layout();
+        ActivityManager am = (ActivityManager) a.getSystemService(Context.ACTIVITY_SERVICE);
+        int cap = Math.max(12, Math.min(48, am.getMemoryClass() / 4)) << 20; // tampon Java belleğindedir: zayıf cihazda küçük tutulur
+        int pre = Math.max(1000, Math.min(8000, (int) (o.optDouble("pre", 0) * 1000)));
+        DefaultLoadControl lc = new DefaultLoadControl.Builder()
+                .setBufferDurationsMs(20000, 40000, pre, Math.max(2500, pre))
+                .setTargetBufferBytes(cap).setPrioritizeTimeOverSizeThresholds(false).build();
+        DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
+                .setConnectTimeoutMs(10000).setReadTimeoutMs(12000);
+        if (ua != null && !ua.isEmpty()) http.setUserAgent(ua);
+        DefaultLoadErrorHandlingPolicy pol = new DefaultLoadErrorHandlingPolicy() {
+            // Sunucunun açık reddi (hesap, bağlantı sınırı, bulunamadı) beklemeyle düzelmez: hemen bildirilir
+            @Override
+            public long getRetryDelayMsFor(LoadErrorInfo i) {
+                return i.exception instanceof HttpDataSource.InvalidResponseCodeException && !started ? C.TIME_UNSET : super.getRetryDelayMsFor(i);
+            }
+        };
+        p = new ExoPlayer.Builder(a, new DefaultRenderersFactory(a).setEnableDecoderFallback(true))
+                .setLoadControl(lc)
+                .setMediaSourceFactory(new DefaultMediaSourceFactory(a).setDataSourceFactory(http).setLoadErrorHandlingPolicy(pol))
+                .setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
+                .setReleaseTimeoutMs(1500).build();
+        // Ekran hızını arayüz seçer (Ekran hızı ayarı); oynatıcı ayrıca istemez
+        p.setVideoChangeFrameRateStrategy(C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF);
+        int mh = o.optInt("maxH", 0);
+        androidx.media3.common.TrackSelectionParameters.Builder ts = p.getTrackSelectionParameters().buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true);
+        if (mh > 0) ts.setMaxVideoSize(Integer.MAX_VALUE, mh);
+        p.setTrackSelectionParameters(ts.build());
+        p.setVolume(vol);
+        p.setVideoSurfaceView(sv);
+        p.setVideoFrameMetadataListener((ptsUs, relNs, f, mf) -> {
+            synchronized (pts) { pts[nP++ % pts.length] = ptsUs; rel[nR++ % rel.length] = relNs; }
+        });
+        p.addListener(new Player.Listener() {
+            @Override
+            public void onPlaybackStateChanged(int st) {
+                if (pid != id) return;
+                snapshot();
+                if (st == Player.STATE_READY) go();
+                else if (st == Player.STATE_BUFFERING && started && !waiting) { waiting = true; ev(pid, "wait", 0); }
+                else if (st == Player.STATE_ENDED) ev(pid, "end", 0);
+            }
+            @Override
+            public void onPlayWhenReadyChanged(boolean pw, int why) {
+                if (pid != id) return;
+                snapshot();
+                if (!pw) ev(pid, "pause", why); else if (p != null && p.getPlaybackState() == Player.STATE_READY) { waiting = false; ev(pid, "play", 0); }
+            }
+            @Override
+            public void onRenderedFirstFrame() { if (pid == id && !started) { started = true; waiting = true; go(); } }
+            @Override
+            public void onVideoSizeChanged(VideoSize z) {
+                if (pid != id || z.width == 0 || z.height == 0) return;
+                vw = z.width;
+                vh = z.height;
+                par = z.pixelWidthHeightRatio > 0 ? z.pixelWidthHeightRatio : 1;
+                layout();
+                snapshot();
+                ev(pid, "size", 0);
+            }
+            @Override
+            public void onTracksChanged(Tracks t) {
+                if (pid != id || t.isEmpty()) return;
+                // Cihaz bu yayının görüntüsünü ya da sesini çözemiyorsa sessiz/karanlık oynatma: eski oynatıcı denensin
+                boolean v = t.containsType(C.TRACK_TYPE_VIDEO), s = t.containsType(C.TRACK_TYPE_AUDIO);
+                if (v && !t.isTypeSupported(C.TRACK_TYPE_VIDEO, true)) { fail("VIDEO_CODEC"); return; }
+                if (s && !t.isTypeSupported(C.TRACK_TYPE_AUDIO, true)) { fail("AUDIO_CODEC"); return; }
+                if (!v && s && !started) started = true; // yalnızca ses (radyo): ilk kare hiç gelmez
+                snapshot();
+                ev(pid, "tracks", 0);
+                if (p != null && p.getPlaybackState() == Player.STATE_READY) go();
+            }
+            @Override
+            public void onPlayerError(PlaybackException e) {
+                if (pid != id) return;
+                if (e.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW && p != null) { p.seekToDefaultPosition(); p.prepare(); return; }
+                String m = e.getErrorCodeName().replace("ERROR_CODE_", "");
+                for (Throwable x = e.getCause(); x != null; x = x.getCause())
+                    if (x instanceof HttpDataSource.InvalidResponseCodeException) { m += " " + ((HttpDataSource.InvalidResponseCodeException) x).responseCode; break; }
+                fail(m);
+            }
+        });
+        MediaItem.Builder mi = new MediaItem.Builder().setUri(url);
+        if ("hls".equals(o.optString("t"))) mi.setMimeType(MimeTypes.APPLICATION_M3U8);
+        p.setMediaItem(mi.build());
+        p.setPlayWhenReady(!o.optBoolean("hold", false));
+        p.prepare();
+        tick.run();
+    }
+
+    // Görüntü gerçekten çıkmaya başladı ya da bekleme bitti
+    private void go() {
+        if (!started || !waiting && vw > 0) return;
+        if (p == null || p.getPlaybackState() != Player.STATE_READY) return;
+        waiting = false;
+        snapshot();
+        ev(id, p.getPlayWhenReady() ? "play" : "ready", 0);
+    }
+
+    private void fail(String m) {
+        final int f = id;
+        h.post(() -> { if (f != id) return; ev(f, "err", m); stop(); });
+    }
+
+    void cmd(String c, double v) {
+        if ("fit".equals(c)) { fit = (int) v; layout(); return; }
+        if (p == null) return;
+        switch (c) {
+            case "play": if (p.getPlaybackState() == Player.STATE_IDLE) p.prepare(); p.setPlayWhenReady(true); break;
+            case "pause": p.setPlayWhenReady(false); break;
+            case "vol": vol = (float) Math.max(0, Math.min(1, v)); p.setVolume(vol); break;
+            case "aud": {
+                int i = 0;
+                for (Tracks.Group g : p.getCurrentTracks().getGroups()) {
+                    if (g.getType() != C.TRACK_TYPE_AUDIO) continue;
+                    if (i++ != (int) v) continue;
+                    p.setTrackSelectionParameters(p.getTrackSelectionParameters().buildUpon()
+                            .setOverrideForType(new TrackSelectionOverride(g.getMediaTrackGroup(), 0)).build());
+                    break;
+                }
+                break;
+            }
+            default:
+        }
+    }
+
+    private final Runnable tick = new Runnable() {
+        @Override
+        public void run() {
+            h.removeCallbacks(this);
+            if (p == null) return;
+            snapshot();
+            h.postDelayed(this, 500);
+        }
+    };
+
+    private static double r2(double x) { return Math.round(x * 100) / 100.0; }
+
+    private void snapshot() {
+        if (p == null) return;
+        try {
+            JSONObject o = new JSONObject().put("id", id).put("st", p.getPlaybackState()).put("pw", p.getPlayWhenReady()).put("ok", started)
+                    .put("w", Math.round(vw * par)).put("h", vh).put("pos", r2(p.getCurrentPosition() / 1000.0))
+                    .put("buf", r2(Math.max(0, p.getTotalBufferedDuration() / 1000.0)));
+            DecoderCounters d = p.getVideoDecoderCounters();
+            if (d != null) { d.ensureUpdated(); o.put("n", d.renderedOutputBufferCount + d.droppedBufferCount).put("dr", d.droppedBufferCount); }
+            Format f = p.getVideoFormat();
+            if (f != null) o.put("c", f.codecs != null ? f.codecs : f.sampleMimeType).put("br", f.bitrate > 0 ? f.bitrate : 0);
+            double fps = f != null && f.frameRate > 0 ? f.frameRate : 0;
+            long[] a1 = null, b1 = null;
+            synchronized (pts) {
+                if (nP >= 40) { a1 = new long[40]; for (int i = 0; i < 40; i++) a1[i] = pts[(nP - 40 + i) % pts.length]; }
+                if (nR >= 60) { int n = Math.min(nR, rel.length); b1 = new long[n]; for (int i = 0; i < n; i++) b1[i] = rel[(nR - n + i) % rel.length]; }
+            }
+            if (a1 != null) { long[] z = diffs(a1); double m = z[z.length / 2]; if (m > 0) fps = 1e6 / m; }
+            if (fps > 0) o.put("f", Math.round(fps * 1000) / 1000.0);
+            if (b1 != null) { long[] z = diffs(b1); o.put("g", new JSONArray().put(Math.round(z[z.length / 20] / 1e6)).put(Math.round(z[z.length - 1 - z.length / 20] / 1e6))); }
+            JSONArray au = new JSONArray();
+            for (Tracks.Group g : p.getCurrentTracks().getGroups()) {
+                if (g.getType() != C.TRACK_TYPE_AUDIO) continue;
+                Format q = g.getTrackFormat(0);
+                au.put(new JSONObject().put("l", q.language == null ? "" : q.language).put("n", q.label == null ? "" : q.label).put("on", g.isSelected()));
+            }
+            o.put("au", au);
+            snap = o.toString();
+            if (!fpsSent && a1 != null && fps > 0) { fpsSent = true; ev(id, "fps", Math.round(fps * 1000) / 1000.0); }
+        } catch (Exception e) { }
+    }
+
+    private static long[] diffs(long[] x) {
+        long[] d = new long[x.length - 1];
+        for (int i = 1; i < x.length; i++) d[i - 1] = x[i] - x[i - 1];
+        Arrays.sort(d);
+        return d;
+    }
+
+    private void release() {
+        h.removeCallbacks(tick);
+        if (p != null) { ExoPlayer q = p; p = null; try { q.release(); } catch (Exception e) { } }
+        snap = "";
+    }
+
+    void stop() {
+        id = -1;
+        release();
+        if (sv != null) { sv.setVisibility(View.GONE); if (sv.getParent() != null) ((View) sv.getParent()).setBackground(null); }
+        w.setBackgroundColor(PAGE_BG);
+    }
+}
+EEOF
+cat > app/src/main/java/com/eetv/app/PairServer.java <<'EEOF'
+package com.eetv.app;
+
+import java.io.BufferedInputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.NetworkInterface;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.util.Collections;
+import java.util.concurrent.Semaphore;
+
+/**
+ * Telefondan liste ekleme. Yalnızca "Telefondan ekle" penceresi açıkken çalışır; dışarıya hiçbir istek göndermez.
+ * Adresteki 6 karakterlik kod her açılışta yenidir ve bilinmeden hiçbir şeye erişilemez. Yalnızca ev ağındaki cihazlara yanıt verir.
+ * Gelen bilgi önce uygulamanın kendi geçici dosyasına yazılır, sayfa okuyunca silinir. Günlüğe hiçbir şey yazılmaz.
+ */
+class PairServer {
+    interface Cb { void on(String kind, int n); }
+
+    private static final String ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private static final long MAX = 80L << 20, TTL = 10 * 60 * 1000;
+    private static final int MAX_BAD = 40;
+    private final File tmp;
+    private final byte[] page;
+    private final Cb cb;
+    private final Semaphore room = new Semaphore(8);
+    private ServerSocket ss;
+    private volatile boolean on = false;
+    private volatile byte[] status = "{}".getBytes(StandardCharsets.UTF_8);
+    private int bad = 0, seq = 0;
+    private String key = "";
+
+    PairServer(File tmp, String page, Cb cb) {
+        this.tmp = tmp;
+        this.page = page.getBytes(StandardCharsets.UTF_8);
+        this.cb = cb;
+    }
+
+    /** Kablo ya da Wi-Fi üzerindeki ev ağı adresi; yoksa null (VPN ve mobil veri sayılmaz) */
+    static String lanIp() {
+        String best = null;
+        int bs = -1;
+        try {
+            for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                String a = n.getName().toLowerCase();
+                if (!n.isUp() || n.isLoopback() || n.isPointToPoint() || a.matches("(tun|ppp|rmnet|ccmni|dummy|p2p|docker|virbr|vmnet).*")) continue;
+                for (InetAddress i : Collections.list(n.getInetAddresses())) {
+                    if (!(i instanceof Inet4Address) || !i.isSiteLocalAddress()) continue;
+                    int s = a.startsWith("eth") ? 3 : a.startsWith("wlan") ? 2 : 1;
+                    if (s > bs) { bs = s; best = i.getHostAddress(); }
+                }
+            }
+        } catch (Exception e) { }
+        return best;
+    }
+
+    synchronized String start() {
+        String ip = lanIp();
+        if (ip == null) return null;
+        SecureRandom r = new SecureRandom();
+        StringBuilder k = new StringBuilder();
+        for (int i = 0; i < 6; i++) k.append(ABC.charAt(r.nextInt(ABC.length())));
+        key = k.toString();
+        for (int p = 8765; p < 8771 && ss == null; p++) ss = open(p);
+        if (ss == null) ss = open(0);
+        if (ss == null) return null;
+        on = true;
+        final ServerSocket s = ss;
+        final long end = System.currentTimeMillis() + TTL;
+        Thread t = new Thread(() -> {
+            while (on) {
+                try {
+                    s.setSoTimeout(5000);
+                    final Socket c = s.accept();
+                    if (!room.tryAcquire()) { c.close(); continue; }
+                    Thread h = new Thread(() -> { try { serve(c); } catch (Exception e) { } finally { room.release(); try { c.close(); } catch (IOException e) { } } }, "eetv-pair-c");
+                    h.setDaemon(true);
+                    h.start();
+                } catch (java.net.SocketTimeoutException e) {
+                    if (System.currentTimeMillis() > end) { stop(); cb.on("end", 0); }
+                } catch (IOException e) { if (s.isClosed()) return; }
+            }
+        }, "eetv-pair");
+        t.setDaemon(true);
+        t.start();
+        return "http://" + ip + ":" + ss.getLocalPort() + "/" + key;
+    }
+
+    private static ServerSocket open(int port) {
+        ServerSocket s = null;
+        try { s = new ServerSocket(); s.setReuseAddress(true); s.bind(new InetSocketAddress(port), 8); return s; }
+        catch (IOException e) { if (s != null) try { s.close(); } catch (IOException x) { } return null; }
+    }
+
+    synchronized void stop() {
+        on = false;
+        if (ss != null) try { ss.close(); } catch (IOException e) { }
+        ss = null;
+        tmp.delete();
+    }
+
+    void reply(String json) { status = (json == null ? "{}" : json).getBytes(StandardCharsets.UTF_8); }
+
+    private static String line(InputStream in) throws IOException {
+        StringBuilder b = new StringBuilder();
+        for (int c; (c = in.read()) >= 0 && c != '\n'; ) { if (c != '\r') b.append((char) c); if (b.length() > 4096) throw new IOException("line"); }
+        return b.toString();
+    }
+
+    private void serve(Socket c) throws IOException {
+        InetAddress who = c.getInetAddress();
+        if (!who.isSiteLocalAddress() && !who.isLoopbackAddress() && !who.isLinkLocalAddress()) return;
+        c.setSoTimeout(20000);
+        InputStream in = new BufferedInputStream(c.getInputStream(), 65536);
+        OutputStream out = c.getOutputStream();
+        String[] q = line(in).split(" ");
+        long len = -1;
+        int hn = 0;
+        for (String h; !(h = line(in)).isEmpty(); ) {
+            if (++hn > 60) return;
+            if (h.toLowerCase().startsWith("content-length:")) try { len = Long.parseLong(h.substring(15).trim()); } catch (NumberFormatException e) { return; }
+        }
+        if (q.length < 2) return;
+        String m = q[0], p = q[1].split("\\?")[0];
+        if (p.length() > 1 && p.endsWith("/")) p = p.substring(0, p.length() - 1);
+        String root = "/" + key;
+        // Kod elle yazılırsa küçük harf de kabul edilir
+        boolean known = p.length() >= root.length() && p.substring(0, root.length()).equalsIgnoreCase(root) && (p.length() == root.length() || p.charAt(root.length()) == '/');
+        if (!known) {
+            if (!"/favicon.ico".equals(p) && tooMany()) { stop(); cb.on("end", 0); return; }
+            send(out, "404 Not Found", "text/plain", new byte[0], false);
+            return;
+        }
+        String sub = p.substring(root.length());
+        if ("GET".equals(m) && sub.isEmpty()) {
+            send(out, "200 OK", "text/html; charset=utf-8", page, false);
+            cb.on("open", 0);
+        } else if ("GET".equals(m) && "/s".equals(sub)) {
+            send(out, "200 OK", "application/json; charset=utf-8", status, false);
+        } else if ("GET".equals(m) && "/d".equals(sub) && who.isLoopbackAddress()) {
+            sendFile(out);
+        } else if ("POST".equals(m) && sub.isEmpty()) {
+            if (len < 0 || len > MAX) { send(out, "413 Payload Too Large", "text/plain", new byte[0], false); return; }
+            int n;
+            synchronized (this) {
+                if (!on) return;
+                status = "{\"s\":\"busy\"}".getBytes(StandardCharsets.UTF_8);
+                try (FileOutputStream f = new FileOutputStream(tmp)) {
+                    byte[] b = new byte[65536];
+                    long left = len;
+                    for (int r; left > 0 && (r = in.read(b, 0, (int) Math.min(b.length, left))) > 0; left -= r) f.write(b, 0, r);
+                    if (left > 0) { tmp.delete(); status = "{}".getBytes(StandardCharsets.UTF_8); return; }
+                }
+                n = ++seq;
+            }
+            send(out, "200 OK", "application/json", ("{\"n\":" + n + "}").getBytes(StandardCharsets.UTF_8), false);
+            cb.on("data", n);
+        } else send(out, "404 Not Found", "text/plain", new byte[0], false);
+    }
+
+    private synchronized boolean tooMany() { return ++bad > MAX_BAD; }
+
+    private static void head(OutputStream o, String st, String type, long len, boolean local) throws IOException {
+        o.write(("HTTP/1.1 " + st + "\r\nContent-Type: " + type + "\r\nContent-Length: " + len
+                + "\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer\r\n"
+                + (local ? "Access-Control-Allow-Origin: *\r\n" : "Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src data:\r\n")
+                + "\r\n").getBytes(StandardCharsets.US_ASCII));
+    }
+
+    private static void send(OutputStream o, String st, String type, byte[] b, boolean local) throws IOException {
+        head(o, st, type, b.length, local);
+        o.write(b);
+        o.flush();
+    }
+
+    // Uygulamanın kendi sayfası okur (yalnızca cihazın içinden); okununca silinir
+    private synchronized void sendFile(OutputStream o) throws IOException {
+        if (!tmp.exists()) { send(o, "404 Not Found", "text/plain", new byte[0], true); return; }
+        try (FileInputStream f = new FileInputStream(tmp)) {
+            head(o, "200 OK", "application/octet-stream", tmp.length(), true);
+            byte[] b = new byte[65536];
+            for (int n; (n = f.read(b)) > 0; ) o.write(b, 0, n);
+            o.flush();
+        } finally { tmp.delete(); }
+    }
 }
 EEOF
 cat > app/src/main/AndroidManifest.xml <<'EEOF'
@@ -234,6 +739,8 @@ public class MainActivity extends Activity {
     private volatile int lastW = 0, lastH = 0;
     private volatile boolean downloading = false;
     private volatile String ua = "";
+    private volatile NativePlayer nv;
+    private PairServer pair;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -271,6 +778,7 @@ public class MainActivity extends Activity {
             @Override
             public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
                 if (v == w) {
+                    if (nv != null) { nv.stop(); nv = null; }
                     try { ((android.view.ViewGroup) v.getParent()).removeView(v); v.destroy(); } catch (Exception e) {}
                     recreate();
                 }
@@ -379,6 +887,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (inst == this) inst = null;
+        if (nv != null) { nv.stop(); nv = null; }
+        pairEnd();
         w.destroy();
         super.onDestroy();
     }
@@ -401,6 +911,15 @@ public class MainActivity extends Activity {
             toastLong("Kurulum tamamlanamadı" + (m != null ? ": " + m : ""));
             installHelp();
         }
+    }
+
+    private synchronized void pairEnd() { if (pair != null) { pair.stop(); pair = null; } }
+    private synchronized String pairBegin(String page) {
+        pairEnd();
+        PairServer s = new PairServer(new File(getCacheDir(), "pair.tmp"), page, (k, n) -> js("window.onPair&&onPair('" + k + "'," + n + ")"));
+        String u = s.start();
+        if (u != null) pair = s;
+        return u;
     }
 
     private void installHelp() { js("window.onInstallHelp&&window.onInstallHelp()"); }
@@ -617,6 +1136,32 @@ public class MainActivity extends Activity {
             } catch (Exception e) { }
             return o.toString();
         }
+        // ---- Telefondan liste ekleme: TV ev ağında tek kullanımlık küçük bir sayfa açar (PairServer). Dönen değer: adres ya da boş
+        @JavascriptInterface
+        public String pairStart(String page) { String u = page == null ? null : pairBegin(page); return u == null ? "" : u; }
+        @JavascriptInterface
+        public void pairReply(String json) { synchronized (MainActivity.this) { if (pair != null) pair.reply(json); } }
+        @JavascriptInterface
+        public void pairStop() { pairEnd(); }
+        // ---- TV'nin donanım oynatıcısı: yalnızca Android TV'de canlı yayın. Kumanda, liste ve yazılar web arayüzünde kalır.
+        @JavascriptInterface
+        public boolean nvOk() { return tvMode(); }
+        @JavascriptInterface
+        public void nvPlay(final int id, final String url, final String opt) {
+            if (url == null || !url.matches("(?i)https?://.+") || !tvMode()) { js("window.onNv&&onNv(" + id + ",'err','BAD_URL')"); return; }
+            runOnUiThread(() -> {
+                try {
+                    if (nv == null) nv = new NativePlayer(MainActivity.this, w, ua);
+                    nv.play(id, url, new JSONObject(opt == null ? "{}" : opt));
+                } catch (Throwable e) { js("window.onNv&&onNv(" + id + ",'err','INIT')"); }
+            });
+        }
+        @JavascriptInterface
+        public void nvStop() { runOnUiThread(() -> { if (nv != null) nv.stop(); }); }
+        @JavascriptInterface
+        public void nvCmd(final String c, final double v) { runOnUiThread(() -> { if (nv != null) nv.cmd(c, v); }); }
+        @JavascriptInterface
+        public String nvInfo() { NativePlayer n = nv; return n == null ? "" : n.snap; }
         @JavascriptInterface
         public void dispMode(final int id) {
             runOnUiThread(() -> {
