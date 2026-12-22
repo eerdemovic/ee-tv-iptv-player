@@ -58,13 +58,45 @@ jobs:
         run: node tests/akicilik.js
       - name: Ekran hizi, secim kutulari ve cihaz raporu testi
         run: node tests/ekran.js
-      - name: Eski televizyon motoru uyumlulugu (Chromium 83)
-        run: |
-          node tests/eski.js
-          node tests/eski-motor.js /tmp/eski
-          for t in eski ekran akicilik tvui dilim; do ESKI=/tmp/eski node tests/$t.js || exit 1; done
+      - name: Uyumluluk kaynak denetimi
+        run: node tests/eski.js
       - name: Kurulum betigi sozdizimi
         run: bash -n proje.sh
+  # Televizyonlarin fabrikadan ciktigi eski WebView motorlari (Android 9-13)
+  motorlar:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        grup: [a11, a9-a10, a12-a13]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Playwright kur
+        run: |
+          npm install --no-save --no-package-lock playwright@1.49.1 hls.js@1.5.17 mpegts.js@1.8.0
+          npx playwright install --with-deps chromium
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Android 11 (Chromium 83)
+        if: matrix.grup == 'a11'
+        run: |
+          node tests/eski-motor.js /tmp/eski
+          for t in eski ekran akicilik tvui dilim; do ESKI=/tmp/eski node tests/$t.js || exit 1; done
+      - name: Android 9 ve 10 (Chromium 69, 74, 80)
+        if: matrix.grup == 'a9-a10'
+        run: |
+          node tests/eski-motor.js /tmp/m69 chrome-aws-lambda@1.6.3
+          node tests/eski-motor.js /tmp/m74 chrome-aws-lambda@1.13.0
+          node tests/eski-motor.js /tmp/m80 chrome-aws-lambda@2.1.1
+          node tests/motorlar.js /tmp/m69 /tmp/m74 /tmp/m80
+      - name: Android 12 ve 13 (Chromium 92, 106)
+        if: matrix.grup == 'a12-a13'
+        run: |
+          node tests/eski-motor.js /tmp/m92 @sparticuz/chromium@92.0.0
+          node tests/eski-motor.js /tmp/m106 @sparticuz/chromium@106.0.2
+          for m in m92 m106; do ESKI=/tmp/$m node tests/eski.js || exit 1; ESKI=/tmp/$m node tests/ekran.js || exit 1; done
   android:
     runs-on: ubuntu-latest
     permissions:
@@ -139,7 +171,7 @@ jobs:
           name: out-windows
           path: out/*
   release:
-    needs: [test, android, windows]
+    needs: [test, motorlar, android, windows]
     if: ${{ always() && github.ref == 'refs/heads/main' && needs.test.result == 'success' && needs.android.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
@@ -165,6 +197,7 @@ jobs:
 
           ### ✨ Bu sürümde
 
+          - **Android 9 ve 10 televizyonlar:** Uygulama artık fabrika yazılımıyla da açılır (önceden açılış ekranında kalıyordu)
           - **Eski yazılımlı televizyonlar:** Film ve dizi afişleri, detay sayfası, düğme ve yazı boşlukları artık doğru görünür
           - **Kumandayla ayar seçimi:** TAMAM tuşu seçenek listesini her televizyonda açar; yukarı/aşağı listenin içinde gezer
           - **Ekran hızı:** Yayının kare hızı doğrudan yayından okunur; ayar eski televizyonlarda da çalışır
