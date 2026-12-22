@@ -29,6 +29,11 @@ const TT='http://kullanici-gizli.test';
     const q=jsQR(new Uint8ClampedArray(k),296,296);ok(q&&q.data==u,'karekod okunuyor ve doğru adresi veriyor',q&&q.data);
     ok(await p.evaluate(()=>{const d=document.querySelector('#dlg'),r=d.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&document.querySelector('#prR').getBoundingClientRect().bottom<=innerHeight}),'pencere TV ekranına sığıyor');
     if(process.env.SS)await p.screenshot({path:process.env.SS+'-tv.png'});
+    // 960x540 ölçekli televizyonlar (en yaygın Android TV ölçeği): uzun dillerde ve en uzun adreste kaydırma çubuğu çıkmaz, adres bölünmez
+    const dar=await Promise.all(['fr','ru','es','ur'].map(async l=>{const x=await openApp(b,srv.url,{viewport:{width:960,height:540},init:`localStorage.setItem('eetv',JSON.stringify({lang:'${l}'}));window.AndroidBridge={isTv:()=>true,pairStart:()=>'http://192.168.100.200:65535/M88WWW',pairReply(){},pairStop(){}}`});
+      await until(x.p,()=>!document.querySelector('#intro'));await x.p.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());openDlg('menu');pushPg('tel')});await sleep(400);
+      const r=await x.p.evaluate(()=>{const d=document.querySelector('#dlg'),a=document.querySelector('#prU');return[!!document.querySelector('#prQ svg'),d.scrollHeight-d.clientHeight,Math.round(a.offsetHeight/parseFloat(getComputedStyle(a).fontSize)*10)/10,document.querySelector('#prT li').textContent.slice(0,8)]});await x.c.close();return r}));
+    ok(dar.every(r=>r[0]&&r[1]<=1&&r[2]<2),'960x540 televizyonda pencere kaydırmadan sığıyor',JSON.stringify(dar));
     // Telefon
     const tc=await b.newContext({viewport:{width:392,height:791},isMobile:true,hasTouch:true,deviceScaleFactor:2,locale:'tr-TR'}),t=await tc.newPage(),te=[];t.on('pageerror',e=>te.push(e.message));t.on('request',r=>{if(!r.url().startsWith(u.split('/').slice(0,3).join('/')))te.push('dış istek '+r.url())});
     await t.goto(u);ok(/Televizyonuna liste ekle/.test(await t.textContent('h1')),'telefonda sayfa açılıyor');await until(p,()=>/Telefon bağlandı/.test(document.querySelector('#prS').textContent));ok(true,'TV telefonun bağlandığını gösteriyor');

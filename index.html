@@ -589,6 +589,9 @@ body.zayif .cd:focus .ps{box-shadow:0 0 0 3px var(--a)}
 #prW{display:flex;align-items:center;flex-wrap:wrap}#prQ{flex:none;width:232px;height:232px;margin:4px 22px 10px 0;padding:0;border-radius:14px;background:#fff;overflow:hidden}[dir=rtl] #prQ{margin:4px 0 10px 22px}#prQ svg{display:block;width:100%;height:100%}#prQ.off{opacity:.15}
 #prT{flex:1 1 220px;min-width:0}#prT ol{margin:0 0 10px;padding-inline-start:20px;padding-left:20px;line-height:1.5}[dir=rtl] #prT ol{padding-left:0;padding-right:20px}#prT li{margin-bottom:6px}#prU{display:block;font-size:19px;letter-spacing:.02em;overflow-wrap:anywhere;color:var(--a)}
 #prS{margin:8px 0 2px;min-height:22px;font-weight:600}#prS.er{color:#ff8f8f}
+/* Karekod penceresi: adres tek satırda kalsın, 960x540 ölçekli televizyonlarda kaydırmadan sığsın */
+@media(min-width:760px){dialog.tel{width:720px;max-width:94vw}}
+@media(max-height:600px) and (min-width:700px){dialog.tel #prQ{width:210px;height:210px}dialog.tel #prT ol{font-size:17px;line-height:1.4;margin-bottom:6px}dialog.tel .note{margin:4px 0}}
 
 html.nv,html.nv body,html.nv #main,html.nv #stage,html.nv #grid,html.nv .slot{background:transparent!important}html.nv #app,html.nv .slot video{visibility:hidden!important}
 /* oynatıcı açıkken arkadaki sayfa hiç çizilmez (TV'de kare atlamasını azaltır; kaydırma konumu korunur) */
@@ -1234,7 +1237,7 @@ function prEnd(){TEL.busy=0;if(!TEL.u)try{AB.pairStop()}catch(e){}}
 const PT={main:'Ayarlar',menu:'Liste ekle',tel:'Telefondan ekle',m3u:'M3U bağlantısı',file:'M3U dosyası',xt:'Xtream Codes',other:'Gelişmiş',epg:'Program rehberi',pin:'Ebeveyn kilidi',buf:'Performans',hide:'Kategorileri gizle',gen:'Yedekleme ve genel',sub:'Altyazı',net:'Bağlantı (web proxy)',look:'Görünüm',app:'Hakkında ve güncelleme',lists:'Listelerim'};
 function perfSum(){const a=PERF.sw.map(x=>x.ms),av=a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):0;return{ready:PERF.ready,n:a.length,avg:av,best:a.length?Math.min(...a):0,last:a.length?a[a.length-1]:0}}
 function perfShow(){const e=$('#pfR');if(!e)return;const P=perfSum(),sn=v=>(v/1000).toFixed(1)+' s';e.innerHTML='<span>Açılış süresi</span>: '+(P.ready?sn(P.ready):'—')+(P.n?' · <span>Yayın açılışı (ilk görüntü)</span>: '+sn(P.avg)+' · <span>en iyi</span>: '+sn(P.best)+' ('+P.n+')':'')}
-function showPg(p){document.querySelectorAll('#dlg .pg').forEach(e=>e.hidden=e.id!='pg-'+p);$('#dT').textContent=PT[p]||'';$('#dBack').style.visibility=dStack.length>1?'visible':'hidden';$('#mTel').hidden=!prCan();if(p=='tel')prOpen();else prStop();
+function showPg(p){document.querySelectorAll('#dlg .pg').forEach(e=>e.hidden=e.id!='pg-'+p);$('#dT').textContent=PT[p]||'';$('#dBack').style.visibility=dStack.length>1?'visible':'hidden';$('#mTel').hidden=!prCan();$('#dlg').classList.toggle('tel',p=='tel');if(p=='tel')prOpen();else prStop();
 if(p=='buf')perfShow();if(p=='epg')$('#eU').value=S.epg;else if(p=='pin')$('#pin').value=S.pin;else if(p=='lists')renderLs();else if(p=='net'){$('#pxU').value=S.proxy;$('#pxS').textContent=PX()?(S.proxy?'Kendi proxy adresin kullanılıyor.':'Hazır proxy kullanılıyor.'):'Şu an proxy tanımlı değil.'}
 else if(p=='hide'){hdDraw()}
 else if(p=='buf'){$('#qCap').value=String(S.qcap||0);$('#perfM').value=S.perf||'auto';perfNote();hzNote();nvNote();abNote();$('#spdR').textContent=S.spd?'Son ölçüm: '+S.spd.toFixed(1)+' Mbps':''}
