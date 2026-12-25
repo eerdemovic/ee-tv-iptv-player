@@ -68,6 +68,10 @@ jobs:
         run: node tests/odak.js
       - name: Liste isleme bellegi ve siralama testi
         run: node tests/performans.js
+      - name: TV odak cercevesi testi
+        run: node tests/cerceve.js
+      - name: Liste yenileme testi
+        run: node tests/yenile.js
       - name: Uyumluluk kaynak denetimi
         run: node tests/eski.js
       - name: Kurulum betigi sozdizimi
@@ -94,7 +98,7 @@ jobs:
         if: matrix.grup == 'a11'
         run: |
           node tests/eski-motor.js /tmp/eski
-          for t in eski ekran akicilik tvui dilim liste odak performans; do ESKI=/tmp/eski node tests/$t.js || exit 1; done
+          for t in eski ekran akicilik tvui dilim liste odak performans cerceve yenile; do ESKI=/tmp/eski node tests/$t.js || exit 1; done
       - name: Android 9 ve 10 (Chromium 69, 74, 80)
         if: matrix.grup == 'a9-a10'
         run: |
@@ -265,6 +269,9 @@ jobs:
 
           ### ✨ Bu sürümde
 
+          - **Yuvarlak seçim çerçevesi:** Televizyonda seçili düğmenin çerçevesi artık kare değil, düğmenin kendi biçimini izler
+          - **Daha sakin açılış:** Listeler 24 saatte bir yenilenir; yalnızca kullandığın liste değişince ekran yeniden yüklenir
+          - **A-Z sıralama:** Çok büyük film listelerinde sıralarken oluşan donma giderildi
           - **Telefondan liste ekleme:** Android TV'de Liste ekle → Telefondan ekle bölümündeki karekodu telefonunla okut, listeni telefonda yaz ve televizyona gönder
           - **TV oynatıcısı (deneme):** Canlı yayını televizyonun kendi donanımı gösterir. Takılma veya titreme varsa Ayarlar → Gelişmiş → Performans → Canlı yayın oynatıcısı bölümünden aç
           - **Zayıf televizyonlar:** Film ve dizi sayfalarında gezinme hafifledi, yayın izlerken ekran kartına düşen yük azaltıldı
