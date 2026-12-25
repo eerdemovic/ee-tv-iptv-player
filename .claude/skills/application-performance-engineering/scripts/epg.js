@@ -1,0 +1,6 @@
+const {ac,rend,reset,until,sleep,epgXml}=require('./ortak');
+(async()=>{const [,,ch,gun,uz]=process.argv,E=epgXml(+ch,+gun,'Uzun açıklama metni burada yer alır ve program hakkında bilgi verir. '.repeat(+uz));const a=await ac(process.env.HTML||'index.html',{epg:E}),{p,srv}=a;
+await p.evaluate(async s=>{const c={s,u:'hesap1',p:'x'};await ingest({xt:c},'h1',{xt:c})},srv.url.replace(/\/$/,''));await sleep(9000);const b0=rend();
+await p.evaluate(()=>{window._g=[];let l=performance.now();const f=()=>{const n=performance.now();if(n-l>50)_g.push(Math.round(n-l));l=n;setTimeout(f,5)};f()});reset();
+const t=await p.evaluate(async u=>{S.epg=u;epg={};const t=performance.now();await loadEpg();const o={ms:Math.round(performance.now()-t)};await new Promise(r=>setTimeout(r,300));o.kilit=_g;o.kanal=Object.keys(epg).length;o.prog=Object.values(epg).reduce((x,y)=>x+y.length,0);const ids=new Set(ITEMS.filter(x=>x.k=='live').map(x=>x.id));o.eslesen=Object.keys(epg).filter(k=>ids.has(k)).length;return o},srv.url+'epg.xml');
+const pk=rend();await sleep(9000);const r=rend();console.log(`EPG ${(E.x.length/1048576).toFixed(0)} MB ${E.n} program:`,JSON.stringify(t),'önce',b0.rss.toFixed(0),'tepe',pk.hwm.toFixed(0),'sonra',r.rss.toFixed(0),a.errs.join('|'));await a.kap();process.exit()})().catch(e=>{console.log('HATA',e.message);process.exit(1)})
