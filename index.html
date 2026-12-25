@@ -1675,7 +1675,7 @@ const showY=n>=8&&ny>=n*.2&&dk.length>1,showG=n>=8&&ng>=n*.2&&gk.length>1;
 Y.innerHTML='<option value="">Tüm yıllar</option>'+dk.map(d=>`<option value="${d}">${d}–${String(+d+9).slice(2)}</option>`).join('');Y.value='';Y.style.display=showY?'':'none';
 G.innerHTML='<option value="">Tüm türler</option>'+gk.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('');G.value='';G.style.display=showG?'':'none'}
 function gridShow(){const s=$('#gSort').value,fy=$('#gYr').value,fg=$('#gGe').value;let a=GI.items;
-if(fy){const d=+fy;a=a.filter(x=>{const y=+yr(x);return y>=d&&y<d+10})}if(fg){const k=FOLD(fg);a=a.filter(x=>genres(x).some(g=>FOLD(g)==k))}if(s!='def'){a=a.slice();if(s=='new')a.sort((x,y)=>(y.t||0)-(x.t||0));else if(s=='rate')a.sort((x,y)=>(y.r||0)-(x.r||0));else if(s=='az')a.sort((x,y)=>dn(x).localeCompare(dn(y),'tr'));else if(s=='year')a.sort((x,y)=>(+yr(y)||0)-(+yr(x)||0))}
+if(fy){const d=+fy;a=a.filter(x=>{const y=+yr(x);return y>=d&&y<d+10})}if(fg){const k=FOLD(fg);a=a.filter(x=>genres(x).some(g=>FOLD(g)==k))}if(s!='def'){a=a.slice();if(s=='new')a.sort((x,y)=>(y.t||0)-(x.t||0));else if(s=='rate')a.sort((x,y)=>(y.r||0)-(x.r||0));else if(s=='az'){const c=new Intl.Collator('tr').compare;a.sort((x,y)=>c(dn(x),dn(y)))}else if(s=='year')a.sort((x,y)=>(+yr(y)||0)-(+yr(x)||0))}
 $('#gN').textContent=!a.length&&(fy||fg)?'Bu filtreye uyan içerik yok':a.length.toLocaleString('tr')+' içerik';vgSet($('#gGrid'),a,GI.opt.kc?'k':'p')}
 $('#gSort').onchange=gridShow;$('#gYr').onchange=gridShow;$('#gGe').onchange=gridShow;$('#gBack').onclick=()=>goBack();
 // ---- arama
