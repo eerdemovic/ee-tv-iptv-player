@@ -235,9 +235,10 @@ jobs:
         with:
           name: out-windows
           path: out/*
+  # Yalnizca dort kontrol de basariliysa yayinlar. Gecici bir GitHub sorununda: Actions > Re-run failed jobs
   release:
     needs: [test, motorlar, android, windows]
-    if: ${{ always() && github.ref == 'refs/heads/main' && needs.test.result == 'success' && needs.android.result == 'success' }}
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
