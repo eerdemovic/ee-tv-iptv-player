@@ -2033,7 +2033,7 @@ cat > desktop/package.json <<'EEOF'
   "build": {
     "appId": "com.eetv.app",
     "productName": "EE TV",
-    "files": ["main.js", "preload.js", "index.html", "hls.min.js", "mpegts.js", "fonts/**", "build/icon.png"],
+    "files": ["main.js", "preload.js", "index.html", "watchparty.js", "partyui.js", "hls.min.js", "mpegts.js", "fonts/**", "build/icon.png"],
     "win": { "target": ["portable", "nsis"], "icon": "build/icon.png" },
     "portable": { "artifactName": "EE-TV.exe" },
     "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "artifactName": "EE-TV-Setup.exe" }
@@ -2827,10 +2827,12 @@ AABJRU5ErkJggg==
 EEOF
 cp index.html app/src/main/assets/index.html
 cp index.html desktop/index.html
+cp watchparty.js partyui.js app/src/main/assets/
+cp watchparty.js partyui.js desktop/
 mkdir -p app/src/main/assets/fonts desktop/fonts && cp fonts/*.woff2 app/src/main/assets/fonts/ 2>/dev/null && cp fonts/*.woff2 desktop/fonts/ 2>/dev/null || true
 esc() { printf '%s' "$1" | sed 's/[&|\\]/\\&/g'; }
-R_URL=$(esc "${REPORT_URL:-}"); P_URL=$(esc "${PROXY_URL:-}")
-sed -i "s|__REPO__|${GITHUB_REPOSITORY:-}|g;s|__TELEGRAM__|${TELEGRAM:-}|g;s|__BUILD__|${GITHUB_RUN_NUMBER:-0}|g;s|__REPORT__|${R_URL}|g;s|__PROXY__|${P_URL}|g" app/src/main/assets/index.html desktop/index.html
+R_URL=$(esc "${REPORT_URL:-}"); P_URL=$(esc "${PROXY_URL:-}"); W_URL=$(esc "${PARTY_URL:-}")
+sed -i "s|__REPO__|${GITHUB_REPOSITORY:-}|g;s|__TELEGRAM__|${TELEGRAM:-}|g;s|__BUILD__|${GITHUB_RUN_NUMBER:-0}|g;s|__REPORT__|${R_URL}|g;s|__PROXY__|${P_URL}|g;s|__PARTY__|${W_URL}|g" app/src/main/assets/index.html desktop/index.html
 sed -i "s|\"version\": \"1.0.0\"|\"version\": \"0.${GITHUB_RUN_NUMBER:-0}.0\"|" desktop/package.json
 # Oynatıcı kütüphaneleri: sürüm ve içerik sabit. Özet tutmazsa sıradaki kaynağa geçilir, hiçbiri tutmazsa derleme durur.
 indir() { # hedef sha256 adres...

@@ -1,0 +1,24 @@
+# EE TV birlikte izleme aktarıcısı. Video, liste adresi veya hesap bilgisi buradan geçmez.
+name = "eetv-party"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
+
+[observability]
+enabled = false
+
+# Kod denemeye ve oda yağmuruna karşı: IP başına dakikada 20 bağlantı/oda (odaya ulaşmadan, Worker'da)
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "7001"
+  [ratelimits.simple]
+  limit = 20
+  period = 60

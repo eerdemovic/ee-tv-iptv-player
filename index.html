@@ -56,7 +56,7 @@ dialog::backdrop{background:#000b}
 h4{font-size:13px;color:var(--a);margin:14px 0 6px;font-weight:600}
 .row{display:flex;gap:6px;margin-bottom:8px;align-items:center}
 .note{color:var(--m);font-size:12.5px;margin:4px 0 8px}
-.pg[hidden]{display:none}
+.pg[hidden],.mi[hidden]{display:none}
 .mi{display:flex;align-items:center;gap:14px;width:100%;min-height:58px;text-align:left;padding:11px 16px;margin:0;border:0;border-radius:0;background:transparent}
 .mi+.mi{box-shadow:inset 0 1px 0 var(--b)}
 .mi:hover{background:rgba(255,255,255,.045)}.mi:focus-visible{background:rgba(255,255,255,.045)}.mi:active{background:rgba(255,255,255,.07)}
@@ -667,7 +667,7 @@ out.push('[style*="gap:8px"]>*:not(:last-child),[style*="gap:8px"]>input:first-c
 <dialog id="dlg">
 <div class="dh"><button class="ghost" id="dBack" aria-label="Geri">‹</button><h3 id="dT">Liste ekle</h3><button class="ghost" id="dX" aria-label="Kapat">✕</button></div>
 <div class="pg" id="pg-main" hidden>
-<div class="mg"><button class="mi" data-p="lists"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></i><span><b>Listelerim</b><small>Güncelle, düzenle</small></span><em></em></button><button class="mi" data-p="menu"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></i><span><b>Liste ekle</b><small>M3U veya Xtream</small></span><em></em></button><button class="mi" data-act="acc"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></i><span><b>Hesabım</b><small>Abonelik bilgisi</small></span><em></em></button><button class="mi" data-act="dls"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></i><span><b>İndirilenler</b></span><em></em></button></div>
+<div class="mg"><button class="mi" data-p="lists"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></i><span><b>Listelerim</b><small>Güncelle, düzenle</small></span><em></em></button><button class="mi" data-p="menu"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></i><span><b>Liste ekle</b><small>M3U veya Xtream</small></span><em></em></button><button class="mi" data-act="acc"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></i><span><b>Hesabım</b><small>Abonelik bilgisi</small></span><em></em></button><button class="mi" data-act="dls"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></i><span><b>İndirilenler</b></span><em></em></button><button class="mi" data-act="pty" id="mPty" hidden><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.5"/><path d="M2.5 20c1-4 3.500-5.500 6.500-5.500s5.500 1.500 6.500 5.500M16 6a3 3 0 0 1 0 6M18 14.500c2 .600 3 2.300 3.500 5"/></svg></i><span><b>Birlikte izle</b><small>Arkadaşlarınla aynı anda</small></span><em></em></button></div>
 <div class="mg"><button class="mi" data-p="look"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg></i><span><b>Görünüm</b><small>Dil, tema ve renk</small></span><em></em></button><button class="mi" data-p="pin"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></i><span><b>Ebeveyn kilidi</b></span><em></em></button><button class="mi" data-p="epg"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></i><span><b>Program rehberi</b></span><em></em></button></div>
 <div class="mg"><button class="mi" data-p="other"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></i><span><b>Gelişmiş</b><small>Performans, altyazı, yedek</small></span><em></em></button><button class="mi" data-p="app"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></i><span><b>Hakkında ve güncelleme</b><small id="appSub"></small></span><em></em></button></div></div>
 <div class="pg" id="pg-menu" hidden>
@@ -740,6 +740,9 @@ const PERF={ready:0,sw:[]};
 const ERRS=[];function logErr(m){m=mask(m).slice(0,200);ERRS.push(new Date().toLocaleTimeString('tr')+' '+m);if(ERRS.length>12)ERRS.shift()}
 addEventListener('error',e=>logErr((e.message||'hata')+' @'+(e.lineno||'')));addEventListener('unhandledrejection',e=>logErr('promise: '+((e.reason&&e.reason.message)||e.reason)));
 const REPORT='__REPORT__',PROXY0='__PROXY__';
+// Birlikte izleme: sunucu adresi derlemede tanımlı değilse özellik hiç görünmez ve dosyaları yüklenmez
+if(!window.PARTY_URL)window.PARTY_URL=(u=>/^https:\/\//.test(u)?u:'')('__PARTY__');
+function openParty(){const L=f=>new Promise((a,b)=>{const s=document.createElement('script');s.src=f;s.onload=a;s.onerror=b;document.head.append(s)});if(window.PTY)return PTY.ac();if(openParty.b)return;openParty.b=1;L('watchparty.js').then(()=>L('partyui.js')).then(()=>PTY.ac()).catch(()=>toast('Birlikte izleme açılamadı')).then(()=>{openParty.b=0})}
 if(!window.AndroidBridge&&!window.EEDesktop){const v=document.querySelector('meta[name=viewport]');v.content=v.content.replace(/,?\s*(maximum-scale|user-scalable)=[^,]*/g,'')} // web: yakınlaştırma serbest
 let RH=56,TV=false,MOB=false,TOUCH=false,full=false,tz='list',sIdx=0,lIdx=0,scr='home',dStack=[],dlC=null,order=[],itemsReady=false,lastTouch=0,sbLangCur='';const AB=window.AndroidBridge,body=document.body,REPO='__REPO__',TG='__TELEGRAM__';
 let S;try{S=JSON.parse(localStorage.getItem('eetv')||'{}')||{}}catch(e){S={}}
@@ -1018,7 +1021,7 @@ s.tg.textContent=c.n;s.q='<option value="-1">Otomatik</option>';if(s==A()){$('#s
 s._ps=performance.now();$('#sSp').value='1';v.playbackRate=1;v.muted=mut;v.autoplay=false;s.st=[];s.t0=Date.now();s.lv=null;s.up=false;
 clearTimeout(s.wt);v.onwaiting=()=>{midWait(s,c);if(!v.seeking&&s.t0&&Date.now()-s.t0>4000)(s.st=s.st||[]).push(Date.now());clearTimeout(s.wt);s.wt=setTimeout(()=>{if(s.cur==c&&!v.paused&&v.readyState<3){toast('Yayın yeniden başlatılıyor…');play(c,slots.indexOf(s))}},S.spd&&S.spd<3?30000:15000)};v.onplaying=()=>{clearTimeout(s.wt);clearTimeout(s.wl);s.d.classList.remove('loading','mid');if(s._ps){const p0=s._ps,k=c.k;s._ps=0;const rec=()=>{PERF.sw.push({k,ms:Math.round(performance.now()-p0)});if(PERF.sw.length>10)PERF.sw.shift()};v.requestVideoFrameCallback?v.requestVideoFrameCallback(rec):rec()}};v.onloadedmetadata=()=>{const p=S.pos[c.key];if(c.k!='live'&&p&&p<v.duration-60)v.currentTime=p;if(s==A())tracks()};
 s.cands=cands(c);s.ci=-1;s.bad='';nextCand(s,c,had?250:0);
-tracks();info();dlBtn();reportPip();favBtn();clearTimeout(window._pT);window._pT=setTimeout(paint,600)}
+if(window.PTY&&s==A())PTY.play(c);tracks();info();dlBtn();reportPip();favBtn();clearTimeout(window._pT);window._pT=setTimeout(paint,600)}
 // ===== Akıllı yayın motoru: hls.js -> MPEG-TS (mpegts.js) -> yerleşik oynatıcı -> harici oynatıcı
 function v_off(v){v.onerror=null;v.removeAttribute('src');try{v.load()}catch(e){}}
 const hostOf=u=>{try{return new URL(u).host}catch(e){return''}};
@@ -1270,9 +1273,9 @@ if(TV)setTimeout(()=>{const f=[...$('#pg-'+p).querySelectorAll('button,input,sel
 function pushPg(p){if(p=='menu2'){dStack=[];p='menu'}dStack.push(p);showPg(p)}
 function openDlg(p){dStack=[p];showPg(p);if(!$('#dlg').open)$('#dlg').showModal()}
 function dlgBack(){if(dStack.length>1){dStack.pop();showPg(dStack[dStack.length-1])}else $('#dlg').close()}
-document.querySelectorAll('#dlg [data-p]').forEach(b=>b.onclick=()=>pushPg(b.dataset.p));document.querySelectorAll('#dlg [data-act]').forEach(b=>b.onclick=()=>{$('#dlg').close();const a=b.dataset.act;if(a=='acc')showAcc();else if(a=='dls'){goPage('my');setTimeout(()=>{const l=$('#dlList');if(l){l.scrollIntoView({block:'start',behavior:'smooth'});if(TV){const f=l.querySelector('button');f&&f.focus()}}else toast('Henüz indirme yok',2500)},260)}else if(a=='rep')openRp();else if(a=='dev')openDv();else if(a=='tg'){const u=tgUrl();u&&openExt(u)}});
+document.querySelectorAll('#dlg [data-p]').forEach(b=>b.onclick=()=>pushPg(b.dataset.p));document.querySelectorAll('#dlg [data-act]').forEach(b=>b.onclick=()=>{$('#dlg').close();const a=b.dataset.act;if(a=='acc')showAcc();else if(a=='dls'){goPage('my');setTimeout(()=>{const l=$('#dlList');if(l){l.scrollIntoView({block:'start',behavior:'smooth'});if(TV){const f=l.querySelector('button');f&&f.focus()}}else toast('Henüz indirme yok',2500)},260)}else if(a=='pty')openParty();else if(a=='rep')openRp();else if(a=='dev')openDv();else if(a=='tg'){const u=tgUrl();u&&openExt(u)}});
 $('#dBack').onclick=dlgBack;$('#dX').onclick=()=>$('#dlg').close();$('#dlg').addEventListener('close',()=>{dStack=[];prStop()});
-$('#appSub').textContent=PLAT=='web'?'Web sürümü':'Sürüm '+vTx(VER);
+$('#mPty').hidden=!window.PARTY_URL;$('#appSub').textContent=PLAT=='web'?'Web sürümü':'Sürüm '+vTx(VER);
 // ===== Yön tuşlarıyla (TV) en yakın öğeye geç
 function spatial(k,els){const f=document.activeElement;if(els.indexOf(f)<0){els[0]&&els[0].focus();return}
 const r=f.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=null,bd=1e9;

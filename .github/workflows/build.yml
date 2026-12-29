@@ -11,6 +11,8 @@ env:
   # Asagidakiler GitHub > Settings > Secrets and variables > Actions > Variables sekmesinden girilir (bos kalabilir)
   REPORT_URL: ${{ vars.REPORT_URL }}
   PROXY_URL: ${{ vars.PROXY_URL }}
+  # Birlikte izleme sunucusu (party/ klasoru). Bossa ozellik uygulamada gorunmez.
+  PARTY_URL: ${{ vars.PARTY_URL }}
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -114,6 +116,23 @@ jobs:
           node tests/eski-motor.js /tmp/m92 @sparticuz/chromium@92.0.0
           node tests/eski-motor.js /tmp/m106 @sparticuz/chromium@106.0.2
           for m in m92 m106; do ESKI=/tmp/$m node tests/eski.js || exit 1; ESKI=/tmp/$m node tests/ekran.js || exit 1; done
+  # Birlikte izleme sunucusu ve iki tarayiciyla uctan uca deneme. Ozellik henuz acik degil; yayini durdurmaz.
+  party:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.49.1 hls.js@1.5.17 mpegts.js@1.8.0 wrangler@4.177.0
+          timeout 240 npx playwright install --with-deps chromium
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - run: |
+          export WRANGLER="$PWD/node_modules/.bin/wrangler"
+          node tests/party.js
+          node tests/partyui.js
   # Gercek Android TV (Android 11) oykunucusunde TV oynaticisi ve telefondan ekleme. Yayinlamayi durdurmaz.
   tv:
     runs-on: ubuntu-latest

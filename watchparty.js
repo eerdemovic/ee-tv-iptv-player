@@ -1,5 +1,4 @@
-// EE TV — Watch Party temeli (Faz 4). Yalnızca sahte (mock) aktarımla test edilir; uygulamaya henüz bağlı değildir.
-// Gerçek sunucu/WebSocket, sohbet ve arayüz Faz 5+ kapsamındadır.
+// EE TV — Birlikte izleme çekirdeği. Sunucu: party/worker.js · Arayüz: partyui.js · Sohbet yoktur.
 //
 // Güvenlik kuralı: IPTV hesap bilgisi, liste adresi, yayın adresi veya token hiçbir katılımcıya / aktarıma gönderilmez.
 // İçerik yalnızca ContentIdentity (tür, ad, yıl, sezon/bölüm, tvg-id) ile tanımlanır; her mesaj gönderilmeden önce denetlenir.
@@ -21,6 +20,8 @@ function findSecret(o,path='msg'){if(o==null)return null;if(typeof o=='string'){
 function identityOf(x){if(!x||!x.k)throw new Error('içerik yok');
   let title=String(x.meta&&x.meta.title||x.title||x.n||'').trim(),year=String(x.y||'').slice(0,4);
   const ym=/[\[(]?\b((?:19|20)\d\d)\b[\])]?\s*$/.exec(title);if(ym&&ym.index>1){if(!year)year=ym[1];title=title.slice(0,ym.index).trim()}
+  // Kalite etiketi adın parçası değildir ("Film HD (2020)" ile "Film (2020)" aynı içerik)
+  for(let i=0;i<3;i++){const t=title.replace(/\s*[\[(]?\b(4K|UHD|FHD|HD|SD|HEVC|H265|1080P|720P|MULTI ?SUB|DUAL)\b[\])]?\s*$/i,'').trim();if(t==title||!t)break;title=t}
   const id={v:1,kind:x.k,title:title.slice(0,120),year:/^\d{4}$/.test(year)?year:''};
   if(x.k=='live'&&x.id)id.tvgId=String(x.id).slice(0,80);
   if(x.meta){id.season=+x.meta.season||0;id.episode=+x.meta.ep||0}
@@ -58,7 +59,7 @@ function makeEvent(type,room,senderId,payload={},now=Date.now()){return{type,roo
 function clockSample(t0,t1,t2,t3){return{offset:((t1-t0)+(t2-t3))/2,rtt:(t3-t0)-(t2-t1)}}
 // En düşük gecikmeli örneklerin ortancası: ağdaki tek tük gecikmeleri yok sayar
 function clockEstimate(samples){if(!samples.length)return{offset:0,rtt:0};const s=samples.slice().sort((a,b)=>a.rtt-b.rtt).slice(0,Math.max(1,Math.ceil(samples.length/2)));const o=s.map(x=>x.offset).sort((a,b)=>a-b);return{offset:o[Math.floor(o.length/2)],rtt:s[0].rtt}}
-const SYNC={tolerance:.25,softMax:3,gain:.25,minRate:.92,maxRate:1.08};
+const SYNC={tolerance:.25,softMax:3,gain:.25,minRate:.92,maxRate:1.08,cooldown:6000};
 // Ev sahibinin durumuna göre beklenen konum (sn). hostTs ev sahibinin saatinde, offset = ev sahibi saati − yerel saat
 function expectedPosition(st,localNow,offset){const hostNow=localNow+offset;return st.playbackState=='playing'?st.playbackPosition+Math.max(0,hostNow-st.updatedAt)/1000:st.playbackPosition}
 function syncAction(st,local,localNow,offset,cfg=SYNC){const exp=expectedPosition(st,localNow,offset),drift=local.position-exp,ad=Math.abs(drift);const a={drift,expected:exp};
@@ -69,7 +70,7 @@ function syncAction(st,local,localNow,offset,cfg=SYNC){const exp=expectedPositio
   a.rate=1;a.seek=exp;return a}
 
 // ---------- Aktarım arayüzü ve sahte aktarım
-// SyncTransport: { send(msg), onMessage(cb), close() }. Gerçek (WebSocket) aktarım Faz 5'te yazılacak.
+// SyncTransport: { send(msg), onMessage(cb), close() }
 class SyncTransport{constructor(){this._h=[]}onMessage(cb){this._h.push(cb)}_emit(m){this._h.forEach(h=>{try{h(m)}catch(e){}})}send(){throw new Error('uygulanmadı')}close(){}}
 // Gecikme, titreme, kayıp, çift gönderim ve sıra bozulması üretebilen deterministik sahte ağ
 function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
@@ -81,6 +82,20 @@ class MockHub{constructor(o={}){this.o=Object.assign({latency:40,jitter:0,drop:0
   // Sanal zamanı ilerletir ve zamanı gelen mesajları teslim eder
   advance(ms){const end=this.now+ms;for(;;){this.q.sort((a,b)=>a.at-b.at);const m=this.q[0];if(!m||m.at>end)break;this.q.shift();this.now=m.at;m.to._emit(JSON.parse(m.s))}this.now=end}}
 class MockTransport extends SyncTransport{constructor(hub){super();this.hub=hub;this.closed=false}send(msg){if(this.closed)throw new Error('kapalı');this.hub.deliver(this,msg)}close(){this.closed=true;this.hub.peers.delete(this)}}
+
+// Gerçek aktarım: party/worker.js sunucusuna WebSocket. Kopunca artan aralıkla yeniden bağlanır; kesin ret kodlarında durur.
+const FINAL={4001:'hello',4003:'anahtar',4004:'yok',4008:'dolu',4009:'yeni',4029:'hiz',1007:'json',1009:'boyut'};
+class WSTransport extends SyncTransport{constructor({url,code,key='',name='',onCtl=()=>{},onStatus=()=>{},WS=typeof WebSocket!='undefined'?WebSocket:null}){super();Object.assign(this,{url:url.replace(/^http/,'ws').replace(/\/+$/,''),code,key,name,onCtl,onStatus,WS,closed:false,n:0,up:false});this._open()}
+  _open(){if(this.closed)return;this.onStatus('baglaniyor');const w=this.w=new this.WS(this.url+'/room/'+this.code);let beat=null,son=0;
+    w.onopen=()=>{son=Date.now();w.send(JSON.stringify({t:'hello',key:this.key||undefined,name:this.name}));beat=setInterval(()=>{if(Date.now()-son>65000){w.onclose({code:1006});try{w.close()}catch(e){}return}try{w.send('p')}catch(e){}},25000)};
+    w.onmessage=e=>{son=Date.now();if(w!==this.w||e.data=='q')return;let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.t){if(m.t=='welcome'){this.n=0;this.up=true;this.onStatus('bagli')}this.onCtl(m)}else this._emit(m)};
+    w.onclose=e=>{clearInterval(beat);if(w!==this.w)return;this.w=null;this.up=false;if(this.closed)return;if(FINAL[e.code]){this.closed=true;this.onStatus('kapandi',FINAL[e.code]);return}
+      this.onStatus('koptu');this.tm=setTimeout(()=>this._open(),Math.min(15000,1000*Math.pow(2,this.n++))+Math.random()*500)}}
+  send(m){if(this.up&&this.w&&this.w.readyState==1)this.w.send(JSON.stringify(m))}
+  close(){this.closed=true;clearTimeout(this.tm);const w=this.w;this.w=null;if(w)try{w.close(1000)}catch(e){}}}
+// Oda kurar: {code,key}. key yalnızca ev sahibinin cihazında, oturum boyunca tutulur.
+async function createRemoteRoom(url,f=fetch){const r=await f(url.replace(/\/+$/,'')+'/room',{method:'POST'});if(!r.ok)throw new Error(r.status==429?'rate':'HTTP '+r.status);const j=await r.json();if(!/^[A-Z2-9]{8}$/.test(j.code)||!j.key)throw new Error('yanıt');return j}
+const normCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 
 // ---------- Oynatıcı bağdaştırıcısı
 // Gerçek <video> için; testte aynı arayüze sahip sahte oynatıcı kullanılır.
@@ -95,6 +110,13 @@ class WatchPartyManager{
   _send(type,payload){const ev=makeEvent(type,this.room,this.userId,payload,this.clock());const bad=findSecret(ev);if(bad){this.stats.blocked++;throw new Error('gizli bilgi içeren mesaj gönderilmedi: '+bad)}this.transport.send(ev);return ev}
   create(){this.room=createRoom(this.userId,this.clock());this.lastSeq=0;return this.room}
   join(roomId){this.room={v:1,roomId,hostId:null,participants:[],currentContent:null,playbackPosition:0,playbackState:'idle',seq:0,updatedAt:this.clock(),createdAt:this.clock()};this._send('join',{});this.ping()}
+  // Sunucu kimliği verdi (ilk bağlantı ya da yeniden bağlanma)
+  attach({id,host,hostId,code}){this.userId=id;this.samples=[];
+    if(host){if(!this.room){this.create();this.room.roomId='room_'+code}Object.assign(this.room,{hostId:id,participants:[{id,joinedAt:this.clock(),lastSeen:this.clock()}]});this.heartbeat()}
+    else if(hostId)this.join('room_'+code);else{const r=this.room;this.join('room_'+code);if(r)this.room.currentContent=r.currentContent}}
+  // Ev sahibi değişti ya da yeniden bağlandı: durum yeni kimlikten yeniden istenir
+  hostChanged(id){if(this.isHost||!this.room||this.room.hostId==id)return;this.room.hostId=null;this.lastSeq=0;this.samples=[];if(id){this._send('join',{});this.ping()}}
+  buffering(){this._need();if(this.room.playbackState!='playing')return;this.room.playbackState='buffering';this.heartbeat()}
   leave(){if(this.room)this._send('leave',{});this.room=null}
   // --- ev sahibi kontrolleri
   _need(){if(!this.isHost)throw new Error('yalnızca ev sahibi kontrol eder')}
@@ -112,8 +134,8 @@ class WatchPartyManager{
     if(findSecret(m)){this.stats.rejected++;return}
     const now=this.clock();
     if(m.type=='ping'){if(this.isHost)this._send('pong',{t0:m.payload.t0,t1:now,t2:this.clock(),to:m.senderId});return}
-    if(m.type=='pong'){if(m.payload.to!=this.userId)return;this.samples.push(clockSample(m.payload.t0,m.payload.t1,m.payload.t2,now));if(this.samples.length>9)this.samples.shift();this.offset=clockEstimate(this.samples).offset;return}
-    if(m.type=='join'){if(this.isHost){if(!this.room.participants.some(p=>p.id==m.senderId)){if(this.room.participants.length>=50)return;this.room.participants.push({id:m.senderId,joinedAt:now,lastSeen:now})}this._send('room',{room:Object.assign({},this.room,{participants:this.room.participants.map(p=>({id:p.id}))})})}return}
+    if(m.type=='pong'){if(m.payload.to!=this.userId)return;this.samples.push(clockSample(m.payload.t0,m.payload.t1,m.payload.t2,now));if(this.samples.length>9)this.samples.shift();this.offset=clockEstimate(this.samples).offset;if(this.samples.length<4)this.ping();else if(this.samples.length==4)this.apply();return}
+    if(m.type=='join'){if(this.isHost){if(!this.room.participants.some(p=>p.id==m.senderId)){if(this.room.participants.length>=50)return;this.room.participants.push({id:m.senderId,joinedAt:now,lastSeen:now})}this._send('room',{to:m.senderId,room:Object.assign({},this.room,{participants:this.room.participants.map(p=>({id:p.id}))})})}return}
     if(m.type=='leave'){if(this.isHost)this.room.participants=this.room.participants.filter(p=>p.id!=m.senderId);return}
     if(m.type=='room'){if(this.isHost||this.room.hostId)return;const r=m.payload.room;if(validateRoom(Object.assign({},r,{participants:r.participants||[]})).filter(e=>e!='zaman').length)return;this.room.hostId=r.hostId;if(m.senderId!=r.hostId){this.room.hostId=null;return}
       this.lastSeq=r.seq;Object.assign(this.room,{currentContent:r.currentContent,playbackPosition:r.playbackPosition,playbackState:r.playbackState,updatedAt:r.updatedAt,seq:r.seq});if(r.currentContent)this._content(r.currentContent);this.apply();return}
@@ -123,14 +145,22 @@ class WatchPartyManager{
       this.lastSeq=m.seq;const p=m.payload||{};
       if(m.type=='load'){Object.assign(this.room,{currentContent:p.content,playbackPosition:0,playbackState:'paused',updatedAt:m.ts});this._content(p.content);return}
       if(m.type=='state'&&p.content&&JSON.stringify(p.content)!==JSON.stringify(this.room.currentContent)){this.room.currentContent=p.content;this._content(p.content)}
-      Object.assign(this.room,{playbackPosition:+p.pos||0,updatedAt:+p.at||m.ts,playbackState:m.type=='play'?'playing':m.type=='pause'?'paused':(p.state||this.room.playbackState)});this.apply()}}
-  _content(id){const r=resolveLocal(id,this.catalog());this.local=null;this.pending=null;
+      Object.assign(this.room,{playbackPosition:+p.pos||0,updatedAt:+p.at||m.ts,playbackState:m.type=='play'?'playing':m.type=='pause'?'paused':(STATES.includes(p.state)?p.state:this.room.playbackState)});this.apply()}}
+  _content(id){const n=this._cn=(this._cn||0)+1;this.local=null;this.pending=null;const c=this.catalog(id);if(c&&c.then)c.then(a=>{if(n==this._cn&&this.room)this._found(id,a)},()=>{if(n==this._cn)this._found(id,[])});else this._found(id,c)}
+  _found(id,cat){const r=resolveLocal(id,cat);
     if(r.status=='ok'){this.local=r.item;this.onEvent({type:'content',item:r.item,confirmed:false})}
     else if(r.status=='confirm'){this.pending=r;this.onEvent({type:'confirm-needed',identity:id,candidate:identityOf(r.item),score:r.match.score})}
     else this.onEvent({type:'content-missing',identity:id})}
   // Konukta: ev sahibinin durumuna yaklaş
-  apply(){if(this.isHost||!this.room||!this.room.currentContent||!this.local)return null;const a=syncAction(this.room,{position:this.player.position()},this.clock(),this.offset);
-    if(a.seek!=null)this.player.seek(a.seek);this.player.rate(a.rate);if(a.play&&this.player.paused())this.player.play();else if(!a.play&&!this.player.paused())this.player.pause();return a}}
+  apply(){if(this.isHost||!this.room||!this.room.currentContent||!this.local||!this.room.hostId)return null;
+    // Canlı yayında sağlayıcıların gecikmesi farklıdır, ortak zaman çizgisi yoktur: yalnızca kanal eşlenir
+    if(this.room.currentContent.kind=='live')return{live:true};
+    // Saat farkı ölçülmeden oynarken konum düzeltilmez: yanlış saat birkaç saniyelik hatalı atlama yaptırır
+    if(!this.samples.length&&this.room.playbackState=='playing'){if(this.player.paused())this.player.play();return{wait:true}}
+    const now=this.clock(),a=syncAction(this.room,{position:this.player.position()},now,this.offset,this.corr?Object.assign({},SYNC,{tolerance:.1}):SYNC);
+    // Oynarken art arda atlama yok: yavaş cihaz atladıktan sonra tamponunu doldurabilsin
+    if(a.seek!=null&&a.play){if(this.lastSeek!=null&&now-this.lastSeek<SYNC.cooldown){a.held=true;delete a.seek}else this.lastSeek=now}
+    this.corr=a.rate!=1;if(a.seek!=null)this.player.seek(a.seek);this.player.rate(a.rate);if(a.play&&this.player.paused())this.player.play();else if(!a.play&&!this.player.paused())this.player.pause();return a}}
 
-return{identityOf,matchIdentity,resolveLocal,similarity,createRoom,validateRoom,makeEvent,findSecret,clockSample,clockEstimate,expectedPosition,syncAction,SYNC,SyncTransport,MockHub,MockTransport,videoAdapter,WatchPartyManager,HOST_ONLY};
+return{identityOf,matchIdentity,resolveLocal,similarity,createRoom,validateRoom,makeEvent,findSecret,clockSample,clockEstimate,expectedPosition,syncAction,SYNC,SyncTransport,MockHub,MockTransport,WSTransport,createRemoteRoom,normCode,videoAdapter,WatchPartyManager,HOST_ONLY};
 });
