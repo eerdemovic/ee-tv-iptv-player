@@ -3,7 +3,8 @@ Yalnızca eşitleme mesajlarını ileten küçük bir Cloudflare Worker. Video, 
 
 ## Kurulum (terminal gerekmez)
 1. Cloudflare → Workers & Pages → Create application → GitHub → bu depoyu seç.
-2. Ad: `eetv-party` · Git branch: kodun bulunduğu dal · Root directory: `party` · Build command: boş · Deploy command: `npx wrangler deploy` → Save and Deploy.
+2. Ad: `eetv-party` · Build command: boş · Deploy command: `npx wrangler deploy` · Root directory: `party` → Save and Deploy.
+   Kod `main` dalında değilse ilk kurulum hata verir: Settings → Build → Branch control altında dalı seç, sonraki gönderimde kurulur.
 3. Çıkan `https://eetv-party.….workers.dev` adresini GitHub'da Settings → Secrets and variables → Actions → Variables altında `PARTY_URL` olarak ekle. Sonraki derlemede özellik görünür.
 
 Seçilen dala yapılan her gönderim sunucuyu yeniden kurar. Birleştirdikten sonra dalı `main` yap.
