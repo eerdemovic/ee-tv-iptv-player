@@ -6,6 +6,10 @@
 const ALPHA='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // karışan karakterler yok (0/O, 1/I/L)
 const LIM={peers:8,msg:4096,rate:10,burst:25,life:12*36e5,empty:15*6e4,hello:1e4,code:8};
 const HOST=new Set(['load','play','pause','seek','state','room','pong']),GUEST=new Set(['join','ping','leave']);
+// Sohbet: k 'e' = emoji sırası, 'h' = hazır mesaj sırası (alıcının dilinde gösterilir), 'm' = yazı. Kaydedilmez, yalnızca o an bağlı olanlara gider
+const SAY={e:8,h:6,len:200,rate:1.5,burst:6};
+const say=m=>{if(m.k=='e'||m.k=='h')return Number.isInteger(m.v)&&m.v>=0&&m.v<SAY[m.k]?m.v:null;if(m.k!='m'||typeof m.v!='string')return null;
+  const s=[...m.v.replace(/[\p{Cc}\p{Cs}\u2028\u2029\u202a-\u202e\u2066-\u2069]+/gu,' ').trim()].slice(0,SAY.len).join('');return s||null};
 const SECRET=[/\b[a-z][a-z0-9+.-]*:\/\//i,/\b(user(?:name)?|pass(?:word)?|pwd|token|api_?key|auth)\s*[=:]/i,/\/(live|movie|series|timeshift)\/[^/\s]+\/[^/\s]+\//i];
 function secret(o,d=0){if(o==null)return false;if(d>8)return true;if(typeof o=='string')return SECRET.some(r=>r.test(o));if(typeof o!='object')return false;
   return Object.keys(o).some(k=>/^(u|src|stream|user|xt|list|li)$/i.test(k)||/url|pass|token|cred|username/i.test(k)||secret(o[k],d+1))}
@@ -44,7 +48,9 @@ export class Room extends DurableObject{
   // Alarm: süresi dolan ya da boş kalan oda silinir; kendini tanıtmayan bağlantı kapatılır
   async alarm(){const r=await this.c.storage.get('r'),n=Date.now();if(!r)return;this.all().forEach(x=>{if(!x.a.id&&!x.a.out&&x.a.at+LIM.hello<=n)this.bye(x.w,4001,'hello')});
     if(r.end<=n||!this.all().some(x=>!x.a.out)){this.all().forEach(x=>this.bye(x.w,4004,'yok'));await this.c.storage.deleteAlarm();await this.c.storage.deleteAll();return}await this.next()}
-  ok(w){const n=Date.now();let b=this.b.get(w);if(!b)this.b.set(w,b={k:LIM.burst,t:n});b.k=Math.min(LIM.burst,b.k+(n-b.t)/1000*LIM.rate);b.t=n;return --b.k>=0}
+  ok(w){const n=Date.now();let b=this.b.get(w);if(!b)this.b.set(w,b={k:LIM.burst,t:n,c:SAY.burst,ct:n});b.k=Math.min(LIM.burst,b.k+(n-b.t)/1000*LIM.rate);b.t=n;return --b.k>=0}
+  // Sohbetin ayrı ve daha dar sınırı: aşan mesaj düşer, kişi odadan atılmaz
+  okSay(w){const n=Date.now(),b=this.b.get(w);b.c=Math.min(SAY.burst,b.c+(n-b.ct)/1000*SAY.rate);b.ct=n;if(b.c<1)return false;b.c--;return true}
   async webSocketMessage(w,d){const a=w.deserializeAttachment()||{};if(a.out)return;
     if(typeof d!='string'||d.length>LIM.msg)return this.bye(w,1009,'boyut');if(!this.ok(w))return this.bye(w,4029,'hiz');
     let m;try{m=JSON.parse(d)}catch(e){return this.bye(w,1007,'json')}if(!m||typeof m!='object')return this.bye(w,1007,'json');
@@ -53,6 +59,8 @@ export class Room extends DurableObject{
       if(host)this.in().forEach(x=>{if(x.a.host)this.bye(x.w,4009,'yeni')}); // ev sahibi yeniden bağlandı: eski bağlantı düşer
       a.id='p'+(++r.n);a.host=host;a.name=name(m.name);w.serializeAttachment(a);await this.c.storage.put('r',r);await this.next();
       const P=this.peers();this.send(w,{t:'welcome',id:a.id,host,hostId:(P.find(x=>x.host)||{}).id||null,peers:P});this.tell();return}
+    if(m.t=='say'){const v=say(m);if(v==null||secret({x:v}))return this.send(w,{t:'red',type:'say'});if(!this.okSay(w))return this.send(w,{t:'red',type:'hizli'});
+      const s=JSON.stringify({t:'say',id:a.id,k:m.k,v});this.in().forEach(x=>this.send(x.w,s));return}
     if(!(a.host?HOST:GUEST).has(m.type)||secret(m))return this.send(w,{t:'red',type:String(m.type).slice(0,12)});
     m.senderId=a.id;const s=JSON.stringify(m),P=this.in();
     // Konuk mesajı yalnızca ev sahibine; pong/room yalnızca hedef konuğa; diğer ev sahibi mesajları herkese

@@ -1,4 +1,4 @@
-// EE TV — Birlikte izleme çekirdeği. Sunucu: party/worker.js · Arayüz: partyui.js · Sohbet yoktur.
+// EE TV — Birlikte izleme çekirdeği. Sunucu: party/worker.js · Arayüz: partyui.js
 //
 // Güvenlik kuralı: IPTV hesap bilgisi, liste adresi, yayın adresi veya token hiçbir katılımcıya / aktarıma gönderilmez.
 // İçerik yalnızca ContentIdentity (tür, ad, yıl, sezon/bölüm, tvg-id) ile tanımlanır; her mesaj gönderilmeden önce denetlenir.
@@ -92,6 +92,8 @@ class WSTransport extends SyncTransport{constructor({url,code,key='',name='',onC
     w.onclose=e=>{clearInterval(beat);if(w!==this.w)return;this.w=null;this.up=false;if(this.closed)return;if(FINAL[e.code]){this.closed=true;this.onStatus('kapandi',FINAL[e.code]);return}
       this.onStatus('koptu');this.tm=setTimeout(()=>this._open(),Math.min(15000,1000*Math.pow(2,this.n++))+Math.random()*500)}}
   send(m){if(this.up&&this.w&&this.w.readyState==1)this.w.send(JSON.stringify(m))}
+  // Sohbet (emoji/hazır mesaj/yazı). false: gönderilmedi (bağlı değil ya da bağlantı/hesap bilgisi içeriyor)
+  say(k,v){if(!this.up||!this.w||this.w.readyState!=1||findSecret({x:v}))return false;this.w.send(JSON.stringify({t:'say',k,v}));return true}
   close(){this.closed=true;clearTimeout(this.tm);const w=this.w;this.w=null;if(w)try{w.close(1000)}catch(e){}}}
 // Oda kurar: {code,key}. key yalnızca ev sahibinin cihazında, oturum boyunca tutulur.
 async function createRemoteRoom(url,f=fetch){const r=await f(url.replace(/\/+$/,'')+'/room',{method:'POST'});if(!r.ok)throw new Error(r.status==429?'rate':'HTTP '+r.status);const j=await r.json();if(!/^[A-Z2-9]{8}$/.test(j.code)||!j.key)throw new Error('yanıt');return j}
