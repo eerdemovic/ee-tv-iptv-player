@@ -655,7 +655,7 @@ EEOF
 cat > app/src/main/res/values/styles.xml <<'EEOF'
 <resources>
     <style name="AppTheme" parent="@android:style/Theme.DeviceDefault.NoActionBar">
-        <item name="android:windowBackground">#FF0A1222</item>
+        <item name="android:windowBackground">#FF0C0D0F</item>
         <item name="android:statusBarColor">#FF0A1222</item>
         <item name="android:navigationBarColor">#FF0A1222</item>
     </style>
@@ -2352,7 +2352,7 @@ function createWindow() {
   Menu.setApplicationMenu(null);
   const win = new BrowserWindow({
     width: 1366, height: 820, minWidth: 900, minHeight: 560, title: 'EE TV',
-    backgroundColor: '#0a1222', autoHideMenuBar: true, show: false,
+    backgroundColor: '#0c0d0f', autoHideMenuBar: true, show: false,
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: {
       webSecurity: false,            // IPTV sunucularına CORS engeli olmadan erişim (yalnızca yerel sayfa yüklenir)

@@ -28,16 +28,19 @@ function identityOf(x){if(!x||!x.k)throw new Error('içerik yok');
   if(x.dur>0)id.dur=Math.round(x.dur/60);// dakika; yalnızca yardımcı ipucu
   return id}
 // İki kimliğin eşleşme düzeyi: exact (kesin) / likely (büyük olasılıkla) / uncertain (kullanıcı onayı gerekir) / none
-function similarity(a,b){a=FOLD(a);b=FOLD(b);if(!a||!b)return 0;if(a==b)return 1;const A=new Set(a.split(' ')),B=new Set(b.split(' '));let i=0;A.forEach(w=>{if(B.has(w))i++});return i/Math.max(A.size,B.size)}
+function similarity(a,b){a=FOLD(a);b=FOLD(b);if(!a||!b)return 0;if(a==b||a.replace(/ /g,'')==b.replace(/ /g,''))return 1;const A=new Set(a.split(' ')),B=new Set(b.split(' '));let i=0;A.forEach(w=>{if(B.has(w))i++});return i/Math.max(A.size,B.size)}
 function matchIdentity(a,b){if(!a||!b||a.kind!=b.kind)return{level:'none',score:0};
-  if(a.kind=='live'){if(a.tvgId&&b.tvgId)return a.tvgId==b.tvgId?{level:'exact',score:1}:{level:'none',score:0};const s=similarity(a.title,b.title);return s==1?{level:'likely',score:.9}:s>=.6?{level:'uncertain',score:s}:{level:'none',score:s}}
+  if(a.kind=='live'){if(a.tvgId&&b.tvgId&&a.tvgId.toLowerCase()==b.tvgId.toLowerCase())return{level:'exact',score:1};// kod farklıysa ada bakılır: yayıncılar aynı kanala farklı kod verebiliyor
+    const s=similarity(a.title,b.title);return s==1?{level:'likely',score:.9}:s>=.6?{level:'uncertain',score:s}:{level:'none',score:s}}
   if(a.kind=='series'||a.season||b.season){if((a.season||0)!=(b.season||0)||(a.episode||0)!=(b.episode||0))return{level:'none',score:0}}
   const s=similarity(a.title,b.title);if(s<.6)return{level:'none',score:s};
   const yb=a.year&&b.year;if(yb&&a.year!=b.year)return{level:'none',score:0};
   if(s==1&&yb)return{level:'exact',score:1};if(s==1)return{level:'likely',score:.9};return{level:'uncertain',score:s}}
 // Yerel katalogda en iyi eşleşme; belirsizse otomatik seçilmez
 function resolveLocal(identity,catalog){let best=null;for(const x of catalog||[]){let id;try{id=identityOf(x)}catch(e){continue}const m=matchIdentity(identity,id);if(m.level=='none')continue;if(!best||m.score>best.match.score)best={item:x,match:m}}
-  if(!best)return{status:'missing'};return{status:best.match.level=='exact'||best.match.level=='likely'?'ok':'confirm',item:best.item,match:best.match}}
+  if(!best)return{status:'missing'};
+  // Yıl bilinmiyorken aynı adlı, farklı yıllı içerikler varsa tahmin edilmez, sorulur
+  if(best.match.level=='likely'&&identity.kind=='movie'&&!identity.year){const Y=new Set();for(const x of catalog){const id=identityOf(x);if(id.year&&matchIdentity(identity,id).level=='likely')Y.add(id.year)}if(Y.size>1)return{status:'confirm',item:best.item,match:best.match}}return{status:best.match.level=='exact'||best.match.level=='likely'?'ok':'confirm',item:best.item,match:best.match}}
 
 // ---------- Oda modeli
 const STATES=['playing','paused','buffering','idle'];
@@ -130,6 +133,8 @@ class WatchPartyManager{
   heartbeat(){if(this.isHost&&this.room.currentContent){this.room.playbackPosition=this.player.position();this.room.updatedAt=this.clock();this._send('state',{pos:this.room.playbackPosition,state:this.room.playbackState,at:this.room.updatedAt,content:this.room.currentContent})}}
   ping(){this._send('ping',{t0:this.clock()})}
   // --- konuk: belirsiz içerik eşleşmesinde kullanıcı onayı
+  // Kişi, adı tutmayan içeriği kendi listesinden seçti
+  choose(item){if(!this.room||!this.room.currentContent)return;this._cn=(this._cn||0)+1;this.pending=null;this.local=item;this.onEvent({type:'content',item,confirmed:true})}
   confirmContent(yes){const p=this.pending;this.pending=null;if(!p)return;if(yes){this.local=p.item;this.onEvent({type:'content',item:p.item,confirmed:true})}else this.onEvent({type:'content-declined'})}
   _recv(m){if(!m||!this.room||m.roomId!=this.room.roomId||m.senderId==this.userId)return;
     if(this.seen.has(m.eventId)){this.stats.dup++;return}this.seen.set(m.eventId,1);if(this.seen.size>500)this.seen.delete(this.seen.keys().next().value);

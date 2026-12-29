@@ -18,6 +18,8 @@ ok(W.matchIdentity(id,W.identityOf({k:'movie',n:'Kurtlar Vadisi Pusu (2006)'})).
 ok(W.matchIdentity(id,W.identityOf({k:'movie',n:'Kurtlar Vadisi (2010)'})).level=='none','farklı yıl → eşleşmez');
 ok(W.matchIdentity(W.identityOf({k:'series',n:'Dizi',meta:{title:'Dizi',season:1,ep:2}}),W.identityOf({k:'series',n:'Dizi',meta:{title:'Dizi',season:1,ep:3}})).level=='none','farklı bölüm → eşleşmez');
 ok(W.matchIdentity(W.identityOf({k:'live',n:'TRT 1 HD',id:'trt1.tr'}),W.identityOf({k:'live',n:'TRT1',id:'trt1.tr'})).level=='exact','canlı kanal tvg-id ile kesin eşleşir');
+{const c=(n,id)=>W.identityOf({k:'live',n,id}),l=(a,b)=>W.matchIdentity(a,b).level;ok(l(c('TRT 1 HD','trt1.tr'),c('TRT1 FHD','TRT.1.HD.tr'))=='likely'&&l(c('TRT 1','a'),c('TRT 2','b'))!='likely'&&l(c('TRT 1','a'),c('TRT 2','b'))!='exact','yayıncılar farklı rehber kodu verse de aynı adlı kanal eşleşir, TRT 1 ile TRT 2 karışmaz');
+const f=(n,y)=>({k:'movie',n,y}),R=(a,k)=>W.resolveLocal(W.identityOf(a),k).status;ok(R(f('Kum'),[f('Kum','1984'),f('Kum','2021')])=='confirm'&&R(f('Kum'),[f('Kum','2021')])=='ok'&&R(f('Kum','2021'),[f('Kum','1984'),f('Kum','2021')])=='ok','yıl bilinmiyor ve aynı adlı iki film varsa tahmin edilmez, sorulur')}
 
 // --- Oda doğrulama
 const room=W.createRoom('host1',1000);
