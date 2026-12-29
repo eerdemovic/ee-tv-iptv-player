@@ -11,8 +11,8 @@ env:
   # Asagidakiler GitHub > Settings > Secrets and variables > Actions > Variables sekmesinden girilir (bos kalabilir)
   REPORT_URL: ${{ vars.REPORT_URL }}
   PROXY_URL: ${{ vars.PROXY_URL }}
-  # Birlikte izleme sunucusu (party/ klasoru). Bossa ozellik uygulamada gorunmez.
-  PARTY_URL: ${{ vars.PARTY_URL }}
+  # Birlikte izleme sunucusu (party/ klasoru). Kapatmak icin asagidaki satiri sil.
+  PARTY_URL: ${{ vars.PARTY_URL || 'https://eetv-party.enofx07.workers.dev' }}
 jobs:
   test:
     runs-on: ubuntu-latest
