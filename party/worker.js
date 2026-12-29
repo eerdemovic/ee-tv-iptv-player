@@ -24,8 +24,8 @@ export default{async fetch(q,env){const u=new URL(q.url);
   if(u.pathname=='/')return js({ok:1});
   // İsteğe bağlı Cloudflare hız sınırı (LIMIT bağlaması tanımlıysa): kod deneme ve oda yağmuruna karşı
   if(env.LIMIT){const r=await env.LIMIT.limit({key:q.headers.get('cf-connecting-ip')||'?'});if(!r.success)return js({e:'rate'},429)}
-  // Altyazı araması için uygulamanın OpenSubtitles anahtarı (Cloudflare'de OS_KEY gizli değişkeni; tanımlı değilse boş)
-  if(u.pathname=='/alt'&&q.method=='GET')return js({k:env.OS_KEY||''});
+  // Altyazı araması için uygulamanın OpenSubtitles anahtarı (Cloudflare'de OS_KEY gizli değişkeni; tanımlı değilse boş). Özellik şimdilik kapalı: OS_ACIK tanımlanmadan anahtar verilmez
+  if(u.pathname=='/alt'&&q.method=='GET')return js({k:env.OS_ACIK?env.OS_KEY||'':''});
   if(u.pathname=='/room'&&q.method=='POST'){const key=rnd(32,ALPHA);for(let i=0;i<3;i++){const code=rnd(LIM.code,ALPHA),r=await env.ROOM.get(env.ROOM.idFromName(code)).init(await sha(key));if(r)return js({code,key})}return js({e:'busy'},503)}
   const m=/^\/room\/([A-Z2-9]+)$/.exec(u.pathname);
   if(m&&m[1].length==LIM.code){if(q.headers.get('upgrade')!='websocket')return js({e:'ws'},426);return env.ROOM.get(env.ROOM.idFromName(m[1])).fetch(q)}
