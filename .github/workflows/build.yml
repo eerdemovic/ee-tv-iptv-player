@@ -135,6 +135,7 @@ jobs:
           export WRANGLER="$PWD/node_modules/.bin/wrangler"
           node tests/party.js
           node tests/partyui.js
+          node tests/partytv.js
   # Gercek Android TV (Android 11) oykunucusunde TV oynaticisi ve telefondan ekleme. Yayinlamayi durdurmaz.
   tv:
     runs-on: ubuntu-latest
