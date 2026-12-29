@@ -94,6 +94,8 @@ class WSTransport extends SyncTransport{constructor({url,code,key='',name='',onC
     w.onmessage=e=>{son=Date.now();if(w!==this.w||e.data=='q')return;let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.t){if(m.t=='welcome'){this.n=0;this.up=true;this.onStatus('bagli')}this.onCtl(m)}else this._emit(m)};
     w.onclose=e=>{clearInterval(beat);if(w!==this.w)return;this.w=null;this.up=false;if(this.closed)return;if(FINAL[e.code]){this.closed=true;this.onStatus('kapandi',FINAL[e.code]);return}
       this.onStatus('koptu');this.tm=setTimeout(()=>this._open(),Math.min(15000,1000*Math.pow(2,this.n++))+Math.random()*500)}}
+  // Görüşme kurulum mesajı (cal/rtc/ice)
+  ham(m){if(!this.up||!this.w||this.w.readyState!=1)return false;this.w.send(JSON.stringify(m));return true}
   send(m){if(this.up&&this.w&&this.w.readyState==1)this.w.send(JSON.stringify(m))}
   // Sohbet (emoji/hazır mesaj/yazı). false: gönderilmedi (bağlı değil ya da bağlantı/hesap bilgisi içeriyor)
   say(k,v){if(!this.up||!this.w||this.w.readyState!=1||findSecret({x:v}))return false;this.w.send(JSON.stringify({t:'say',k,v}));return true}

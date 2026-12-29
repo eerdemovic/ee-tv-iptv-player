@@ -589,6 +589,10 @@ cat > app/src/main/AndroidManifest.xml <<'EEOF'
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Birlikte izle görüşmesi: izin yalnızca kişi görüşmeye katılınca istenir -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
     <queries>
         <intent>
             <action android:name="android.intent.action.VIEW"/>
@@ -597,6 +601,9 @@ cat > app/src/main/AndroidManifest.xml <<'EEOF'
     </queries>
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
     <uses-feature android:name="android.software.leanback" android:required="false"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
 
     <application
         android:label="@string/app_name"
@@ -786,6 +793,13 @@ public class MainActivity extends Activity {
             }
         });
         w.setWebChromeClient(new WebChromeClient() {
+            // Görüşme: yalnızca uygulamanın kendi sayfası, yalnızca mikrofon ve (TV dışında) kamera isteyebilir
+            @Override
+            public void onPermissionRequest(final android.webkit.PermissionRequest r) {
+                runOnUiThread(new Runnable() { @Override public void run() { avIste(r); } });
+            }
+            @Override
+            public void onPermissionRequestCanceled(android.webkit.PermissionRequest r) { if (avReq == r) avReq = null; }
             @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
@@ -823,6 +837,37 @@ public class MainActivity extends Activity {
                 if (!"true".equals(v)) finish();
             }
         });
+    }
+
+    private android.webkit.PermissionRequest avReq;
+    private static final int AV = 12;
+
+    private void avIste(android.webkit.PermissionRequest r) {
+        java.util.ArrayList<String> iz = new java.util.ArrayList<>();
+        boolean uygun = "file".equals(r.getOrigin().getScheme());
+        for (String k : r.getResources()) {
+            if (android.webkit.PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(k)) iz.add(Manifest.permission.RECORD_AUDIO);
+            else if (android.webkit.PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(k) && !tvMode()) iz.add(Manifest.permission.CAMERA);
+            else uygun = false;
+        }
+        if (!uygun || iz.isEmpty()) { r.deny(); return; }
+        java.util.ArrayList<String> eksik = new java.util.ArrayList<>();
+        for (String p : iz) if (checkSelfPermission(p) != android.content.pm.PackageManager.PERMISSION_GRANTED) eksik.add(p);
+        if (eksik.isEmpty()) { r.grant(r.getResources()); return; }
+        if (avReq != null) avReq.deny();
+        avReq = r;
+        requestPermissions(eksik.toArray(new String[0]), AV);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int rq, String[] p, int[] g) {
+        super.onRequestPermissionsResult(rq, p, g);
+        if (rq != AV || avReq == null) return;
+        android.webkit.PermissionRequest r = avReq;
+        avReq = null;
+        boolean tamam = g.length > 0;
+        for (int x : g) if (x != android.content.pm.PackageManager.PERMISSION_GRANTED) tamam = false;
+        if (tamam) r.grant(r.getResources()); else r.deny();
     }
 
     private boolean tvMode() {
@@ -1354,6 +1399,24 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean isTv() { return tvMode(); }
+
+        // Uygulamanın kullanabileceği bir mikrofon var mı? Kumandadaki mikrofonu çoğu TV uygulamalara giriş olarak göstermez
+        @JavascriptInterface
+        public boolean hasMic() {
+            try {
+                for (android.media.AudioDeviceInfo d : ((android.media.AudioManager) getSystemService(AUDIO_SERVICE)).getDevices(android.media.AudioManager.GET_DEVICES_INPUTS)) {
+                    int t = d.getType();
+                    if (t == android.media.AudioDeviceInfo.TYPE_BUILTIN_MIC || t == android.media.AudioDeviceInfo.TYPE_USB_DEVICE || t == android.media.AudioDeviceInfo.TYPE_USB_HEADSET
+                        || t == android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET || t == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO || t == 26) return true;
+                }
+            } catch (Exception e) { }
+            return false;
+        }
+
+        @JavascriptInterface
+        public boolean hasCam() {
+            return !tvMode() && getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY);
+        }
 
         @JavascriptInterface
         public void pip(final boolean active, final int vw, final int vh) {
@@ -2033,7 +2096,7 @@ cat > desktop/package.json <<'EEOF'
   "build": {
     "appId": "com.eetv.app",
     "productName": "EE TV",
-    "files": ["main.js", "preload.js", "index.html", "watchparty.js", "partyui.js", "hls.min.js", "mpegts.js", "fonts/**", "build/icon.png"],
+    "files": ["main.js", "preload.js", "index.html", "watchparty.js", "partyui.js", "partyterms.js", "partycall.js", "appterms.js", "hls.min.js", "mpegts.js", "fonts/**", "build/icon.png"],
     "win": { "target": ["portable", "nsis"], "icon": "build/icon.png" },
     "portable": { "artifactName": "EE-TV.exe" },
     "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "artifactName": "EE-TV-Setup.exe" }
@@ -2391,9 +2454,10 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
-  // yalnızca tam ekran izni verilir (video tam ekranı); diğer tüm izinler kapalı
-  session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(perm === 'fullscreen'));
-  session.defaultSession.setPermissionCheckHandler((wc, perm) => perm === 'fullscreen');
+  // tam ekran ve (yalnızca görüşmeye katılınca istenen) mikrofon/kamera izni verilir; diğer tüm izinler kapalı. Uygulama yalnızca kendi yerel sayfasını yükler
+  const izin = (perm) => perm === 'fullscreen' || perm === 'media';
+  session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(izin(perm) && (perm !== 'media' || /^file:/.test(wc.getURL()))));
+  session.defaultSession.setPermissionCheckHandler((wc, perm) => izin(perm));
   createWindow();
 });
 app.on('web-contents-created', (e, c) => c.on('will-attach-webview', (ev) => ev.preventDefault()));
@@ -2827,8 +2891,8 @@ AABJRU5ErkJggg==
 EEOF
 cp index.html app/src/main/assets/index.html
 cp index.html desktop/index.html
-cp watchparty.js partyui.js app/src/main/assets/
-cp watchparty.js partyui.js desktop/
+cp watchparty.js partyui.js partyterms.js partycall.js appterms.js app/src/main/assets/
+cp watchparty.js partyui.js partyterms.js partycall.js appterms.js desktop/
 mkdir -p app/src/main/assets/fonts desktop/fonts && cp fonts/*.woff2 app/src/main/assets/fonts/ 2>/dev/null && cp fonts/*.woff2 desktop/fonts/ 2>/dev/null || true
 esc() { printf '%s' "$1" | sed 's/[&|\\]/\\&/g'; }
 R_URL=$(esc "${REPORT_URL:-}"); P_URL=$(esc "${PROXY_URL:-}"); W_URL=$(esc "${PARTY_URL:-}")

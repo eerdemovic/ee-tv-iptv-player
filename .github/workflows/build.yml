@@ -136,6 +136,9 @@ jobs:
           node tests/party.js
           node tests/partyui.js
           node tests/partytv.js
+          node tests/partycall.js
+          node tests/partygiris.js
+          node tests/kosul.js
   # Gercek Android TV (Android 11) oykunucusunde TV oynaticisi ve telefondan ekleme. Yayinlamayi durdurmaz.
   tv:
     runs-on: ubuntu-latest
@@ -285,6 +288,8 @@ jobs:
 
           ### ⬇️ İndir
 
+          > Uygulamayı indirip kullanarak **kullanım koşullarını** kabul etmiş olursun. Koşullar ilk açılışta gösterilir, sonra Menü > Kullanım koşulları bölümünden okunur. EE TV yalnızca bir oynatıcıdır; kanal, film veya liste içermez.
+
           | Cihaz | Dosya |
           |:--|:--|
           | 📱 Android telefon, tablet ve Android TV (Android 8 ve üzeri) | [**EE-TV.apk**](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/EE-TV.apk) |
@@ -306,6 +311,8 @@ jobs:
           <details><summary>🇬🇧 English</summary>
 
           **EE TV** is an IPTV player for Android, Android TV and Windows.
+
+          > By downloading and using the app you agree to the **terms of use**. They are shown on first launch and can be read later under Menu > Terms of use.
 
           | Device | File |
           |:--|:--|

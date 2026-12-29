@@ -49,6 +49,7 @@ function startServer(routes){
     const srv=http.createServer((q,r)=>{
       const u=decodeURIComponent(q.url.split('?')[0]);r.setHeader('Access-Control-Allow-Origin','*');
       if(routes&&routes(u,q,r))return;
+      if(u=='/appterms.js'&&!srv.kosul){r.writeHead(404);return r.end()} // ilk açılış onayı yalnızca kosul.js testinde gösterilir (metin yüklenemezse uygulama engellenmez)
       if(u=='/hls.min.js'||u=='/mpegts.js')return sendFile(q,r,vendor(u.slice(1)));
       if(u.startsWith('/fx/'))return sendFile(q,r,path.join(FIX,u.slice(4)));
       if(/^\/bad\/.*\.m3u8$/.test(u)){r.writeHead(200,{'content-type':'text/html'});return r.end('<html>error</html>')}
@@ -57,18 +58,18 @@ function startServer(routes){
       if(u.startsWith('/nf/')){r.writeHead(404);return r.end('yok')}
       const f=path.join(ROOT,u=='/'?'index.html':u);if(!f.startsWith(ROOT)){r.writeHead(403);return r.end()}
       sendFile(q,r,f)
-    }).listen(0,'127.0.0.1',()=>res({url:`http://127.0.0.1:${srv.address().port}/`,close:()=>srv.close()}))
+    }).listen(0,'127.0.0.1',()=>res({url:`http://127.0.0.1:${srv.address().port}/`,srv,close:()=>srv.close()}))
   })
 }
 
 // Açık kaynak Chromium'da H.264/AAC yok; CI'da PW_CHANNEL=chrome ile Google Chrome kullanılır.
 // Dış internet, istek yakalama (route) yerine DNS kuralıyla kapatılır: Chrome'da route, Worker isteklerini askıda bırakabiliyor.
 const ARGS=['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1 , EXCLUDE 10.* , EXCLUDE 172.* , EXCLUDE 192.168.*'];
-async function browser(){const {chromium}=require('playwright'),ch=process.env.PW_CHANNEL;
+async function browser(ek=[]){const {chromium}=require('playwright'),ch=process.env.PW_CHANNEL;
   // ESKI=<klasör>: ucuz Android TV'lerdeki eski WebView motoru (Chrome 83) ile çalıştır
-  if(process.env.ESKI){const d=process.env.ESKI;return chromium.launch({executablePath:path.join(d,'chromium'),args:[...ARGS,'--no-proxy-server'],env:{...process.env,LD_LIBRARY_PATH:d+'/lib:'+d}})}
-  if(ch){try{return await chromium.launch({channel:ch,args:ARGS})}catch(e){console.log('UYARI: '+ch+' açılamadı, Chromium kullanılıyor: '+e.message.split('\n')[0])}}
-  return chromium.launch({args:ARGS})}
+  if(process.env.ESKI){const d=process.env.ESKI;return chromium.launch({executablePath:path.join(d,'chromium'),args:[...ARGS,...ek,'--no-proxy-server'],env:{...process.env,LD_LIBRARY_PATH:d+'/lib:'+d}})}
+  if(ch){try{return await chromium.launch({channel:ch,args:[...ARGS,...ek]})}catch(e){console.log('UYARI: '+ch+' açılamadı, Chromium kullanılıyor: '+e.message.split('\n')[0])}}
+  return chromium.launch({args:[...ARGS,...ek]})}
 // Uygulamayı açar; dış internet istekleri engellenir. init: sayfa yüklenmeden önce çalışacak kod (ör. eski localStorage verisi)
 async function openApp(b,url,{locale='tr-TR',init,viewport={width:1280,height:720}}={}){
   const c=await b.newContext({locale,viewport});const p=await c.newPage();const errs=[];

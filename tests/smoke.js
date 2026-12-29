@@ -15,7 +15,7 @@ ok(langs.every(l=>Object.values(D[l]||{}).every(v=>typeof v=='string'&&v.length)
 // 3) Yazı tipi dosyaları
 ok([...html.matchAll(/url\((fonts\/[^)]+)\)/g)].every(x=>fs.existsSync(path.join(ROOT,x[1]))),'gömülü yazı tipi dosyaları mevcut');
 // 4) Tarayıcı testleri
-const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/,'/index.html'));
+const srv=http.createServer((q,r)=>{if(q.url.startsWith('/appterms.js')){r.writeHead(404);return r.end()}const f=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/,'/index.html'));
  if(!f.startsWith(ROOT)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){r.writeHead(404);return r.end()}
  const ct={'.html':'text/html; charset=utf-8','.js':'text/javascript','.woff2':'font/woff2'}[path.extname(f)]||'application/octet-stream';r.writeHead(200,{'content-type':ct});fs.createReadStream(f).pipe(r)}).listen(0,async()=>{
  const url=`http://127.0.0.1:${srv.address().port}/`;let chromium;try{({chromium}=require('playwright'))}catch(e){console.log('SKIP tarayıcı testleri (playwright yok)');return done()}
