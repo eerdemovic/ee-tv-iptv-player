@@ -292,17 +292,10 @@ jobs:
 
           ### ✨ Bu sürümde
 
-          - **Yuvarlak seçim çerçevesi:** Televizyonda seçili düğmenin çerçevesi artık kare değil, düğmenin kendi biçimini izler
-          - **Daha sakin açılış:** Listeler 24 saatte bir yenilenir; yalnızca kullandığın liste değişince ekran yeniden yüklenir
-          - **A-Z sıralama:** Çok büyük film listelerinde sıralarken oluşan donma giderildi
-          - **Telefondan liste ekleme:** Android TV'de Liste ekle → Telefondan ekle bölümündeki karekodu telefonunla okut, listeni telefonda yaz ve televizyona gönder
-          - **TV oynatıcısı (deneme):** Canlı yayını televizyonun kendi donanımı gösterir. Takılma veya titreme varsa Ayarlar → Gelişmiş → Performans → Canlı yayın oynatıcısı bölümünden aç
-          - **Zayıf televizyonlar:** Film ve dizi sayfalarında gezinme hafifledi, yayın izlerken ekran kartına düşen yük azaltıldı
-          - **Windows ekran kartı ayarı:** Görüntü titriyorsa Ayarlar → Gelişmiş → Performans → Ekran kartı bölümünden düzeltilebilir
-          - **Android 9 ve 10 televizyonlar:** Uygulama artık fabrika yazılımıyla da açılır (önceden açılış ekranında kalıyordu)
-          - **Eski yazılımlı televizyonlar:** Film ve dizi afişleri, detay sayfası, düğme ve yazı boşlukları artık doğru görünür
-          - **Kumandayla ayar seçimi:** TAMAM tuşu seçenek listesini her televizyonda açar; yukarı/aşağı listenin içinde gezer
-          - **Ekran hızı:** Yayının kare hızı doğrudan yayından okunur; ayar eski televizyonlarda da çalışır
+          - **Birlikte izle:** Oda kur, kodu arkadaşına gönder; aynı film, dizi veya kanalı aynı anda izleyin, emoji ve mesaj gönderin. İçerik herkesin kendi listesinde bulunmalıdır; liste ve hesap bilgilerin odaya gönderilmez
+          - **Sana göre ses ve altyazı:** Odada herkes kendi ses dilini ve altyazısını seçer, isterse kendi listesinden başka bir sürüme geçer
+          - **Yeni mat koyu görünüm:** Eski görünüm temalarda "Klasik mavi" adıyla duruyor; kendi seçtiğin tema değişmez
+          - **İnternetten altyazı arama geçici olarak kapalı:** Yayının kendi altyazıları ve dosyadan altyazı yükleme çalışmaya devam eder
 
           ### 📌 Bilmen gerekenler
 
@@ -319,7 +312,7 @@ jobs:
           | Windows installer (recommended) | [**EE-TV-Setup.exe**](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/EE-TV-Setup.exe) |
           | Windows portable | [**EE-TV.exe**](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/EE-TV.exe) |
 
-          **New:** fixed flicker on 50 fps and Full HD channels (TV and Windows), interlaced streams corrected on capable devices, no screen darkening on brief stalls, category lists scroll with the remote selection, new logo on the Android TV home screen.
+          **New:** Watch together (same film, episode or channel in sync, with emoji and chat; everyone needs the title in their own playlist), a new matte dark look, and online subtitle search temporarily turned off.
 
           Installed apps find and verify new versions automatically. EE TV does not provide any content; it only plays an IPTV subscription you own.
           </details>
