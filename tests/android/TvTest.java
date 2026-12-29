@@ -97,6 +97,9 @@ public class TvTest {
         f.setAccessible(true);
         w = (WebView) f.get(a);
         bekle("uygulama açılışı", "typeof play=='function'&&typeof NV=='object'&&!document.querySelector('#intro')", 60);
+        // İlk açılışta kullanım koşulları gelir; kullanıcı gibi onaylanır (onaysız uygulamaya geçilemez)
+        bekle("kullanım koşulları", "kosV||$('#kos').open", 20);
+        if ("true".equals(js("$('#kos').open&&kosBek"))) { SystemClock.sleep(500); cek("0-kosullar"); js("($('#kosK').click(),1)"); bekle("koşullar onaylandı", "!$('#kos').open&&!!localStorage.eetvKos", 10); }
         js("(S.nv=1,S.hz='on',NV.bad.clear(),NV.re=[],1)");
     }
 
