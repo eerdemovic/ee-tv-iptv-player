@@ -76,6 +76,8 @@ jobs:
         run: node tests/yenile.js
       - name: Fare tekerlegi kanal listesi testi
         run: node tests/tekerlek.js
+      - name: Altyazi kaynaklari testi
+        run: node tests/altyazi.js
       - name: Uyumluluk kaynak denetimi
         run: node tests/eski.js
       - name: Kurulum betigi sozdizimi

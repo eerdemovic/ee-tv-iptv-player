@@ -102,6 +102,9 @@ class WSTransport extends SyncTransport{constructor({url,code,key='',name='',onC
 async function createRemoteRoom(url,f=fetch){const r=await f(url.replace(/\/+$/,'')+'/room',{method:'POST'});if(!r.ok)throw new Error(r.status==429?'rate':'HTTP '+r.status);const j=await r.json();if(!/^[A-Z2-9]{8}$/.test(j.code)||!j.key)throw new Error('yanıt');return j}
 const normCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 
+// Altyazı kimliği: yalnızca bilinen üç kaynak ve o kaynağın dosya numarası (adres taşınmaz, indirme adresini alıcı kendi kurar)
+const SUBID={Gestdown:/^[\w-]{10,40}$/,OpenSubtitles:/^\d{1,12}$/,SubDL:/^[\w-]{1,60}\.zip$/};
+function subRef(p){if(!p||typeof p!='object'||!Object.prototype.hasOwnProperty.call(SUBID,p.s)||typeof p.id!='string'||!SUBID[p.s].test(p.id)||!/^[a-z]{2,3}$/.test(p.l))return null;const o=+p.o||0;return{s:p.s,id:p.id,l:p.l,o:Math.max(-600,Math.min(600,Math.round(o*10)/10))}}
 // ---------- Oynatıcı bağdaştırıcısı
 // Gerçek <video> için; testte aynı arayüze sahip sahte oynatıcı kullanılır.
 function videoAdapter(v){return{position:()=>v.currentTime||0,paused:()=>v.paused,play:()=>{const p=v.play();if(p&&p.catch)p.catch(()=>{})},pause:()=>v.pause(),seek:t=>{v.currentTime=Math.max(0,t)},rate:r=>{v.playbackRate=r},getRate:()=>v.playbackRate||1}}
@@ -146,6 +149,8 @@ class WatchPartyManager{
     if(m.type=='leave'){if(this.isHost)this.room.participants=this.room.participants.filter(p=>p.id!=m.senderId);return}
     if(m.type=='room'){if(this.isHost||this.room.hostId)return;const r=m.payload.room;if(validateRoom(Object.assign({},r,{participants:r.participants||[]})).filter(e=>e!='zaman').length)return;this.room.hostId=r.hostId;if(m.senderId!=r.hostId){this.room.hostId=null;return}
       this.lastSeq=r.seq;Object.assign(this.room,{currentContent:r.currentContent,playbackPosition:r.playbackPosition,playbackState:r.playbackState,updatedAt:r.updatedAt,seq:r.seq});if(r.currentContent)this._content(r.currentContent);this.apply();return}
+    // Ev sahibinin internetten açtığı altyazının kaynağı ve numarası; kişi isterse kendi cihazına kaynağından indirir
+    if(m.type=='sub'){if(m.senderId==this.room.hostId&&!this.isHost){const s=subRef(m.payload);if(s)this.onEvent({type:'sub',sub:s})}return}
     if(HOST_ONLY.has(m.type)){
       if(!this.room.hostId||m.senderId!=this.room.hostId){this.stats.rejected++;return}// yalnızca ev sahibi
       if(m.seq<=this.lastSeq){this.stats.stale++;return}// eski veya sırası bozulmuş
@@ -169,5 +174,5 @@ class WatchPartyManager{
     if(a.seek!=null&&a.play){if(this.lastSeek!=null&&now-this.lastSeek<SYNC.cooldown){a.held=true;delete a.seek}else this.lastSeek=now}
     this.corr=a.rate!=1;if(a.seek!=null)this.player.seek(a.seek);this.player.rate(a.rate);if(a.play&&this.player.paused())this.player.play();else if(!a.play&&!this.player.paused())this.player.pause();return a}}
 
-return{identityOf,matchIdentity,resolveLocal,similarity,createRoom,validateRoom,makeEvent,findSecret,clockSample,clockEstimate,expectedPosition,syncAction,SYNC,SyncTransport,MockHub,MockTransport,WSTransport,createRemoteRoom,normCode,videoAdapter,WatchPartyManager,HOST_ONLY};
+return{identityOf,matchIdentity,resolveLocal,similarity,createRoom,validateRoom,makeEvent,findSecret,clockSample,clockEstimate,expectedPosition,syncAction,SYNC,SyncTransport,MockHub,MockTransport,WSTransport,createRemoteRoom,normCode,subRef,videoAdapter,WatchPartyManager,HOST_ONLY};
 });

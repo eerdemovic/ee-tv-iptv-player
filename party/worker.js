@@ -5,7 +5,7 @@
 // Gönderen kimliğini ve ev sahipliğini sunucu belirler: istemcinin yazdığı senderId yok sayılır.
 const ALPHA='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // karışan karakterler yok (0/O, 1/I/L)
 const LIM={peers:8,msg:4096,rate:10,burst:25,life:12*36e5,empty:15*6e4,hello:1e4,code:8};
-const HOST=new Set(['load','play','pause','seek','state','room','pong']),GUEST=new Set(['join','ping','leave']);
+const HOST=new Set(['load','play','pause','seek','state','room','pong','sub']),GUEST=new Set(['join','ping','leave']);
 // Sohbet: k 'e' = emoji sırası, 'h' = hazır mesaj sırası (alıcının dilinde gösterilir), 'm' = yazı. Kaydedilmez, yalnızca o an bağlı olanlara gider
 const SAY={e:8,h:6,len:200,rate:1.5,burst:6};
 const say=m=>{if(m.k=='e'||m.k=='h')return Number.isInteger(m.v)&&m.v>=0&&m.v<SAY[m.k]?m.v:null;if(m.k!='m'||typeof m.v!='string')return null;
@@ -24,6 +24,8 @@ export default{async fetch(q,env){const u=new URL(q.url);
   if(u.pathname=='/')return js({ok:1});
   // İsteğe bağlı Cloudflare hız sınırı (LIMIT bağlaması tanımlıysa): kod deneme ve oda yağmuruna karşı
   if(env.LIMIT){const r=await env.LIMIT.limit({key:q.headers.get('cf-connecting-ip')||'?'});if(!r.success)return js({e:'rate'},429)}
+  // Altyazı araması için uygulamanın OpenSubtitles anahtarı (Cloudflare'de OS_KEY gizli değişkeni; tanımlı değilse boş)
+  if(u.pathname=='/alt'&&q.method=='GET')return js({k:env.OS_KEY||''});
   if(u.pathname=='/room'&&q.method=='POST'){const key=rnd(32,ALPHA);for(let i=0;i<3;i++){const code=rnd(LIM.code,ALPHA),r=await env.ROOM.get(env.ROOM.idFromName(code)).init(await sha(key));if(r)return js({code,key})}return js({e:'busy'},503)}
   const m=/^\/room\/([A-Z2-9]+)$/.exec(u.pathname);
   if(m&&m[1].length==LIM.code){if(q.headers.get('upgrade')!='websocket')return js({e:'ws'},426);return env.ROOM.get(env.ROOM.idFromName(m[1])).fetch(q)}

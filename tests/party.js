@@ -7,6 +7,7 @@ function bag(code,hello){return new Promise(res=>{const w=new WebSocket(B.replac
 module.exports={sunucu,bag};
 if(require.main===module)(async()=>{const s=await sunucu();try{
   const oda=async()=>(await fetch(B+'/room',{method:'POST'})).json();const {code,key}=await oda();ok(/^[A-Z2-9]{8}$/.test(code)&&!/[OIL01]/.test(code)&&key.length==32,'oda açılıyor, kod okunaklı',code);
+  ok((await (await fetch(B+'/alt')).json()).k==='','altyazı anahtarı tanımlı değilken boş dönüyor');
   ok((await bag('ZZZZ2222',{})).kapandi==4004,'olmayan oda nedeniyle kapanıyor');ok((await fetch(B+'/room/abc')).status==404,'bozuk kod reddediliyor');
   const h=await bag(code,{key,name:'Ev <b>x</b>'}),k=await bag(code,{name:'Konuk'});
   ok(h.al('welcome')[0].host===true&&k.al('welcome')[0].host===false&&k.al('welcome')[0].hostId==h.al('welcome')[0].id,'ev sahibi anahtarla tanınıyor');ok(h.al('peers').pop().peers.length==2&&!/[<>]/.test(JSON.stringify(h.al('peers'))),'katılımcı listesi temiz');
@@ -20,6 +21,7 @@ if(require.main===module)(async()=>{const s=await sunucu();try{
    k2.yolla({t:'say',k:'e',v:3});k2.yolla({t:'say',k:'e',v:8});k2.yolla({t:'say',k:'e',v:'<img>'});k2.yolla({t:'say',k:'m',v:'\u202e  \n'});await sleep(120);ok(h.al('say').length==2&&h.al('say')[1].v===3&&k2.al('red').length==3,'yalnızca tanımlı emojiler geçiyor, boş mesaj geçmiyor');
    k.yolla({t:'say',k:'m',v:'bak http://a.test:80/live/u/p/1.ts'});k.yolla({t:'say',k:'m',v:'password: 123'});k.yolla({t:'say',k:'m',v:'a\n'+'ş'.repeat(300)});await sleep(120);const s=h.al('say');ok(s.length==3&&[...s[2].v].length==200&&!/\n/.test(s[2].v),'sohbetten adres ve parola geçmiyor, uzun mesaj kısalıyor');
    for(let i=0;i<14;i++)k2.yolla({t:'say',k:'e',v:1});await sleep(200);ok(h.al('say').length<=3+7&&k2.al('red').some(x=>x.type=='hizli')&&!k2.kapandi,'sohbet yağmuru sınırlanıyor, kişi odadan atılmıyor',String(h.al('say').length))}
+  h.yolla({type:'sub',payload:{s:'Gestdown',id:'AbC1deF2gh34',l:'tr',o:0}});k.yolla({type:'sub',payload:{s:'Gestdown',id:'kotu',l:'tr',o:0}});await sleep(120);ok(k.al('sub').filter(x=>x.payload).length==1&&!h.al('sub').length,'altyazı numarasını yalnızca ev sahibi paylaşabiliyor');
   k.yolla('p');await sleep(100);ok(k.al('q').length==1,'bağlantı yoklaması yanıtlanıyor');
   const h2=await bag(code,{key,name:'Ev'});await sleep(150);ok(h.kapandi==4009&&h2.al('welcome')[0].host,'ev sahibi yeniden bağlanınca eski bağlantı düşüyor');
   k2.yolla('x'.repeat(5000));await sleep(150);ok(k2.kapandi==1009,'büyük mesaj kesiliyor');const k3=await bag(code,{});for(let i=0;i<60&&k3.w.readyState==1;i++)k3.yolla({type:'ping',payload:{}});await sleep(300);ok(k3.kapandi==4029,'mesaj yağmuru kesiliyor');
