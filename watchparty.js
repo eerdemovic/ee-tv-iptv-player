@@ -1,4 +1,4 @@
-// EE TV — Birlikte izleme çekirdeği. Sunucu: party/worker.js · Arayüz: partyui.js
+// Otagora — Birlikte izleme çekirdeği. Sunucu: party/worker.js · Arayüz: partyui.js
 //
 // Güvenlik kuralı: IPTV hesap bilgisi, liste adresi, yayın adresi veya token hiçbir katılımcıya / aktarıma gönderilmez.
 // İçerik yalnızca ContentIdentity (tür, ad, yıl, sezon/bölüm, tvg-id) ile tanımlanır; her mesaj gönderilmeden önce denetlenir.

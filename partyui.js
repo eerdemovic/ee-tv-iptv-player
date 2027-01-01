@@ -1,4 +1,4 @@
-// EE TV — Birlikte izleme arayüzü. Yalnızca özellik açılınca yüklenir; index.html'deki genel işlevleri kullanır.
+// Otagora — Birlikte izleme arayüzü. Yalnızca özellik açılınca yüklenir; index.html'deki genel işlevleri kullanır.
 // Yayın kişinin kendi aboneliğinden oynar. Odaya yalnızca içeriğin adı/yılı/bölümü ve oynatma konumu gider.
 (function(){'use strict';
 const W=window.EEWatchParty,U=window.PARTY_URL;let T=null,M=null,st='',why='',code='',key='',me='',peers=[],host=false,wait='',ayri=false,busy=false,ours=0,tk=0,hb=0,bufT=0;

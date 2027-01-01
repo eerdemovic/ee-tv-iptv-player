@@ -228,8 +228,10 @@ jobs:
       - name: Dosyalari hazirla
         run: |
           mkdir out
-          mv app/build/outputs/apk/debug/app-debug.apk out/EE-TV.apk
-          sha256sum out/EE-TV.apk | cut -d' ' -f1 > out/EE-TV.apk.sha256
+          mv app/build/outputs/apk/debug/app-debug.apk out/Otagora.apk
+          sha256sum out/Otagora.apk | cut -d' ' -f1 > out/Otagora.apk.sha256
+          # Eski sürümler (1.02 ve öncesi) güncellemeyi bu adla arar: kaldırma
+          cp out/Otagora.apk out/EE-TV.apk; cp out/Otagora.apk.sha256 out/EE-TV.apk.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: out-android
@@ -255,15 +257,17 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.49.1 hls.js@1.5.17 mpegts.js@1.8.0 @ffmpeg-installer/win32-x64@4.1.0
           export PATH="$PWD/node_modules/@ffmpeg-installer/win32-x64:$PATH"
-          node tests/windows.js "desktop/dist/win-unpacked/EE TV.exe"
+          node tests/windows.js "desktop/dist/win-unpacked/Otagora.exe"
       - name: Dosyalari hazirla
         run: |
           mkdir out
           ls desktop/dist
-          mv desktop/dist/EE-TV.exe out/EE-TV.exe
-          mv desktop/dist/EE-TV-Setup.exe out/EE-TV-Setup.exe
-          sha256sum out/EE-TV.exe | cut -d' ' -f1 > out/EE-TV.exe.sha256
-          sha256sum out/EE-TV-Setup.exe | cut -d' ' -f1 > out/EE-TV-Setup.exe.sha256
+          mv desktop/dist/Otagora.exe out/Otagora.exe
+          mv desktop/dist/Otagora-Setup.exe out/Otagora-Setup.exe
+          sha256sum out/Otagora.exe | cut -d' ' -f1 > out/Otagora.exe.sha256
+          sha256sum out/Otagora-Setup.exe | cut -d' ' -f1 > out/Otagora-Setup.exe.sha256
+          # Eski sürümler (1.02 ve öncesi) güncellemeyi bu adlarla arar: kaldırma
+          for e in .exe .exe.sha256 -Setup.exe -Setup.exe.sha256; do cp "out/Otagora$e" "out/EE-TV$e"; done
       - uses: actions/upload-artifact@v4
         with:
           name: out-windows
@@ -284,20 +288,21 @@ jobs:
       - name: Surum aciklamasi
         run: |
           cat > release.md <<'EEOF'
-          <p align="center"><b>EE TV</b> · Android, Android TV ve Windows için IPTV oynatıcı<br><sub>Sürüm @SURUM@ · Tasarım @eerdemovic</sub></p>
+          <p align="center"><b>Otagora</b> · Android, Android TV ve Windows için IPTV oynatıcı<br><sub>Sürüm @SURUM@ · Tasarım @eerdemovic</sub></p>
 
           ### ⬇️ İndir
 
-          > Uygulamayı indirip kullanarak **kullanım koşullarını** kabul etmiş olursun. Koşullar ilk açılışta gösterilir, sonra Menü > Kullanım koşulları bölümünden okunur. EE TV yalnızca bir oynatıcıdır; kanal, film veya liste içermez.
+          > Uygulamayı indirip kullanarak **kullanım koşullarını** kabul etmiş olursun. Koşullar ilk açılışta gösterilir, sonra Menü > Kullanım koşulları bölümünden okunur. Otagora yalnızca bir oynatıcıdır; kanal, film veya liste içermez.
 
           | Cihaz | Dosya |
           |:--|:--|
-          | 📱 Android telefon, tablet ve Android TV (Android 8 ve üzeri) | [**EE-TV.apk**](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/EE-TV.apk) |
-          | 💻 Windows, kurulumlu (önerilen) | [**EE-TV-Setup.exe**](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/EE-TV-Setup.exe) |
-          | 💼 Windows, taşınabilir (kurulum gerektirmez) | [**EE-TV.exe**](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/EE-TV.exe) |
+          | 📱 Android telefon, tablet ve Android TV (Android 8 ve üzeri) | [**Otagora.apk**](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/Otagora.apk) |
+          | 💻 Windows, kurulumlu (önerilen) | [**Otagora-Setup.exe**](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/Otagora-Setup.exe) |
+          | 💼 Windows, taşınabilir (kurulum gerektirmez) | [**Otagora.exe**](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/Otagora.exe) |
 
           ### ✨ Bu sürümde
 
+          - **Yeni ad ve logo:** Uygulamanın adı artık Otagora (eski adı EE TV). Güncelleme aynı uygulamanın üstüne kurulur; listelerin, favorilerin ve ayarların aynen kalır
           - **Birlikte izle:** Oda kur, kodu arkadaşına gönder; aynı film, dizi veya kanalı aynı anda izleyin, emoji ve mesaj gönderin. İçerik herkesin kendi listesinde bulunmalıdır; liste ve hesap bilgilerin odaya gönderilmez
           - **Sana göre ses ve altyazı:** Odada herkes kendi ses dilini ve altyazısını seçer, isterse kendi listesinden başka bir sürüme geçer
           - **Yeni mat koyu görünüm:** Eski görünüm temalarda "Klasik mavi" adıyla duruyor; kendi seçtiğin tema değişmez
@@ -306,23 +311,23 @@ jobs:
           ### 📌 Bilmen gerekenler
 
           - Uygulama yüklüyse yeni sürüm kendiliğinden bulunur ve doğrulanarak indirilir; Android'de kurulum senin onayınla yapılır.
-          - EE TV bir içerik sağlayıcı değildir; kanal veya liste içermez, yalnızca sahip olduğun IPTV aboneliğini oynatır.
+          - Otagora bir içerik sağlayıcı değildir; kanal veya liste içermez, yalnızca sahip olduğun IPTV aboneliğini oynatır.
 
           <details><summary>🇬🇧 English</summary>
 
-          **EE TV** is an IPTV player for Android, Android TV and Windows.
+          **Otagora** is an IPTV player for Android, Android TV and Windows.
 
           > By downloading and using the app you agree to the **terms of use**. They are shown on first launch and can be read later under Menu > Terms of use.
 
           | Device | File |
           |:--|:--|
-          | Android phone, tablet and Android TV (Android 8+) | [**EE-TV.apk**](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/EE-TV.apk) |
-          | Windows installer (recommended) | [**EE-TV-Setup.exe**](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/EE-TV-Setup.exe) |
-          | Windows portable | [**EE-TV.exe**](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/EE-TV.exe) |
+          | Android phone, tablet and Android TV (Android 8+) | [**Otagora.apk**](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/Otagora.apk) |
+          | Windows installer (recommended) | [**Otagora-Setup.exe**](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/Otagora-Setup.exe) |
+          | Windows portable | [**Otagora.exe**](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/Otagora.exe) |
 
-          **New:** Watch together (same film, episode or channel in sync, with emoji and chat; everyone needs the title in their own playlist), a new matte dark look, and online subtitle search temporarily turned off.
+          **New:** the app is now called Otagora (formerly EE TV); your playlists and settings stay as they are. Watch together (same film, episode or channel in sync, with emoji and chat; everyone needs the title in their own playlist), a new matte dark look, and online subtitle search temporarily turned off.
 
-          Installed apps find and verify new versions automatically. EE TV does not provide any content; it only plays an IPTV subscription you own.
+          Installed apps find and verify new versions automatically. Otagora does not provide any content; it only plays an IPTV subscription you own.
           </details>
 
           EEOF
@@ -333,6 +338,6 @@ jobs:
         with:
           tag_name: v${{ github.run_number }}
           target_commitish: ${{ github.sha }}
-          name: EE TV v${{ env.SURUM }}
+          name: Otagora v${{ env.SURUM }}
           body_path: release.md
           files: out/*

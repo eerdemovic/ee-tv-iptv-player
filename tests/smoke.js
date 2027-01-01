@@ -1,4 +1,4 @@
-// EE TV smoke testleri: node tests/smoke.js  (Playwright + Chromium gerekir)
+// Otagora smoke testleri: node tests/smoke.js  (Playwright + Chromium gerekir)
 // Statik kontroller + tarayıcıda açılış, dil, geri tuşu ve Girişi atla mantığı.
 const fs=require('fs'),path=require('path'),http=require('http'),vm=require('vm');
 const ROOT=path.join(__dirname,'..');let fail=0;
@@ -31,8 +31,8 @@ const srv=http.createServer((q,r)=>{if(q.url.startsWith('/appterms.js')){r.write
   ok(await p.evaluate(()=>{TV=true;const a=window.onBack(),b2=window.onBack();return a===true&&b2===false}),'geri tuşu: ilk basış uyarı, ikinci çıkış');
   ok(!errs.length,'sayfa hatası yok (tr) '+errs.join(' | '));await c.close();
   ({c,p,errs}=await open('en-US'));
-  ok(await p.evaluate(()=>document.documentElement.lang=='en'&&/Welcome to EE TV/.test(document.body.innerText)),'İngilizce cihazda arayüz İngilizce');
+  ok(await p.evaluate(()=>document.documentElement.lang=='en'&&/Welcome to Otagora/.test(document.body.innerText)),'İngilizce cihazda arayüz İngilizce');
   ok(!errs.length,'sayfa hatası yok (en) '+errs.join(' | '));await c.close();
-  ({c,p,errs}=await open('ar'));ok(/EE TV/.test(await p.evaluate(()=>document.querySelector('.wh').textContent))&&!errs.length,'Arapça açılış');await c.close();
+  ({c,p,errs}=await open('ar'));ok(/Otagora/.test(await p.evaluate(()=>document.querySelector('.wh').textContent))&&!errs.length,'Arapça açılış');await c.close();
  }catch(e){ok(false,'tarayıcı testi: '+e.message)}await b.close();done()});
 function done(){srv.close();console.log(fail?`\n${fail} test BAŞARISIZ`:'\nTüm testler geçti');process.exit(fail?1:0)}

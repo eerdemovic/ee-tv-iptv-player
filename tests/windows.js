@@ -1,5 +1,5 @@
 // Masaüstü uygulamasını gerçekten açıp dener (CI'da derlenen .exe ile, gerçek Windows'ta).
-// Çalıştırma: node tests/windows.js <EE TV.exe>   ya da   node tests/windows.js <electron> <desktop klasörü>
+// Çalıştırma: node tests/windows.js <Otagora.exe>   ya da   node tests/windows.js <electron> <desktop klasörü>
 process.env.FIX_AZ='1';const {_electron}=require('playwright');const fs=require('fs'),os=require('os'),path=require('path');const {ok,finish,startServer,sleep,FIX}=require('./lib');
 const exe=path.resolve(process.argv[2]),dir=process.argv[3]?[path.resolve(process.argv[3])]:[],lin=process.platform=='linux'?['--no-sandbox']:[];
 // Windows'ta ayar klasörü ortam değişkeniyle taşınamıyor; gerçek yeri uygulamadan öğrenilir ve her bölüm temiz ayarla başlar
@@ -12,7 +12,7 @@ let UD='';const cfg=()=>{if(UD)fs.rmSync(path.join(UD,'gpu.json'),{force:true});
   const ayar=()=>{try{return JSON.parse(fs.readFileSync(path.join(UD,'gpu.json'),'utf8'))}catch(e){return null}},yaz=o=>fs.writeFileSync(path.join(UD,'gpu.json'),JSON.stringify(o));
   const B=process.env.BOLUM||'135';   // bölümler tek tek de çalıştırılabilir: BOLUM=3 node tests/windows.js …
   // 1) Normal açılış, oynatma, rapor
-  if(B.includes('1')){const s=await ac(cfg());ok(await hazir(s.w),'uygulama açılıyor');ok(await s.w.evaluate(()=>PLAT=='desktop'&&!!EEDesktop.gpu),'masaüstü köprüsü hazır');
+  if(B.includes('1')){const s=await ac(cfg());ok(await hazir(s.w),'uygulama açılıyor');ok(path.basename(UD)=='ee-tv','ayar klasörü eski sürümlerle aynı',UD);ok(await s.w.evaluate(()=>PLAT=='desktop'&&!!EEDesktop.gpu),'masaüstü köprüsü hazır');
     ok(await oyna(s.w),'50 fps yayın oynuyor');ok(await bek(s.w,()=>RT.f==50,9000),'50 fps ölçülüyor',String(await s.w.evaluate(()=>RT.f)));
     const g=await s.w.evaluate(()=>EEDesktop.gpu());console.log('BILGI '+JSON.stringify(g));ok(g.m=='auto'&&g.a=='auto'&&g.c==0,'ekran kartı ayarı otomatik',JSON.stringify(g));
     await s.w.evaluate(()=>{openDv()});await sleep(2500);const r=await s.w.evaluate(()=>devText());ok(/Sürücü: .*Windows .*mod auto/.test(r),'raporda sürücü ve Windows sürümü var');ok(r.length<=1400&&!r.includes('127.0.0.1'),'raporda yayın adresi yok');console.log(r.split('\n').filter(x=>/^(GPU|Sürücü|Ekran|Yayın 1)/.test(x)).join('\n'));

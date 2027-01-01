@@ -1,4 +1,4 @@
-// EE TV — Birlikte izlemede sesli/görüntülü görüşme (WebRTC). Yalnızca kişi "katıl" deyince mikrofon/kamera açılır.
+// Otagora — Birlikte izlemede sesli/görüntülü görüşme (WebRTC). Yalnızca kişi "katıl" deyince mikrofon/kamera açılır.
 // Ses ve görüntü cihazlar arasında doğrudan ve şifreli gider; oda sunucusu yalnızca bağlantı kurulum mesajını iletir (party/worker.js: cal, rtc, ice).
 (function(){'use strict';
 const STUN=[{urls:'stun:stun.cloudflare.com:3478'}],no=id=>+String(id).slice(1)||0,bek=ms=>new Promise(r=>setTimeout(r,ms));

@@ -1,4 +1,4 @@
-// EE TV test ortak kütüphanesi: test sunucusu, ffmpeg ile üretilen test videoları, tarayıcı yardımcıları.
+// Otagora test ortak kütüphanesi: test sunucusu, ffmpeg ile üretilen test videoları, tarayıcı yardımcıları.
 // Video dosyaları depoya konmaz; ilk çalıştırmada tests/.fixtures içine üretilir.
 const fs=require('fs'),path=require('path'),http=require('http'),{execFileSync}=require('child_process');
 const ROOT=path.join(__dirname,'..'),FIX=path.join(__dirname,'.fixtures');

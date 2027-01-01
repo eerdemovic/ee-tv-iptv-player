@@ -1,4 +1,4 @@
-// EE TV — birlikte izleme aktarıcısı (Cloudflare Worker + Durable Object).
+// Otagora — birlikte izleme aktarıcısı (Cloudflare Worker + Durable Object).
 // Yalnızca küçük eşitleme mesajlarını iletir. Mesaj içeriği kaydedilmez ve günlüğe yazılmaz.
 //   POST /room            → {code,key}    yeni oda; key yalnızca ev sahibinde kalır
 //   GET  /room/KOD (WS)   → ilk mesaj {t:'hello',key?,name?} olmalı; sunucu {t:'welcome',id,host,hostId,peers} döner

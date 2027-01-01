@@ -1,4 +1,4 @@
-// EE TV — Birlikte izle kullanım koşulları ve kişisel veri aydınlatması. Yalnızca özellik açılınca yüklenir.
+// Otagora — Birlikte izle kullanım koşulları ve kişisel veri aydınlatması. Yalnızca özellik açılınca yüklenir.
 // Metin değişirse v artırılır: herkesten yeniden onay istenir. Metin, uygulamanın gerçekte yaptığıyla aynı kalmalı (party/worker.js).
 // Sıra: başlık, özet, onay düğmesi, koşul maddeleri [ad, metin]..., aydınlatma başlığı, aydınlatma maddeleri
 window.EETerms={v:1,t:{
@@ -14,7 +14,7 @@ tr:{b:'Kullanım koşulları',o:'Odada yazdığın, söylediğin, gösterdiğin 
 ['Bildirim','Hukuka aykırı bir kullanımı veya hak ihlalini bize {ilet} üzerinden bildirebilirsin. Bildirimleri inceler, yasal yükümlülüklerimizi yerine getiririz.'],
 ['Değişiklik ve hukuk','Koşulları önemli ölçüde değiştirirsek yeniden onayını isteriz. Özelliği durdurabiliriz. Türk hukuku uygulanır; yaşadığın ülkenin sana tanıdığı zorunlu tüketici hakları saklıdır. Metinler arasında fark varsa Türkçe metin esas alınır.']],
 a:'Kişisel verilerin (aydınlatma metni)',n:[
-['Ne işlenir','Veri sorumlusu EE TV’nin yapımcısıdır. Yazdığın ad, oda kodu, mesajların, açılan içeriğin adı, oynatma konumu ve IP adresin işlenir. Liste adresin, kullanıcı adın ve parolan odaya gönderilmez.'],
+['Ne işlenir','Veri sorumlusu Otagora’nın yapımcısıdır. Yazdığın ad, oda kodu, mesajların, açılan içeriğin adı, oynatma konumu ve IP adresin işlenir. Liste adresin, kullanıcı adın ve parolan odaya gönderilmez.'],
 ['Neden ve nasıl','Bu veriler odayı çalıştırmak ve kötüye kullanımı önlemek için, uygulama üzerinden otomatik olarak alınır. Hukuki sebep, istediğin hizmetin sunulması ve hizmetin güvenliğine ilişkin meşru menfaattir (6698 sayılı Kanun, madde 5).'],
 ['Saklama','Mesajları, sesi ve görüntüyü kaydetmeyiz. Geçici oda kaydı, oda boşaldıktan kısa süre sonra veya en geç 12 saatte silinir.'],
 ['Kimlere gider','Mesajlar ve oynatma bilgisi odadakilere iletilir. Aktarma sunucusu, yurt dışında da sunucuları bulunan Cloudflare üzerindedir. Ses ve görüntü mümkün olduğunda katılanlar arasında doğrudan gider; bu yüzden görüşmeye katılırsan IP adresini odadakiler görebilir.'],
@@ -31,7 +31,7 @@ en:{b:'Terms of use',o:'You are responsible for everything you write, say, show 
 ['Reporting','You can report unlawful use or an infringement of rights via {ilet}. We review reports and fulfil our legal obligations.'],
 ['Changes and law','If we change the terms significantly, we will ask for your acceptance again. We may discontinue the feature. Turkish law applies; the mandatory consumer rights of your country remain unaffected. If versions differ, the Turkish text prevails.']],
 a:'Your personal data (privacy notice)',n:[
-['What is processed','The data controller is the maker of EE TV. The name you enter, the room code, your messages, the title of the content opened, the playback position and your IP address are processed. Your list address, username and password are never sent to the room.'],
+['What is processed','The data controller is the maker of Otagora. The name you enter, the room code, your messages, the title of the content opened, the playback position and your IP address are processed. Your list address, username and password are never sent to the room.'],
 ['Why and how','This data is collected automatically through the app to run the room and prevent abuse. The legal basis is providing the service you request and our legitimate interest in keeping it secure (Turkish Law No. 6698, Article 5).'],
 ['Retention','We do not record messages, audio or video. The temporary room record is deleted shortly after the room empties, or within 12 hours at the latest.'],
 ['Who receives it','Messages and playback information go to the people in the room. The relay server runs on Cloudflare, which also has servers abroad. Audio and video go directly between participants where possible, so if you join a call, people in the room may see your IP address.'],
@@ -48,7 +48,7 @@ es:{b:'Condiciones de uso',o:'Eres responsable de todo lo que escribas, digas, m
 ['Avisos','Puedes informar de un uso ilícito o de una infracción de derechos en {ilet}. Revisamos los avisos y cumplimos nuestras obligaciones legales.'],
 ['Cambios y ley','Si cambiamos las condiciones de forma importante, volveremos a pedir tu aceptación. Podemos retirar la función. Se aplica la ley turca; se mantienen los derechos obligatorios del consumidor de tu país. Si hay diferencias, prevalece el texto turco.']],
 a:'Tus datos personales (aviso de privacidad)',n:[
-['Qué se trata','El responsable es el creador de EE TV. Se tratan el nombre que escribes, el código, tus mensajes, el título del contenido abierto, la posición de reproducción y tu dirección IP. La dirección de tu lista, tu usuario y tu contraseña no se envían a la sala.'],
+['Qué se trata','El responsable es el creador de Otagora. Se tratan el nombre que escribes, el código, tus mensajes, el título del contenido abierto, la posición de reproducción y tu dirección IP. La dirección de tu lista, tu usuario y tu contraseña no se envían a la sala.'],
 ['Por qué y cómo','Los datos se recogen automáticamente en la aplicación para que la sala funcione y para evitar abusos. La base legal es prestar el servicio que pides y el interés legítimo en su seguridad (Ley turca 6698, artículo 5).'],
 ['Conservación','No grabamos mensajes, audio ni vídeo. El registro temporal se borra poco después de vaciarse la sala o, como máximo, en 12 horas.'],
 ['Quién los recibe','Los mensajes y la información de reproducción llegan a quienes están en la sala. El servidor funciona en Cloudflare, que también tiene servidores en el extranjero. El audio y el vídeo van directamente entre participantes cuando es posible; si entras en una llamada, los demás pueden ver tu dirección IP.'],
@@ -65,7 +65,7 @@ fr:{b:'Conditions d’utilisation',o:'Tu es responsable de tout ce que tu écris
 ['Signalement','Tu peux signaler un usage illicite ou une atteinte à des droits via {ilet}. Nous examinons les signalements et respectons nos obligations légales.'],
 ['Modifications et droit','En cas de modification importante, nous redemanderons ton accord. Nous pouvons arrêter la fonction. Le droit turc s’applique ; les droits impératifs des consommateurs de ton pays restent intacts. En cas de différence, le texte turc prévaut.']],
 a:'Tes données personnelles (information)',n:[
-['Données traitées','Le responsable du traitement est le créateur d’EE TV. Sont traités : le nom saisi, le code, tes messages, le titre du contenu ouvert, la position de lecture et ton adresse IP. L’adresse de ta liste, ton identifiant et ton mot de passe ne sont pas envoyés au salon.'],
+['Données traitées','Le responsable du traitement est le créateur d’Otagora. Sont traités : le nom saisi, le code, tes messages, le titre du contenu ouvert, la position de lecture et ton adresse IP. L’adresse de ta liste, ton identifiant et ton mot de passe ne sont pas envoyés au salon.'],
 ['Pourquoi et comment','Ces données sont recueillies automatiquement par l’application pour faire fonctionner le salon et éviter les abus. Base légale : fournir le service demandé et l’intérêt légitime lié à sa sécurité (loi turque n° 6698, article 5).'],
 ['Conservation','Nous n’enregistrons ni messages, ni son, ni image. L’enregistrement temporaire du salon est supprimé peu après le départ des participants, ou au plus tard en 12 heures.'],
 ['Destinataires','Les messages et les informations de lecture vont aux personnes du salon. Le serveur fonctionne chez Cloudflare, qui a aussi des serveurs à l’étranger. Le son et l’image passent directement entre participants quand c’est possible ; si tu rejoins un appel, les autres peuvent voir ton adresse IP.'],
@@ -82,7 +82,7 @@ pt:{b:'Termos de uso',o:'Você é responsável por tudo o que escreve, diz, most
 ['Denúncias','Você pode denunciar uso ilegal ou violação de direitos por {ilet}. Analisamos as denúncias e cumprimos nossas obrigações legais.'],
 ['Mudanças e lei','Se mudarmos os termos de forma importante, pediremos novamente sua aceitação. Podemos encerrar o recurso. Aplica-se a lei turca; os direitos obrigatórios do consumidor do seu país ficam preservados. Se houver diferença, vale o texto em turco.']],
 a:'Seus dados pessoais (aviso de privacidade)',n:[
-['O que é tratado','O controlador é o criador do EE TV. São tratados o nome informado, o código da sala, suas mensagens, o título do conteúdo aberto, a posição de reprodução e seu endereço IP. O endereço da lista, o usuário e a senha não são enviados à sala.'],
+['O que é tratado','O controlador é o criador do Otagora. São tratados o nome informado, o código da sala, suas mensagens, o título do conteúdo aberto, a posição de reprodução e seu endereço IP. O endereço da lista, o usuário e a senha não são enviados à sala.'],
 ['Por que e como','Os dados são coletados automaticamente pelo aplicativo para a sala funcionar e para evitar abusos. A base legal é prestar o serviço que você pede e o interesse legítimo na segurança dele (Lei turca 6698, artigo 5).'],
 ['Retenção','Não gravamos mensagens, áudio nem vídeo. O registro temporário é apagado pouco depois de a sala esvaziar ou, no máximo, em 12 horas.'],
 ['Quem recebe','Mensagens e dados de reprodução vão para quem está na sala. O servidor funciona na Cloudflare, que também tem servidores no exterior. Áudio e vídeo vão diretamente entre os participantes quando possível; se você entrar em uma chamada, os outros podem ver seu endereço IP.'],
@@ -99,7 +99,7 @@ ru:{b:'Условия использования',o:'Ты отвечаешь з�
 ['Сообщить','О незаконном использовании или нарушении прав можно сообщить через {ilet}. Мы рассматриваем обращения и выполняем обязанности по закону.'],
 ['Изменения и право','При существенном изменении условий мы снова запросим согласие. Мы можем прекратить работу функции. Применяется право Турции; обязательные права потребителя твоей страны сохраняются. При расхождениях действует турецкий текст.']],
 a:'Твои персональные данные (уведомление)',n:[
-['Что обрабатывается','Оператор данных — создатель EE TV. Обрабатываются введённое имя, код комнаты, сообщения, название открытого контента, позиция воспроизведения и IP-адрес. Адрес списка, логин и пароль в комнату не отправляются.'],
+['Что обрабатывается','Оператор данных — создатель Otagora. Обрабатываются введённое имя, код комнаты, сообщения, название открытого контента, позиция воспроизведения и IP-адрес. Адрес списка, логин и пароль в комнату не отправляются.'],
 ['Зачем и как','Данные собираются автоматически через приложение для работы комнаты и защиты от злоупотреблений. Основание — оказание запрошенной услуги и законный интерес в её безопасности (закон Турции № 6698, статья 5).'],
 ['Хранение','Мы не записываем сообщения, звук и видео. Временная запись о комнате удаляется вскоре после того, как она опустеет, но не позднее чем через 12 часов.'],
 ['Кто получает','Сообщения и данные воспроизведения получают люди в комнате. Сервер работает на Cloudflare, у которой есть серверы и за рубежом. Звук и видео по возможности идут напрямую между участниками, поэтому при звонке другие могут увидеть твой IP-адрес.'],
@@ -116,7 +116,7 @@ ar:{b:'شروط الاستخدام',o:'أنت مسؤول عن كل ما تكتب
 ['الإبلاغ','يمكنك الإبلاغ عن استخدام غير قانوني أو انتهاك للحقوق عبر {ilet}. نراجع البلاغات ونفي بالتزاماتنا القانونية.'],
 ['التغييرات والقانون','إذا غيّرنا الشروط تغييرًا مهمًا فسنطلب موافقتك من جديد. يمكننا إيقاف الميزة. يُطبَّق القانون التركي، وتبقى حقوق المستهلك الإلزامية في بلدك محفوظة. عند الاختلاف يُعتمد النص التركي.']],
 a:'بياناتك الشخصية (إشعار الخصوصية)',n:[
-['ما الذي يُعالَج','المسؤول عن البيانات هو صانع EE TV. تُعالَج البيانات التالية: الاسم الذي تكتبه ورمز الغرفة ورسائلك وعنوان المحتوى المفتوح وموضع التشغيل وعنوان IP. لا يُرسل عنوان قائمتك ولا اسم المستخدم ولا كلمة المرور إلى الغرفة.'],
+['ما الذي يُعالَج','المسؤول عن البيانات هو صانع Otagora. تُعالَج البيانات التالية: الاسم الذي تكتبه ورمز الغرفة ورسائلك وعنوان المحتوى المفتوح وموضع التشغيل وعنوان IP. لا يُرسل عنوان قائمتك ولا اسم المستخدم ولا كلمة المرور إلى الغرفة.'],
 ['لماذا وكيف','تُجمع هذه البيانات تلقائيًا عبر التطبيق لتشغيل الغرفة ومنع إساءة الاستخدام. الأساس القانوني هو تقديم الخدمة التي تطلبها والمصلحة المشروعة في أمنها (القانون التركي رقم 6698، المادة 5).'],
 ['الحفظ','لا نسجل الرسائل أو الصوت أو الصورة. يُحذف سجل الغرفة المؤقت بعد وقت قصير من خلوّها أو خلال 12 ساعة كحد أقصى.'],
 ['من يستلمها','تصل الرسائل ومعلومات التشغيل إلى الموجودين في الغرفة. يعمل الخادم على Cloudflare التي لها خوادم في الخارج أيضًا. ينتقل الصوت والصورة مباشرة بين المشاركين عندما يكون ذلك ممكنًا، لذا قد يرى الآخرون عنوان IP الخاص بك إذا انضممت إلى مكالمة.'],
@@ -133,7 +133,7 @@ ur:{b:'استعمال کی شرائط',o:'کمرے میں آپ جو کچھ لک�
 ['اطلاع دینا','غیر قانونی استعمال یا حقوق کی خلاف ورزی کی اطلاع {ilet} پر دے سکتے ہیں۔ ہم اطلاعات کا جائزہ لیتے ہیں اور قانونی ذمہ داریاں پوری کرتے ہیں۔'],
 ['تبدیلی اور قانون','شرائط میں اہم تبدیلی پر ہم دوبارہ آپ کی منظوری لیں گے۔ ہم یہ فیچر بند کر سکتے ہیں۔ ترک قانون لاگو ہوگا؛ آپ کے ملک کے لازمی صارف حقوق برقرار رہیں گے۔ فرق کی صورت میں ترک متن معتبر ہوگا۔']],
 a:'آپ کا ذاتی ڈیٹا (رازداری کی اطلاع)',n:[
-['کیا استعمال ہوتا ہے','ڈیٹا کا ذمہ دار EE TV بنانے والا ہے۔ آپ کا لکھا نام، کمرے کا کوڈ، پیغامات، کھولے گئے مواد کا نام، پلے بیک کا مقام اور IP پتہ استعمال ہوتے ہیں۔ آپ کی فہرست کا پتہ، صارف نام اور پاس ورڈ کمرے میں نہیں بھیجے جاتے۔'],
+['کیا استعمال ہوتا ہے','ڈیٹا کا ذمہ دار Otagora بنانے والا ہے۔ آپ کا لکھا نام، کمرے کا کوڈ، پیغامات، کھولے گئے مواد کا نام، پلے بیک کا مقام اور IP پتہ استعمال ہوتے ہیں۔ آپ کی فہرست کا پتہ، صارف نام اور پاس ورڈ کمرے میں نہیں بھیجے جاتے۔'],
 ['کیوں اور کیسے','یہ ڈیٹا کمرہ چلانے اور غلط استعمال روکنے کے لیے ایپ سے خودکار طور پر لیا جاتا ہے۔ قانونی بنیاد آپ کی مانگی ہوئی سروس فراہم کرنا اور اس کی حفاظت میں جائز مفاد ہے (ترک قانون 6698، دفعہ 5)۔'],
 ['محفوظ رکھنا','ہم پیغامات، آواز یا ویڈیو ریکارڈ نہیں کرتے۔ کمرے کا عارضی ریکارڈ کمرہ خالی ہونے کے کچھ دیر بعد یا زیادہ سے زیادہ 12 گھنٹے میں حذف ہو جاتا ہے۔'],
 ['کس کو ملتا ہے','پیغامات اور پلے بیک کی معلومات کمرے والوں کو ملتی ہیں۔ سرور Cloudflare پر چلتا ہے جس کے سرور بیرون ملک بھی ہیں۔ آواز اور ویڈیو جہاں ممکن ہو براہ راست شرکا کے درمیان جاتی ہیں، اس لیے کال میں شامل ہونے پر دوسرے آپ کا IP پتہ دیکھ سکتے ہیں۔'],
@@ -150,7 +150,7 @@ zh:{b:'使用条款',o:'你在房间中书写、说出、展示和打开的一�
 ['举报','你可以通过 {ilet} 举报违法使用或侵权行为。我们会审查举报并履行法律义务。'],
 ['变更与法律','如条款有重大变更，我们会再次征得你的同意。我们可能停止此功能。适用土耳其法律；你所在国家的强制性消费者权利不受影响。如文本有差异，以土耳其语文本为准。']],
 a:'你的个人数据（隐私告知）',n:[
-['处理哪些数据','数据控制者是 EE TV 的制作者。处理的数据包括你输入的名字、房间码、消息、所打开内容的名称、播放位置和 IP 地址。你的列表地址、用户名和密码不会发送到房间。'],
+['处理哪些数据','数据控制者是 Otagora 的制作者。处理的数据包括你输入的名字、房间码、消息、所打开内容的名称、播放位置和 IP 地址。你的列表地址、用户名和密码不会发送到房间。'],
 ['原因与方式','这些数据由应用自动收集，用于运行房间和防止滥用。法律依据是提供你所请求的服务以及保障其安全的合法利益（土耳其第6698号法律第5条）。'],
 ['保存','我们不录制消息、声音或视频。临时房间记录会在房间清空后不久删除，最迟12小时内删除。'],
 ['谁会收到','消息和播放信息会发送给房间内的人。中继服务器运行在 Cloudflare 上，其服务器也位于境外。声音和视频在可能时直接在参与者之间传输，因此加入通话后，其他人可能看到你的 IP 地址。'],
@@ -167,7 +167,7 @@ hi:{b:'उपयोग की शर्तें',o:'कमरे में आ�
 ['सूचना देना','अवैध उपयोग या अधिकारों के उल्लंघन की सूचना {ilet} पर दे सकते हैं। हम सूचनाओं की जाँच करते हैं और क़ानूनी दायित्व पूरे करते हैं।'],
 ['बदलाव और क़ानून','शर्तों में बड़ा बदलाव होने पर हम फिर से आपकी स्वीकृति लेंगे। हम सुविधा बंद कर सकते हैं। तुर्की का क़ानून लागू होगा; आपके देश के अनिवार्य उपभोक्ता अधिकार बने रहेंगे। अंतर होने पर तुर्की पाठ मान्य होगा।']],
 a:'आपका निजी डेटा (गोपनीयता सूचना)',n:[
-['क्या संसाधित होता है','डेटा नियंत्रक EE TV का निर्माता है। आपका लिखा नाम, कमरे का कोड, संदेश, खोली गई सामग्री का नाम, प्लेबैक स्थिति और IP पता संसाधित होते हैं। आपकी सूची का पता, यूज़रनेम और पासवर्ड कमरे में नहीं भेजे जाते।'],
+['क्या संसाधित होता है','डेटा नियंत्रक Otagora का निर्माता है। आपका लिखा नाम, कमरे का कोड, संदेश, खोली गई सामग्री का नाम, प्लेबैक स्थिति और IP पता संसाधित होते हैं। आपकी सूची का पता, यूज़रनेम और पासवर्ड कमरे में नहीं भेजे जाते।'],
 ['क्यों और कैसे','यह डेटा कमरा चलाने और दुरुपयोग रोकने के लिए ऐप से अपने आप लिया जाता है। क़ानूनी आधार आपकी माँगी सेवा देना और उसकी सुरक्षा में वैध हित है (तुर्की क़ानून 6698, अनुच्छेद 5)।'],
 ['कब तक','हम संदेश, आवाज़ या वीडियो रिकॉर्ड नहीं करते। कमरे का अस्थायी रिकॉर्ड कमरा ख़ाली होने के थोड़ी देर बाद या अधिकतम 12 घंटे में मिटा दिया जाता है।'],
 ['किसे मिलता है','संदेश और प्लेबैक जानकारी कमरे में मौजूद लोगों को मिलती है। सर्वर Cloudflare पर चलता है, जिसके सर्वर विदेश में भी हैं। आवाज़ और वीडियो जहाँ संभव हो सीधे प्रतिभागियों के बीच जाते हैं, इसलिए कॉल में जुड़ने पर दूसरे आपका IP पता देख सकते हैं।'],
@@ -184,7 +184,7 @@ bn:{b:'ব্যবহারের শর্ত',o:'রুমে আপনি �
 ['জানানো','অবৈধ ব্যবহার বা অধিকার লঙ্ঘনের কথা {ilet}-এ জানাতে পারেন। আমরা অভিযোগ দেখি এবং আইনি দায়িত্ব পালন করি।'],
 ['পরিবর্তন ও আইন','শর্তে বড় পরিবর্তন হলে আবার আপনার সম্মতি নেব। আমরা সুবিধাটি বন্ধ করতে পারি। তুরস্কের আইন প্রযোজ্য; আপনার দেশের বাধ্যতামূলক ভোক্তা অধিকার অক্ষুণ্ণ থাকে। পার্থক্য থাকলে তুর্কি পাঠ প্রাধান্য পাবে।']],
 a:'আপনার ব্যক্তিগত তথ্য (গোপনীয়তা বিজ্ঞপ্তি)',n:[
-['কী প্রক্রিয়া করা হয়','তথ্যের নিয়ন্ত্রক EE TV-এর নির্মাতা। আপনার লেখা নাম, রুমের কোড, বার্তা, খোলা কনটেন্টের নাম, প্লেব্যাকের অবস্থান ও IP ঠিকানা প্রক্রিয়া করা হয়। আপনার তালিকার ঠিকানা, ব্যবহারকারীর নাম ও পাসওয়ার্ড রুমে পাঠানো হয় না।'],
+['কী প্রক্রিয়া করা হয়','তথ্যের নিয়ন্ত্রক Otagora-এর নির্মাতা। আপনার লেখা নাম, রুমের কোড, বার্তা, খোলা কনটেন্টের নাম, প্লেব্যাকের অবস্থান ও IP ঠিকানা প্রক্রিয়া করা হয়। আপনার তালিকার ঠিকানা, ব্যবহারকারীর নাম ও পাসওয়ার্ড রুমে পাঠানো হয় না।'],
 ['কেন ও কীভাবে','রুম চালানো ও অপব্যবহার ঠেকাতে অ্যাপের মাধ্যমে এই তথ্য স্বয়ংক্রিয়ভাবে নেওয়া হয়। আইনি ভিত্তি হলো আপনার চাওয়া সেবা দেওয়া এবং তার নিরাপত্তায় বৈধ স্বার্থ (তুরস্কের আইন ৬৬৯৮, ধারা ৫)।'],
 ['সংরক্ষণ','আমরা বার্তা, শব্দ বা ভিডিও রেকর্ড করি না। রুমের অস্থায়ী রেকর্ড রুম খালি হওয়ার অল্প পরে বা সর্বোচ্চ ১২ ঘণ্টায় মুছে যায়।'],
 ['কে পায়','বার্তা ও প্লেব্যাকের তথ্য রুমের লোকেরা পান। সার্ভার চলে Cloudflare-এ, যার সার্ভার বিদেশেও আছে। শব্দ ও ভিডিও সম্ভব হলে সরাসরি অংশগ্রহণকারীদের মধ্যে যায়, তাই কলে যোগ দিলে অন্যরা আপনার IP ঠিকানা দেখতে পারেন।'],
