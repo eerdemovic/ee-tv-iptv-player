@@ -13,8 +13,8 @@ ok(await until(p,()=>!W,null,12000),'Worker boşta kalınca kapanıyor');let s=a
 await p.evaluate(t=>ingest({text:t},'B',{}),L('b',70));s=await w();
 ok(s.ac==2&&await p.evaluate(()=>S.lists.length==2&&ITEMS.length==70),'kapandıktan sonra eklenen liste sorunsuz yükleniyor',JSON.stringify(s));
 // Bekleme süresi dolmadan gelen iş: zamanlayıcı süren işi kesmemeli
-await sleep(2500);const uz=await p.evaluate(async([t,u])=>{const r=await Promise.all([work({text:t,lid:'x1'}),work({text:t,lid:'x2'}),work({epg:u})]);return[r[0].n,r[1].n,Object.values(r[2].epg)[0][0].t]},[L('c',20000),srv.url+'epg.xml']);
-ok(uz[0]==20000&&uz[1]==20000&&uz[2]=='Haber & Spor','aynı anda gelen iki liste ve rehber eksiksiz tamamlanıyor',JSON.stringify(uz));
+await sleep(2500);const uz=await p.evaluate(async([t,u])=>{const r=await Promise.all([work({text:t,lid:'x1'}),work({text:t,lid:'x2'}),work({epg:u,h:'x',...epgIs(),ids:null})]);return[r[0].n,r[1].n,r[2].ids.join()+':'+r[2].y]},[L('c',20000),srv.url+'epg.xml']);
+ok(uz[0]==20000&&uz[1]==20000&&uz[2]=='k1:Haber & Spor','aynı anda gelen iki liste ve rehber eksiksiz tamamlanıyor',JSON.stringify(uz));
 const ha=await p.evaluate(async u=>{const n=S.lists.length;await ingest({url:u},'Boş',{});return S.lists.length==n},srv.url+'bos.m3u');ok(ha,'boş liste reddediliyor');
 ok(await until(p,()=>!W,null,12000),'hatalı işten sonra da Worker kapanıyor');
 await p.evaluate(()=>{ITEMS=[];MAP=new Map()});await p.evaluate(()=>loadItems());ok(await p.evaluate(()=>ITEMS.length==70),'Worker kapalıyken kayıtlı liste okunabiliyor');
