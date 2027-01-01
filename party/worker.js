@@ -5,7 +5,7 @@
 // Gönderen kimliğini ve ev sahipliğini sunucu belirler: istemcinin yazdığı senderId yok sayılır.
 const ALPHA='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // karışan karakterler yok (0/O, 1/I/L)
 const LIM={peers:8,msg:4096,rtc:16384,gorusme:6,kamera:4,rate:10,burst:25,life:12*36e5,empty:15*6e4,hello:1e4,code:8};
-const HOST=new Set(['load','play','pause','seek','state','room','pong','sub']),GUEST=new Set(['join','ping','leave']);
+const HOST=new Set(['load','play','pause','seek','state','room','pong','sub']),GUEST=new Set(['join','ping','leave','buf']);
 // Sohbet: k 'e' = emoji sırası, 'h' = hazır mesaj sırası (alıcının dilinde gösterilir), 'm' = yazı. Kaydedilmez, yalnızca o an bağlı olanlara gider
 const SAY={e:8,h:6,len:200,rate:1.5,burst:6};
 const say=m=>{if(m.k=='e'||m.k=='h')return Number.isInteger(m.v)&&m.v>=0&&m.v<SAY[m.k]?m.v:null;if(m.k!='m'||typeof m.v!='string')return null;
@@ -19,6 +19,8 @@ const rnd=(n,a)=>{const o=[];while(o.length<n){for(const b of crypto.getRandomVa
 const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const name=s=>String(s||'').replace(/[^\p{L}\p{N} ._-]/gu,'').trim().slice(0,20);
 const H={'access-control-allow-origin':'*','access-control-allow-methods':'POST,GET,OPTIONS','cache-control':'no-store'};
+// Profil resmi: 'h3' hazır resim, 'f1a2b3c4' fotoğrafın özeti. Fotoğraf saklanmaz; isteyen kişiye, sahibinin cihazından o an iletilir (yalnızca küçük JPEG)
+const FOTO=150000,avat=s=>typeof s=='string'&&/^(h[0-7]|f[0-9a-f]{8})$/.test(s)?s:'',foto=v=>v&&typeof v.v=='string'&&v.v.length<=FOTO&&/^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(v.v)&&Number.isInteger(v.n)&&v.n>=1&&v.n<=24&&Number.isInteger(v.d)&&v.d>=0&&v.d<=10000?{v:v.v,n:v.n,d:v.d}:null;
 const js=(o,s=200)=>new Response(JSON.stringify(o),{status:s,headers:{...H,'content-type':'application/json'}});
 
 export default{async fetch(q,env){const u=new URL(q.url);
@@ -40,7 +42,7 @@ export class Room extends DurableObject{
   all(){return this.c.getWebSockets().map(w=>({w,a:w.deserializeAttachment()||{}}))}
   in(){return this.all().filter(x=>x.a.id&&!x.a.out)}
   send(w,o){try{w.send(typeof o=='string'?o:JSON.stringify(o))}catch(e){}}
-  peers(){return this.in().map(x=>({id:x.a.id,name:x.a.name,host:!!x.a.host,c:x.a.cal||0,m:!!x.a.mut}))}
+  peers(){return this.in().map(x=>({id:x.a.id,name:x.a.name,av:x.a.av||'',host:!!x.a.host,c:x.a.cal||0,m:!!x.a.mut}))}
   tell(){const s=JSON.stringify({t:'peers',peers:this.peers()});this.in().forEach(x=>this.send(x.w,s))}
   bye(w,code,why){const a=w.deserializeAttachment()||{};a.out=1;w.serializeAttachment(a);try{w.close(code,why)}catch(e){}}
   async fetch(){const p=new WebSocketPair(),r=await this.c.storage.get('r');
@@ -52,8 +54,9 @@ export class Room extends DurableObject{
   // Alarm: süresi dolan ya da boş kalan oda silinir; kendini tanıtmayan bağlantı kapatılır
   async alarm(){const r=await this.c.storage.get('r'),n=Date.now();if(!r)return;this.all().forEach(x=>{if(!x.a.id&&!x.a.out&&x.a.at+LIM.hello<=n)this.bye(x.w,4001,'hello')});
     if(r.end<=n||!this.all().some(x=>!x.a.out)){this.all().forEach(x=>this.bye(x.w,4004,'yok'));await this.c.storage.deleteAlarm();await this.c.storage.deleteAll();return}await this.next()}
-  ok(w){const n=Date.now();let b=this.b.get(w);if(!b)this.b.set(w,b={k:LIM.burst,t:n,c:SAY.burst,ct:n,r:24,rt:n});b.k=Math.min(LIM.burst,b.k+(n-b.t)/1000*LIM.rate);b.t=n;return --b.k>=0}
+  ok(w){const n=Date.now();let b=this.b.get(w);if(!b)this.b.set(w,b={k:LIM.burst,t:n,c:SAY.burst,ct:n,r:24,rt:n,f:10,ft:n,ist:new Set()});b.k=Math.min(LIM.burst,b.k+(n-b.t)/1000*LIM.rate);b.t=n;return --b.k>=0}
   okRtc(w){const n=Date.now(),b=this.b.get(w);b.r=Math.min(24,b.r+(n-b.rt)/1000);b.rt=n;if(b.r<1)return false;b.r--;return true}
+  okFoto(w){const n=Date.now(),b=this.b.get(w);b.f=Math.min(10,b.f+(n-b.ft)/5000);b.ft=n;if(b.f<1)return false;b.f--;return true}
   // Aktarma sunucusu (TURN) isteğe bağlı: TURN_ID ve TURN_KEY gizli değişkenleri tanımlı değilse boş döner, istemci yalnızca doğrudan bağlantı dener.
   // Kısa ömürlü bilgi yalnızca görüşmeye katılan kişiye, bağlantı başına 10 dakikada bir verilir
   async ice(w,a){if(!this.env.TURN_ID||!this.env.TURN_KEY||Date.now()-(a.ice||0)<6e5)return[];a.ice=Date.now();w.serializeAttachment(a);
@@ -61,13 +64,17 @@ export class Room extends DurableObject{
   // Sohbetin ayrı ve daha dar sınırı: aşan mesaj düşer, kişi odadan atılmaz
   okSay(w){const n=Date.now(),b=this.b.get(w);b.c=Math.min(SAY.burst,b.c+(n-b.ct)/1000*SAY.rate);b.ct=n;if(b.c<1)return false;b.c--;return true}
   async webSocketMessage(w,d){const a=w.deserializeAttachment()||{};if(a.out)return;
-    if(typeof d!='string'||d.length>(d.startsWith('{"t":"rtc"')?LIM.rtc+200:LIM.msg))return this.bye(w,1009,'boyut');if(!this.ok(w))return this.bye(w,4029,'hiz');
+    if(typeof d!='string'||d.length>(d.startsWith('{"t":"rtc"')?LIM.rtc+200:d.startsWith('{"t":"fotov"')?FOTO+200:LIM.msg))return this.bye(w,1009,'boyut');if(!this.ok(w))return this.bye(w,4029,'hiz');
     let m;try{m=JSON.parse(d)}catch(e){return this.bye(w,1007,'json')}if(!m||typeof m!='object')return this.bye(w,1007,'json');
     if(!a.id){if(m.t!='hello')return this.bye(w,4001,'hello');if(this.in().length>=LIM.peers)return this.bye(w,4008,'dolu');const r=await this.c.storage.get('r');if(!r)return this.bye(w,4004,'yok');
       const host=typeof m.key=='string'&&m.key.length==32&&await sha(m.key)==r.kh;if(m.key&&!host)return this.bye(w,4003,'anahtar');
       if(host)this.in().forEach(x=>{if(x.a.host)this.bye(x.w,4009,'yeni')}); // ev sahibi yeniden bağlandı: eski bağlantı düşer
-      a.id='p'+(++r.n);a.host=host;a.name=name(m.name);w.serializeAttachment(a);await this.c.storage.put('r',r);await this.next();
+      a.id='p'+(++r.n);a.host=host;a.name=name(m.name);a.av=avat(m.av);w.serializeAttachment(a);await this.c.storage.put('r',r);await this.next();
       const P=this.peers();this.send(w,{t:'welcome',id:a.id,host,hostId:(P.find(x=>x.host)||{}).id||null,peers:P,call:this.env.GORUSME_ACIK?1:0});this.tell();return}
+    if(m.t=='ben'){if(!this.okFoto(w))return this.send(w,{t:'red',type:'hizli'});a.name=name(m.name);a.av=avat(m.av);w.serializeAttachment(a);this.tell();return}
+    // Fotoğraf yalnızca isteyene gider; istenmeden gönderilen düşer
+    if(m.t=='foto'){const h=this.in().find(x=>x.a.id==m.to&&x.w!==w&&/^f/.test(x.a.av||''));if(!h||!this.okFoto(w))return;this.b.get(w).ist.add(h.a.id);return this.send(h.w,{t:'foto',id:a.id})}
+    if(m.t=='fotov'){const h=this.in().find(x=>x.a.id==m.to&&x.w!==w),b=h&&this.b.get(h.w),v=foto(m.v);if(!b||!v||!b.ist.delete(a.id))return;return this.send(h.w,{t:'fotov',id:a.id,v})}
     if(m.t=='say'){const v=say(m);if(v==null||secret({x:v}))return this.send(w,{t:'red',type:'say'});if(!this.okSay(w))return this.send(w,{t:'red',type:'hizli'});
       const s=JSON.stringify({t:'say',id:a.id,k:m.k,v});this.in().forEach(x=>this.send(x.w,s));return}
     // Görüşme şimdilik kapalı: Cloudflare'de GORUSME_ACIK tanımlanmadan sunucu hiçbir görüşme mesajını iletmez, uygulama düğmelerde "Yakında" gösterir

@@ -88,9 +88,9 @@ class MockTransport extends SyncTransport{constructor(hub){super();this.hub=hub;
 
 // Gerçek aktarım: party/worker.js sunucusuna WebSocket. Kopunca artan aralıkla yeniden bağlanır; kesin ret kodlarında durur.
 const FINAL={4001:'hello',4003:'anahtar',4004:'yok',4008:'dolu',4009:'yeni',4029:'hiz',1007:'json',1009:'boyut'};
-class WSTransport extends SyncTransport{constructor({url,code,key='',name='',onCtl=()=>{},onStatus=()=>{},WS=typeof WebSocket!='undefined'?WebSocket:null}){super();Object.assign(this,{url:url.replace(/^http/,'ws').replace(/\/+$/,''),code,key,name,onCtl,onStatus,WS,closed:false,n:0,up:false});this._open()}
+class WSTransport extends SyncTransport{constructor({url,code,key='',name='',av='',onCtl=()=>{},onStatus=()=>{},WS=typeof WebSocket!='undefined'?WebSocket:null}){super();Object.assign(this,{url:url.replace(/^http/,'ws').replace(/\/+$/,''),code,key,name,av,onCtl,onStatus,WS,closed:false,n:0,up:false});this._open()}
   _open(){if(this.closed)return;this.onStatus('baglaniyor');const w=this.w=new this.WS(this.url+'/room/'+this.code);let beat=null,son=0;
-    w.onopen=()=>{son=Date.now();w.send(JSON.stringify({t:'hello',key:this.key||undefined,name:this.name}));beat=setInterval(()=>{if(Date.now()-son>65000){w.onclose({code:1006});try{w.close()}catch(e){}return}try{w.send('p')}catch(e){}},25000)};
+    w.onopen=()=>{son=Date.now();w.send(JSON.stringify({t:'hello',key:this.key||undefined,name:this.name,av:this.av||undefined}));beat=setInterval(()=>{if(Date.now()-son>65000){w.onclose({code:1006});try{w.close()}catch(e){}return}try{w.send('p')}catch(e){}},25000)};
     w.onmessage=e=>{son=Date.now();if(w!==this.w||e.data=='q')return;let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.t){if(m.t=='welcome'){this.n=0;this.up=true;this.onStatus('bagli')}this.onCtl(m)}else this._emit(m)};
     w.onclose=e=>{clearInterval(beat);if(w!==this.w)return;this.w=null;this.up=false;if(this.closed)return;if(FINAL[e.code]){this.closed=true;this.onStatus('kapandi',FINAL[e.code]);return}
       this.onStatus('koptu');this.tm=setTimeout(()=>this._open(),Math.min(15000,1000*Math.pow(2,this.n++))+Math.random()*500)}}
@@ -111,10 +111,13 @@ function subRef(p){if(!p||typeof p!='object'||!Object.prototype.hasOwnProperty.c
 // Gerçek <video> için; testte aynı arayüze sahip sahte oynatıcı kullanılır.
 function videoAdapter(v){return{position:()=>v.currentTime||0,paused:()=>v.paused,play:()=>{const p=v.play();if(p&&p.catch)p.catch(()=>{})},pause:()=>v.pause(),seek:t=>{v.currentTime=Math.max(0,t)},rate:r=>{v.playbackRate=r},getRate:()=>v.playbackRate||1}}
 
+// ---------- Akıllı Takip (ev sahibi açar): takılan konuk beklenir, tamponu dolunca herkes onun kaldığı saniyeden sürer
+// sabir: bu kadar süren takılma bildirilir, max: en uzun bekleme, geri: en fazla bu kadar saniye geri dönülür, hak: 'pencere' içinde bir kişi en çok bu kadar bekletebilir, sarma: sarmadan hemen sonraki takılma hakkı yemez
+const TAKIP={sabir:3000,max:30000,geri:20,hak:3,pencere:6e5,sarma:12000};
 // ---------- WatchPartyManager
 // Ev sahibi oynatmayı yönetir (oynat/duraklat/atla/içerik). Konuklar yalnızca uygular; konuktan gelen kontrol olayları yok sayılır.
 class WatchPartyManager{
-  constructor({transport,userId,player,clock=()=>Date.now(),catalog=()=>[],onEvent=()=>{}}){Object.assign(this,{transport,userId,player,clock,catalog,onEvent});this.room=null;this.seen=new Map();this.lastSeq=0;this.samples=[];this.offset=0;this.pending=null;this.stats={dup:0,stale:0,rejected:0,blocked:0};
+  constructor({transport,userId,player,clock=()=>Date.now(),catalog=()=>[],onEvent=()=>{}}){Object.assign(this,{transport,userId,player,clock,catalog,onEvent});this.room=null;this.seen=new Map();this.lastSeq=0;this.samples=[];this.offset=0;this.pending=null;this.bek=new Map();this.pas=new Set();this.hak=new Map();this.bekT=0;this.sonSar=-1e9;this.stats={dup:0,stale:0,rejected:0,blocked:0};
     transport.onMessage(m=>this._recv(m))}
   get isHost(){return!!this.room&&this.room.hostId==this.userId}
   _send(type,payload){const ev=makeEvent(type,this.room,this.userId,payload,this.clock());const bad=findSecret(ev);if(bad){this.stats.blocked++;throw new Error('gizli bilgi içeren mesaj gönderilmedi: '+bad)}this.transport.send(ev);return ev}
@@ -123,19 +126,37 @@ class WatchPartyManager{
   // Sunucu kimliği verdi (ilk bağlantı ya da yeniden bağlanma)
   attach({id,host,hostId,code}){this.userId=id;this.samples=[];
     if(host){if(!this.room){this.create();this.room.roomId='room_'+code}Object.assign(this.room,{hostId:id,participants:[{id,joinedAt:this.clock(),lastSeen:this.clock()}]});this.heartbeat()}
-    else if(hostId)this.join('room_'+code);else{const r=this.room;this.join('room_'+code);if(r)this.room.currentContent=r.currentContent}}
+    else if(hostId)this.join('room_'+code);else{const r=this.room;this._temiz();this.join('room_'+code);if(r)this.room.currentContent=r.currentContent}}
   // Ev sahibi değişti ya da yeniden bağlandı: durum yeni kimlikten yeniden istenir
   hostChanged(id){if(this.isHost||!this.room||this.room.hostId==id)return;this.room.hostId=null;this.lastSeq=0;this.samples=[];if(id){this._send('join',{});this.ping()}}
-  buffering(){this._need();if(this.room.playbackState!='playing')return;this.room.playbackState='buffering';this.heartbeat()}
+  buffering(){this._need();if(this.bekT||this.room.playbackState!='playing')return;this.room.playbackState='buffering';this.heartbeat()}
   leave(){if(this.room)this._send('leave',{});this.room=null}
   // --- ev sahibi kontrolleri
   _need(){if(!this.isHost)throw new Error('yalnızca ev sahibi kontrol eder')}
-  load(item){this._need();const id=identityOf(item);Object.assign(this.room,{currentContent:id,playbackPosition:0,playbackState:'paused',updatedAt:this.clock()});this._send('load',{content:id})}
-  play(){this._need();this._state('playing')}
-  pause(){this._need();this._state('paused')}
-  seek(t){this._need();Object.assign(this.room,{playbackPosition:Math.max(0,+t||0),updatedAt:this.clock()});this._send('seek',{pos:this.room.playbackPosition,state:this.room.playbackState,at:this.room.updatedAt})}
+  load(item){this._need();const id=identityOf(item);this._temiz();Object.assign(this.room,{currentContent:id,playbackPosition:0,playbackState:'paused',updatedAt:this.clock()});this._send('load',{content:id})}
+  play(){this._need();this._birak();this._state('playing')}
+  pause(){this._need();if(this.bekT)return;this._state('paused')}
+  seek(t){this._need();if(!this.bekT)this.sonSar=this.clock();Object.assign(this.room,{playbackPosition:Math.max(0,+t||0),updatedAt:this.clock()});this._send('seek',{pos:this.room.playbackPosition,state:this.room.playbackState,at:this.room.updatedAt})}
   _state(s){Object.assign(this.room,{playbackPosition:this.player.position(),playbackState:s,updatedAt:this.clock()});this._send(s=='playing'?'play':'pause',{pos:this.room.playbackPosition,at:this.room.updatedAt})}
-  heartbeat(){if(this.isHost&&this.room.currentContent){this.room.playbackPosition=this.player.position();this.room.updatedAt=this.clock();this._send('state',{pos:this.room.playbackPosition,state:this.room.playbackState,at:this.room.updatedAt,content:this.room.currentContent})}}
+  heartbeat(){if(this.isHost&&this.room.currentContent){this.room.playbackPosition=this.player.position();this.room.updatedAt=this.clock();this._send('state',{pos:this.room.playbackPosition,state:this.room.playbackState,at:this.room.updatedAt,content:this.room.currentContent,...(this.room.sf?{sf:1,bk:[...this.bek.keys()]}:{})})}}
+  // --- Akıllı Takip, ev sahibi
+  takip(on){this._need();this.room.sf=!!on;if(!on){this.hak.clear();this.pas.clear();if(this.bekT)return this.devam('kapali')}this.heartbeat()}
+  _temiz(){this.bek.clear();this.pas.clear();this.bekT=0;if(this.room)this.room.bk=[]}
+  _birak(){if(this.bekT){for(const id of this.bek.keys())this.pas.add(id);this.bek.clear();this.bekT=0}}
+  // Beklemeyi bitir: hala takılı olanlar hazır diyene kadar yeniden bekletemez
+  devam(neden){if(!this.bekT)return;this._birak();this.player.play();this._state('playing');this.heartbeat();this.onEvent({type:'follow-end',why:neden||'elle'})}
+  // Saniyede bir: odadan çıkan beklenmez, süre dolunca sürdürülür
+  bekle(ids){if(ids){for(const k of[this.bek,this.pas,this.hak])for(const id of[...k.keys()])if(!ids.includes(id))k.delete(id)}if(!this.bekT)return;if(!this.bek.size)return this.devam('hazir');if(this.clock()-this.bekT>=TAKIP.max)this.devam('sure')}
+  _buf(m){const id=m.senderId,p=m.payload||{},now=this.clock();if(!this.room.sf||!this.room.currentContent||this.room.currentContent.kind=='live')return;
+    if(!p.s){this.pas.delete(id);if(this.bek.delete(id)&&this.bekT){if(this.bek.size){this.heartbeat();this.onEvent({type:'follow',ids:[...this.bek.keys()]})}else this.devam('hazir')}return}
+    if(this.bek.has(id)||this.pas.has(id)||!this.bekT&&this.room.playbackState!='playing')return;
+    const H=(this.hak.get(id)||[]).filter(t=>now-t<TAKIP.pencere);this.hak.set(id,H);if(H.length>=TAKIP.hak)return;if(now-this.sonSar>TAKIP.sarma)H.push(now);
+    this.bek.set(id,now);if(!this.bekT){this.bekT=now;this.room.playbackState='buffering';this.player.pause()}
+    const ben=this.player.position(),o=+p.pos;if(isFinite(o)&&o>=0&&ben-o>.3&&ben-o<=TAKIP.geri)this.player.seek(o);
+    this.heartbeat();this.onEvent({type:'follow',ids:[...this.bek.keys()]})}
+  // --- Akıllı Takip, konuk. takili: takılma sürerken eşitleme ileri atlatmasın
+  takildi(){if(this.isHost||!this.room||!this.room.sf||!this.room.hostId)return false;this._send('buf',{s:1,pos:this.player.position()});return true}
+  hazir(){this.takili=false;if(!this.isHost&&this.room&&this.room.hostId)this._send('buf',{s:0})}
   ping(){this._send('ping',{t0:this.clock()})}
   // --- konuk: belirsiz içerik eşleşmesinde kullanıcı onayı
   // Kişi, adı tutmayan içeriği kendi listesinden seçti
@@ -150,16 +171,18 @@ class WatchPartyManager{
     if(m.type=='join'){if(this.isHost){if(!this.room.participants.some(p=>p.id==m.senderId)){if(this.room.participants.length>=50)return;this.room.participants.push({id:m.senderId,joinedAt:now,lastSeen:now})}this._send('room',{to:m.senderId,room:Object.assign({},this.room,{participants:this.room.participants.map(p=>({id:p.id}))})})}return}
     if(m.type=='leave'){if(this.isHost)this.room.participants=this.room.participants.filter(p=>p.id!=m.senderId);return}
     if(m.type=='room'){if(this.isHost||this.room.hostId)return;const r=m.payload.room;if(validateRoom(Object.assign({},r,{participants:r.participants||[]})).filter(e=>e!='zaman').length)return;this.room.hostId=r.hostId;if(m.senderId!=r.hostId){this.room.hostId=null;return}
-      this.lastSeq=r.seq;Object.assign(this.room,{currentContent:r.currentContent,playbackPosition:r.playbackPosition,playbackState:r.playbackState,updatedAt:r.updatedAt,seq:r.seq});if(r.currentContent)this._content(r.currentContent);this.apply();return}
+      this.lastSeq=r.seq;Object.assign(this.room,{currentContent:r.currentContent,playbackPosition:r.playbackPosition,playbackState:r.playbackState,updatedAt:r.updatedAt,seq:r.seq,sf:!!r.sf,bk:[]});if(r.currentContent)this._content(r.currentContent);this.apply();return}
     // Ev sahibinin internetten açtığı altyazının kaynağı ve numarası; kişi isterse kendi cihazına kaynağından indirir
     if(m.type=='sub'){if(m.senderId==this.room.hostId&&!this.isHost){const s=subRef(m.payload);if(s)this.onEvent({type:'sub',sub:s})}return}
+    if(m.type=='buf'){if(this.isHost)this._buf(m);return}
     if(HOST_ONLY.has(m.type)){
       if(!this.room.hostId||m.senderId!=this.room.hostId){this.stats.rejected++;return}// yalnızca ev sahibi
       if(m.seq<=this.lastSeq){this.stats.stale++;return}// eski veya sırası bozulmuş
       this.lastSeq=m.seq;const p=m.payload||{};
       if(m.type=='load'){Object.assign(this.room,{currentContent:p.content,playbackPosition:0,playbackState:'paused',updatedAt:m.ts});this._content(p.content);return}
       if(m.type=='state'&&p.content&&JSON.stringify(p.content)!==JSON.stringify(this.room.currentContent)){this.room.currentContent=p.content;this._content(p.content)}
-      Object.assign(this.room,{playbackPosition:+p.pos||0,updatedAt:+p.at||m.ts,playbackState:m.type=='play'?'playing':m.type=='pause'?'paused':(STATES.includes(p.state)?p.state:this.room.playbackState)});this.apply()}}
+      Object.assign(this.room,{playbackPosition:+p.pos||0,updatedAt:+p.at||m.ts,playbackState:m.type=='play'?'playing':m.type=='pause'?'paused':(STATES.includes(p.state)?p.state:this.room.playbackState)});
+      if(m.type=='state'){this.room.sf=!!p.sf;this.room.bk=Array.isArray(p.bk)?p.bk.filter(x=>typeof x=='string').slice(0,8):[];this.onEvent({type:'follow',ids:this.room.bk})}else if(m.type=='play'&&this.room.bk&&this.room.bk.length){this.room.bk=[];this.onEvent({type:'follow',ids:[]})}this.apply()}}
   _content(id){const n=this._cn=(this._cn||0)+1;this.local=null;this.pending=null;const c=this.catalog(id);if(c&&c.then)c.then(a=>{if(n==this._cn&&this.room)this._found(id,a)},()=>{if(n==this._cn)this._found(id,[])});else this._found(id,c)}
   _found(id,cat){const r=resolveLocal(id,cat);
     if(r.status=='ok'){this.local=r.item;this.onEvent({type:'content',item:r.item,confirmed:false})}
@@ -171,10 +194,11 @@ class WatchPartyManager{
     if(this.room.currentContent.kind=='live')return{live:true};
     // Saat farkı ölçülmeden oynarken konum düzeltilmez: yanlış saat birkaç saniyelik hatalı atlama yaptırır
     if(!this.samples.length&&this.room.playbackState=='playing'){if(this.player.paused())this.player.play();return{wait:true}}
+    if(this.takili&&this.room.sf&&this.room.playbackState=='playing')return{takili:true};
     const now=this.clock(),a=syncAction(this.room,{position:this.player.position()},now,this.offset,this.corr?Object.assign({},SYNC,{tolerance:.1}):SYNC);
     // Oynarken art arda atlama yok: yavaş cihaz atladıktan sonra tamponunu doldurabilsin
     if(a.seek!=null&&a.play){if(this.lastSeek!=null&&now-this.lastSeek<SYNC.cooldown){a.held=true;delete a.seek}else this.lastSeek=now}
     this.corr=a.rate!=1;if(a.seek!=null)this.player.seek(a.seek);this.player.rate(a.rate);if(a.play&&this.player.paused())this.player.play();else if(!a.play&&!this.player.paused())this.player.pause();return a}}
 
-return{identityOf,matchIdentity,resolveLocal,similarity,createRoom,validateRoom,makeEvent,findSecret,clockSample,clockEstimate,expectedPosition,syncAction,SYNC,SyncTransport,MockHub,MockTransport,WSTransport,createRemoteRoom,normCode,subRef,videoAdapter,WatchPartyManager,HOST_ONLY};
+return{identityOf,matchIdentity,resolveLocal,similarity,createRoom,validateRoom,makeEvent,findSecret,clockSample,clockEstimate,expectedPosition,syncAction,SYNC,TAKIP,SyncTransport,MockHub,MockTransport,WSTransport,createRemoteRoom,normCode,subRef,videoAdapter,WatchPartyManager,HOST_ONLY};
 });

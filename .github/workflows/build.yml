@@ -142,6 +142,7 @@ jobs:
           node tests/partytv.js
           node tests/partycall.js
           node tests/partykapali.js
+          node tests/partytakip.js
           node tests/partygiris.js
           node tests/kosul.js
   # Gercek Android TV (Android 11) oykunucusunde TV oynaticisi ve telefondan ekleme. Yayinlamayi durdurmaz.
@@ -309,6 +310,9 @@ jobs:
 
           - **Yeni ad ve logo:** Uygulamanın adı artık Otagora (eski adı EE TV). Güncelleme aynı uygulamanın üstüne kurulur; listelerin, favorilerin ve ayarların aynen kalır
           - **Birlikte izle:** Oda kur, kodu arkadaşına gönder; aynı film, dizi veya kanalı aynı anda izleyin, emoji ve mesaj gönderin. İçerik herkesin kendi listesinde bulunmalıdır; liste ve hesap bilgilerin odaya gönderilmez
+          - **Profil:** Birlikte izle için takma ad, hazır resim, fotoğraf veya hareketli GIF seç
+          - **Akıllı Takip:** Odada birinin yayını takılırsa film herkeste bekler, hazır olunca aynı saniyeden birlikte devam eder. Ev sahibi oda ayarlarından açar
+          - **Yenilenen oda ve sohbet:** Film solda, sohbet sağda; paneli kapatınca düğmeler filmin üstünde
           - **Sesli ve görüntülü görüşme (yakında):** Düğmeleri Birlikte izle odasında görünür, henüz kullanıma açık değildir
           - **Sana göre ses ve altyazı:** Odada herkes kendi ses dilini ve altyazısını seçer, isterse kendi listesinden başka bir sürüme geçer
           - **Kaldığın yerden devam et:** Yarım kalan film veya bölüm ana ekranın başında, bitirdiğin bölümün sıradaki bölümü hazır
@@ -336,7 +340,7 @@ jobs:
           | Windows installer (recommended) | [**Otagora-Setup.exe**](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/Otagora-Setup.exe) |
           | Windows portable | [**Otagora.exe**](https://github.com/${{ github.repository }}/releases/download/v${{ github.run_number }}/Otagora.exe) |
 
-          **New:** the app is now called Otagora (formerly EE TV); your playlists and settings stay as they are. Watch together (same film, episode or channel in sync, with emoji and chat; everyone needs the title in their own playlist), voice and video calls in Watch together (coming soon, not usable yet), continue watching at the top of the home page, alerts for new episodes and sequels, programme reminders, search in the TV guide, a new matte dark look, background notifications on Windows (can be turned off in Settings > General), and online subtitle search temporarily turned off.
+          **New:** the app is now called Otagora (formerly EE TV); your playlists and settings stay as they are. Watch together (same film, episode or channel in sync, with emoji and chat; everyone needs the title in their own playlist), profiles with nickname, photo or GIF, Smart Follow (waits for a friend whose stream stalls), a redesigned room and chat, voice and video calls in Watch together (coming soon, not usable yet), continue watching at the top of the home page, alerts for new episodes and sequels, programme reminders, search in the TV guide, a new matte dark look, background notifications on Windows (can be turned off in Settings > General), and online subtitle search temporarily turned off.
 
           Installed apps find and verify new versions automatically. Otagora does not provide any content; it only plays an IPTV subscription you own.
           </details>

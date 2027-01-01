@@ -87,6 +87,24 @@ H2.m.load(MOVIE);H2.pl.play();H2.m.play();
 for(let i=0;i<80;i++){hub2.advance(250);if(i%4==0)H2.m.heartbeat();G3.m.apply()}
 ok(G3.m.local&&Math.abs(G3.pl.position()-H2.pl.position())<.5,'%20 kayıplı ağda kalp atışlarıyla eşitlendi',JSON.stringify({h:H2.pl.position().toFixed(2),g:G3.pl.position().toFixed(2),local:!!G3.m.local}));
 // --- Oynatıcı bağdaştırıcısı gerçek <video> üzerinde (uygulama sayfasında, uygulamaya bağlanmadan)
+// --- Akıllı Takip: takılan konuk beklenir, herkes onun kaldığı saniyeden sürer
+{const H=new W.MockHub({latency:50,jitter:20,seed:5}),O=[],mk=(id)=>{const pl=fakePlayer(H),m=new W.WatchPartyManager({transport:H.connect(),userId:id,player:pl,clock:()=>H.now,catalog:()=>CAT,onEvent:e=>O.push([id,e])});return{pl,m}},h=mk('h'),g=mk('g'),k=mk('k');
+h.m.create();h.m.load(MOVIE);g.m.join(h.m.room.roomId);k.m.join(h.m.room.roomId);const ileri=(ms,f)=>{for(let t=0;t<ms;t+=250){H.advance(250);f&&f();g.m.apply();k.m.apply();h.m.bekle(['h','g','k']);if(H.now%1000==0)h.m.heartbeat()}};
+ileri(1000);[h,g,k].forEach(x=>{x.m.stats.rejected=0});h.pl.play();h.m.play();ileri(8000);const yakin=(a,b,s)=>Math.abs(a.pl.position()-b.pl.position())<s;ok(yakin(h,g,.4)&&yakin(h,k,.4),'takip: başlangıçta üç kişi eşit');
+ok(g.m.takildi()===false,'takip kapalıyken konuk bildirim göndermiyor');h.m.takip(true);ileri(300);ok(g.m.room.sf===true,'takip açılınca konuk öğreniyor');
+// konuk takılır: oynatıcısı donar
+const don=x=>{x.m.takili=true;x._p=x.pl.position();},tut=x=>()=>{x.pl._.pos=x._p;x.pl._.last=H.now};
+const takil=(x)=>{don(x);ileri(3000,tut(x));x.m.takildi();ileri(500,tut(x))};
+takil(g);const yer=g._p;ok(h.pl.paused()&&k.pl.paused()&&h.m.room.playbackState=='buffering','konuk takılınca ev sahibi ve diğer konuk bekliyor');ok(Math.abs(h.pl.position()-yer)<.3&&Math.abs(k.pl.position()-yer)<.3,'herkes takılanın kaldığı saniyeye dönüyor',[h.pl.position(),k.pl.position(),yer].map(x=>x.toFixed(2)).join(' '));ok(k.m.room.bk.join()=='g','kimin beklendiği herkese gidiyor');
+g.m.hazir();ileri(1500);ok(!h.pl.paused()&&!g.pl.paused()&&!k.pl.paused()&&yakin(h,g,.5)&&g.pl.position()-yer<2.5&&!k.m.room.bk.length,'hazır olunca hep birlikte kaldığı yerden sürüyor',(g.pl.position()-yer).toFixed(2));
+ileri(5000);takil(g);ileri(31000,tut(g));ok(!h.pl.paused()&&!k.pl.paused()&&O.some(([w,e])=>w=='h'&&e.type=='follow-end'&&e.why=='sure'),'30 saniye sonra takılan beklenmeden sürüyor');
+g.m.takildi();ileri(500,tut(g));ok(!h.pl.paused(),'süresi dolan kişi hazır olmadan yeniden bekletemiyor');g.m.hazir();ileri(8000);
+takil(g);ok(h.pl.paused(),'üçüncü takılma bekletiyor');h.m.devam();ileri(500,tut(g));ok(!h.pl.paused(),'ev sahibi beklemeden sürdürebiliyor');g.m.hazir();ileri(8000);takil(g);ok(!h.pl.paused(),'10 dakikada üç kez bekleten kişi artık bekletmiyor');g.m.hazir();ileri(8000);
+takil(k);ok(h.pl.paused(),'başka kişinin hakkı ayrı');h.m.bekle(['h','g']);ok(!h.pl.paused(),'takılan kişi odadan çıkınca bekleme bitiyor');k.m.hazir();ileri(8000);
+h.pl.pause();h.m.pause();ileri(500);k.m.takildi();ileri(500);ok(h.m.room.playbackState=='paused'&&!h.m.bekT,'ev sahibi duraklatmışken takılma bildirimi oynatmayı değiştirmiyor');k.m.hazir();h.pl.play();h.m.play();ileri(3000);
+k.m._send('buf',{s:1,pos:1e9});ileri(300);ok(h.pl.position()<200,'saçma konum bildirimi ev sahibini atlatmıyor');k.m.hazir();ileri(1000);h.m.takip(false);ileri(1500);ok(g.m.room.sf===false&&!h.pl.paused(),'kapatınca herkes normale dönüyor');
+ok([h,g,k].every(x=>!x.m.stats.blocked&&!x.m.stats.rejected),'takip mesajları gizli bilgi denetiminden geçiyor',JSON.stringify([h,g,k].map(x=>x.m.stats)))}
+
 (async()=>{const srv=await startServer(()=>false);const b=await browser();
   try{const {p,errs}=await openApp(b,srv.url);await p.addScriptTag({path:require('path').join(__dirname,'..','watchparty.js')});
     await p.evaluate(u=>{const v=slots[0].v;v.muted=true;v.src=u+'fx/vod.mp4';window._A=EEWatchParty.videoAdapter(v);_A.play()},srv.url);

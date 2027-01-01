@@ -28,6 +28,8 @@ window.EECall=function(o){let me='',list=[],K=0,sus=false,ses=null,kam=null,ice=
   function gir(){ist=false;let r;const b=iceB=new Promise(x=>{r=x});iceB.r=r;bildir();o.send({t:'ice'});return Promise.race([b,bek(3000)]).then(()=>{if(iceB!==b||!K)return;iceB=null;ist=true;esle()})}
   const A={
     get k(){return K},get sus(){return sus},get kam(){return kam},
+    // Konuşuyor mu: gelen sesin anlık düzeyi
+    konusan(id){const e=P.get(id);if(!e||e.st!='bagli')return false;try{const r=e.pc.getReceivers().find(x=>x.track&&x.track.kind=='audio'),s=r&&r.getSynchronizationSources()[0];return!!s&&s.audioLevel>.02&&performance.timeOrigin+performance.now()-s.timestamp<1500||!!s&&s.audioLevel>.02&&performance.now()-s.timestamp<1500}catch(x){return false}},
     durum:id=>{const e=P.get(id);return e?{st:e.st,vi:e.vi}:null},
     async katil(v){if(K||A.b)return;A.b=1;try{ses=await medya(false);if(v)try{kam=await medya(true)}catch(e){o.uyar('kam-'+e.message)}}catch(e){o.uyar('mik-'+e.message);return}finally{A.b=0}
       sus=false;K=kam?2:1;const s=ses;s.getTracks()[0].onended=()=>A.cik();if(kam)kam.getTracks()[0].onended=()=>A.kamera(false);sessizMi(s).then(x=>{if(x&&ses===s)o.uyar('sessiz')}).catch(()=>{});gir();o.ciz()},
