@@ -57,6 +57,10 @@ const kopru=tv=>`window.BL={r:null,dizi:null,sec:{},izin:0};window.AndroidBridge
     console.log(`  bilgi: 50.000 filmde seri taraması, en uzun bekletme ${r.toFixed(0)} ms`);ok(r<80,'50.000 filmde tarama arayüzü dondurmuyor (sınır 80 ms)',r);
     await p.context().close();
     const q=await openApp(b,srv.url,{init:kopru(true)});await until(q.p,()=>!document.querySelector('#intro'),null,20000);ok(await q.p.evaluate(()=>!BILN&&bilIzin()=='tv'),'televizyonda arka plan bölüm kontrolü sorulmuyor');
+    await q.p.context().close();
+    const w=await openApp(b,srv.url,{init:`window.BD=[];window.EEDesktop={notify:(a,b)=>BD.push(a+'|'+b),bg:{on:true,start:false,arka:true},bgSet:(k,v)=>Promise.resolve({on:k=='on'?v:true,start:k=='start'&&v}),bgTxt(){},onBgShow(f){window.GOSTER=f}}`});
+    await ekle(w.p);await until(w.p,()=>IX);r=await w.p.evaluate(()=>{const o={i:!$('#intro'),a:ARKA};const c={k:'live',n:'Kanal',g:'Ulusal',key:'x1:k',id:'c',li:'x1'};MAP.set(c.key,c);window.OD=false;document.hasFocus=()=>OD;const t=Date.now();S.rem=[{k:c.key,s:t+3e4,e:t+36e5,t:'Akşam Filmi'}];remTick();o.erken=BD.length+($('#rmD').open?1:0);S.rem[0].s=t-1;remTick();remTick();o.b=BD.slice();o.d=$('#rmD').open;ARKA=false;OD=true;remTick();o.son=$('#rmD').open;return o});
+    ok(r.i&&r.a&&r.erken==0&&r.b.length==1&&/Akşam Filmi\|Kanal/.test(r.b[0])&&!r.d&&r.son,'Windows arka planda: animasyon yok, program başlayınca tek bildirim, pencere açılınca “Kanala geç”',JSON.stringify(r));
   }catch(e){ok(false,'yeni içerik testi',e.stack)}
   await b.close();srv.close();finish('yeni');
   function ekle0(p){return p.evaluate(()=>refresh(S.lists[0],true).then(()=>tazele()))}

@@ -2337,7 +2337,7 @@ cat > desktop/package.json <<'EEOF'
 }
 EEOF
 cat > desktop/main.js <<'EEOF'
-const { app, BrowserWindow, Menu, shell, ipcMain, session, net } = require('electron');
+const { app, BrowserWindow, Menu, Tray, shell, ipcMain, session, net } = require('electron');
 const fs = require('fs'), path = require('path'), https = require('https'), http = require('http'), crypto = require('crypto');
 const { spawn } = require('child_process');
 
@@ -2350,6 +2350,43 @@ app.commandLine.appendSwitch('disable-background-timer-throttling');
 
 // package.json "name" (ee-tv), appId ve applicationId eski adla kalır: ayar klasörü, güncelleme ve kullanıcının listeleri bunlara bağlı
 if (!app.requestSingleInstanceLock()) { app.quit(); }
+
+// Arka planda çalışma: pencere kapatılınca uygulama bildirim alanında bekler (hatırlatıcı ve yeni bölüm bildirimi). Varsayılan açık, ayarlardan kapatılır.
+// Gizlenirken sayfa yeniden yüklenir: yayın, oda ve görüşme (mikrofon/kamera) kesin olarak kapanır, bellek boşalır.
+const BGF = () => path.join(app.getPath('userData'), 'arka.json');
+let BG = { on: true, start: false, told: false };
+try { const o = JSON.parse(fs.readFileSync(BGF(), 'utf8')); BG = { on: o.on !== false, start: !!o.start, told: !!o.told }; } catch (e) {}
+const bgSave = () => { try { fs.mkdirSync(path.dirname(BGF()), { recursive: true }); fs.writeFileSync(BGF(), JSON.stringify(BG)); } catch (e) {} };
+let W = null, TR = null, cikis = false, gizli = BG.on && process.argv.includes('--arka');
+let BT = { ac: "Otagora'yı aç", cik: 'Çıkış', not: 'Otagora arka planda çalışıyor. Tamamen kapatmak için saatin yanındaki simgeye sağ tıkla.' };
+app.on('before-quit', () => { cikis = true; });
+app.on('second-instance', () => bgGoster());
+function bgGoster() {
+  if (!W || W.isDestroyed()) return;
+  gizli = false;
+  if (W.isMinimized()) W.restore();
+  if (!W.isVisible()) { W.maximize(); W.show(); }
+  W.focus();
+  try { W.webContents.send('bg-show'); } catch (e) {}
+}
+function bgTepsi() {
+  if (!BG.on) { if (TR) { TR.destroy(); TR = null; } return; }
+  try {
+    if (!TR) { TR = new Tray(require('electron').nativeImage.createFromPath(path.join(__dirname, 'build', 'icon.png')).resize({ width: 32, height: 32 })); TR.on('click', bgGoster); }
+    TR.setToolTip('Otagora');
+    TR.setContextMenu(Menu.buildFromTemplate([{ label: BT.ac, click: bgGoster }, { type: 'separator' }, { label: BT.cik, click: () => app.quit() }]));
+  } catch (e) { TR = null; }
+}
+function bgGizle() {
+  gizli = true;
+  if (W.isFullScreen()) W.setFullScreen(false);
+  W.hide();
+  W.webContents.reload();
+  if (BG.told) return;
+  BG.told = true; bgSave();
+  const { Notification } = require('electron');
+  if (Notification.isSupported()) { const n = new Notification({ title: 'Otagora', body: BT.not, icon: path.join(__dirname, 'build', 'icon.png') }); n.on('click', bgGoster); n.show(); }
+}
 
 // Ekran kartı uyumluluğu. auto: sürücü hatası görülürse sonraki açılışta bir basamak iner · ovl: video ayrı ekran katmanına verilmez (katman titremesi) · soft: ekran kartı kullanılmaz
 const GPF = () => path.join(app.getPath('userData'), 'gpu.json'), GPL = ['auto', 'ovl', 'soft'];
@@ -2420,13 +2457,21 @@ ipcMain.handle('gpu-info', async () => { let f = {}, hz = 0; try { f = app.getGP
 ipcMain.handle('gpu-set', (e, m) => { if (!GPL.includes(m)) return false; GP.m = m; GP.l = 0; gpSave(); return true; });
 ipcMain.handle('relaunch', () => { if (process.env.PORTABLE_EXECUTABLE_FILE) return false; app.relaunch(); app.quit(); return true; });
 ipcMain.on('get-portable', (e) => { e.returnValue = !!process.env.PORTABLE_EXECUTABLE_FILE; });
+ipcMain.on('bg-get', (e) => { e.returnValue = { on: BG.on, start: BG.start, arka: gizli, tasinir: !!process.env.PORTABLE_EXECUTABLE_FILE }; });
+ipcMain.on('bg-txt', (e, t) => { if (!t) return; for (const k of ['ac', 'cik', 'not']) if (t[k]) BT[k] = String(t[k]).slice(0, 200); bgTepsi(); });
+ipcMain.handle('bg-set', (e, k, v) => {
+  if (k === 'on') { BG.on = !!v; if (!v) BG.start = false; } else if (k === 'start' && !process.env.PORTABLE_EXECUTABLE_FILE) BG.start = !!v && BG.on; else return false;
+  bgSave(); bgTepsi();
+  if (app.isPackaged && !process.env.PORTABLE_EXECUTABLE_FILE) { try { app.setLoginItemSettings({ openAtLogin: BG.start, args: ['--arka'] }); } catch (x) {} }
+  return { on: BG.on, start: BG.start };
+});
 // Masaüstü bildirimi (uygulama açıkken, pencere arkadayken): tıklanınca pencere öne gelir
 app.setAppUserModelId('com.eetv.app');
 ipcMain.handle('notify', (e, a, b) => {
   const { Notification } = require('electron');
   if (!Notification.isSupported()) return false;
-  const w = BrowserWindow.fromWebContents(e.sender), n = new Notification({ title: String(a || 'Otagora').slice(0, 120), body: String(b || '').slice(0, 200), icon: path.join(__dirname, 'build', 'icon.png') });
-  n.on('click', () => { if (w && !w.isDestroyed()) { if (w.isMinimized()) w.restore(); w.show(); w.focus(); } });
+  const n = new Notification({ title: String(a || 'Otagora').slice(0, 120), body: String(b || '').slice(0, 200), icon: path.join(__dirname, 'build', 'icon.png') });
+  n.on('click', bgGoster);
   n.show();
   return true;
 });
@@ -2691,9 +2736,12 @@ function createWindow() {
     });
     item.once('done', (e2, st) => send(st === 'completed' ? 'done' : 'fail', st === 'completed' ? 100 : last, st));
   });
-  win.once('ready-to-show', () => { win.maximize(); win.show(); setTimeout(gpOk, 6000); setTimeout(gpWatch, 8000); });
+  W = win;
+  win.on('close', (e) => { if (cikis || !BG.on || !TR) return; e.preventDefault(); if (!gizli) bgGizle(); });
+  for (const o of ['query-session-end', 'session-end']) win.on(o, () => { cikis = true; });   // Windows kapanırken bekletme
+  win.once('ready-to-show', () => { if (!gizli) { win.maximize(); win.show(); } setTimeout(gpOk, 6000); setTimeout(gpWatch, 8000); });
   win.on('leave-full-screen', () => { try { win.webContents.send('fs-left'); } catch (x) {} });   // beyaz/boş pencere görünmeden, hazır olunca aç
-  setTimeout(() => { if (!win.isDestroyed() && !win.isVisible()) win.show(); }, 4000);
+  setTimeout(() => { if (!win.isDestroyed() && !win.isVisible() && !gizli) win.show(); }, 4000);
   win.loadFile('index.html');
 }
 
@@ -2703,6 +2751,7 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(izin(perm) && (perm !== 'media' || /^file:/.test(wc.getURL()))));
   session.defaultSession.setPermissionCheckHandler((wc, perm) => izin(perm));
   createWindow();
+  bgTepsi();
 });
 app.on('web-contents-created', (e, c) => c.on('will-attach-webview', (ev) => ev.preventDefault()));
 app.on('window-all-closed', () => app.quit());
@@ -2724,6 +2773,10 @@ contextBridge.exposeInMainWorld('EEDesktop', {
   fs: () => ipcRenderer.invoke('fs-toggle'),
   playing: (on) => ipcRenderer.send('playing', !!on),
   notify: (a, b) => ipcRenderer.invoke('notify', a, b),
+  bg: ipcRenderer.sendSync('bg-get'),
+  bgSet: (k, v) => ipcRenderer.invoke('bg-set', k, v),
+  bgTxt: (t) => ipcRenderer.send('bg-txt', t),
+  onBgShow: (cb) => ipcRenderer.on('bg-show', () => cb()),
   http: (u, o) => ipcRenderer.invoke('http', u, o),
   saveText: (n, t) => ipcRenderer.invoke('save-text', n, t),
   onDl: (cb) => ipcRenderer.on('dl-progress', (e, p) => cb(p)),
