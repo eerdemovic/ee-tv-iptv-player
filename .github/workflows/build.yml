@@ -152,6 +152,10 @@ jobs:
   # Gercek Android TV (Android 11) oykunucusunde TV oynaticisi ve telefondan ekleme. Yayinlamayi durdurmaz.
   tv:
     runs-on: ubuntu-latest
+    strategy: # GECICI: takilmayi yakalamak icin
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5, 6]
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
@@ -196,7 +200,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: tv-ekran
+          name: tv-ekran-${{ matrix.n }}
           path: ekran
           retention-days: 5
           if-no-files-found: ignore
@@ -282,9 +286,9 @@ jobs:
         with:
           name: out-windows
           path: out/*
-  # Yalnizca dort kontrol de basariliysa yayinlar. Gecici bir GitHub sorununda: Actions > Re-run failed jobs
+  # Yalnizca bes kontrol de basariliysa yayinlar (TV oykunucusu dahil). Gecici bir GitHub sorununda: Actions > Re-run failed jobs
   release:
-    needs: [test, motorlar, android, windows]
+    needs: [test, motorlar, android, windows, tv]
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:

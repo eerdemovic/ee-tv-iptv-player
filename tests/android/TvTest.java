@@ -3,6 +3,7 @@ package com.eetv.app;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import android.app.Instrumentation;
 import android.content.Intent;
@@ -43,8 +44,19 @@ public class TvTest {
         final String[] r = new String[1];
         final CountDownLatch c = new CountDownLatch(1);
         in.runOnMainSync(() -> w.evaluateJavascript("(function(){try{return " + code + "}catch(e){return 'HATA '+e.message}})()", v -> { r[0] = v; c.countDown(); }));
-        assertTrue("js yanıt vermedi: " + code, c.await(20, TimeUnit.SECONDS));
+        if (!c.await(20, TimeUnit.SECONDS)) { tani(w); fail("js yanıt vermedi: " + code); }
         return r[0];
+    }
+
+    /** Sayfa yanıt vermeyince nedeni ayırt eder: motor çöküp yeniden mi açıldı, sayfa mı meşgul, uygulama mı arkada? */
+    void tani(WebView eski) throws Exception {
+        final CountDownLatch c = new CountDownLatch(1);
+        final boolean[] yeni = new boolean[1];
+        try { Field f = MainActivity.class.getDeclaredField("w"); f.setAccessible(true); final WebView y = (WebView) f.get(MainActivity.inst); yeni[0] = y != eski;
+            in.runOnMainSync(() -> y.evaluateJavascript("1", v -> c.countDown())); } catch (Exception e) { not("TANI hata " + e); }
+        boolean cevap = c.await(15, TimeUnit.SECONDS);
+        not("TANI sayfa yenilendi=" + yeni[0] + " etkinlik yenilendi=" + (MainActivity.inst != a) + " odak=" + (a != null && a.hasWindowFocus()) + " sonradan yanıt=" + cevap);
+        cek("takilma");
     }
 
     void bekle(String ad, String kosul, int sn) throws Exception {
@@ -165,6 +177,18 @@ public class TvTest {
         ac(L + "ac3.ts", "ac3");
         bekle("ses çözülemezse ya da çözülürse karar veriliyor", "cur.key=='ac3'&&(NV.rs==4||A().ci>0||/CODEC/.test(NV.err))", 40);
         not("ac3 " + js("JSON.stringify([A().nv,NV.err,A().ci])"));
+    }
+
+    // GEÇİCİ: takılmayı yakalamak için
+    @Test
+    public void t3b_ses_cozulemez_tekrar() throws Exception {
+        for (int i = 0; i < 12; i++) {
+            ac(L + "ac3.ts", "ac3" + i);
+            bekle("ac3 " + i, "cur.key=='ac3" + i + "'&&(NV.rs==4||A().ci>0||/CODEC/.test(NV.err))", 40);
+            long b = SystemClock.uptimeMillis() + 6000, en = 0;
+            while (SystemClock.uptimeMillis() < b) { long t = SystemClock.uptimeMillis(); js("1"); en = Math.max(en, SystemClock.uptimeMillis() - t); SystemClock.sleep(100); }
+            not("ac3 tekrar " + i + " en uzun yanıt ms " + en + " " + js("JSON.stringify([A().ci,(A().cands||[]).map(x=>x.e),A().bad])"));
+        }
     }
 
     @Test
