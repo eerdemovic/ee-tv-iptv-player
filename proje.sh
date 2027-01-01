@@ -589,6 +589,9 @@ cat > app/src/main/AndroidManifest.xml <<'EEOF'
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Program hatırlatıcı (tam saatinde) ve cihaz yeniden başlayınca yeniden kurulması -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <!-- Birlikte izle görüşmesi: izin yalnızca kişi görüşmeye katılınca istenir -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-permission android:name="android.permission.CAMERA"/>
@@ -642,6 +645,14 @@ cat > app/src/main/AndroidManifest.xml <<'EEOF'
             </intent-filter>
         </activity-alias>
         <service android:name=".DlService" android:exported="false"/>
+        <service android:name=".BilIs" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
+        <receiver android:name=".Bil" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.TIME_SET"/>
+            </intent-filter>
+        </receiver>
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fp"
@@ -737,6 +748,7 @@ import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
     static volatile MainActivity inst;
+    static volatile boolean gor = false; // uygulama ekranda mı (ekrandaysa bildirimi arayüz kendisi gösterir)
     static final String ACT_INST = "com.eetv.app.INSTALLED";
     private volatile boolean pendingInstall = false;
     private WebView w;
@@ -909,6 +921,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onStop() {
         super.onStop();
+        gor = false;
         // Geçiş sırasında onStop erken gelebilir: kısa süre sonra gerçekten küçük pencerede değilsek yayını duraklat
         new Handler().postDelayed(new Runnable() {
             @Override
@@ -921,6 +934,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        gor = true;
         w.evaluateJavascript("window.onFg&&window.onFg()", null);
         // izin ekranından dönüldü: izin verildiyse kurulumu kendiliğinden sürdür
         if (pendingInstall && Build.VERSION.SDK_INT >= 26 && getPackageManager().canRequestPackageInstalls()) {
@@ -1399,6 +1413,24 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean isTv() { return tvMode(); }
+        // ---- bildirimler: program hatırlatıcı ve yeni bölüm (Bil.java)
+        @JavascriptInterface
+        public void bilKur(String json, String kanal) { Bil.kur(getApplicationContext(), json, kanal); }
+        @JavascriptInterface
+        public void bilDizi(boolean on) { Bil.dizi(getApplicationContext(), on && !tvMode()); }
+        @JavascriptInterface
+        public boolean bilYeni() { return Bil.yeni(getApplicationContext()); }
+        /** ok: bildirim gösterilebilir, sor: izin penceresi açıldı, yok: izin kapalı, tv: televizyon bildirimleri göstermeyebilir */
+        @JavascriptInterface
+        public String bilIzin() {
+            if (tvMode()) return "tv";
+            android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (nm != null && nm.areNotificationsEnabled()) return "ok";
+            if (Build.VERSION.SDK_INT < 33 || getSharedPreferences("eetv", 0).getBoolean("askedN", false)) return "yok";
+            getSharedPreferences("eetv", 0).edit().putBoolean("askedN", true).apply();
+            runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 11));
+            return "sor";
+        }
 
         // Uygulamanın kullanabileceği bir mikrofon var mı? Kumandadaki mikrofonu çoğu TV uygulamalara giriş olarak göstermez
         @JavascriptInterface
@@ -1626,6 +1658,207 @@ public class MainActivity extends Activity {
                 }
             });
         }
+    }
+}
+EEOF
+cat > app/src/main/java/com/eetv/app/Bil.java <<'EEOF'
+package com.eetv.app;
+
+import android.app.AlarmManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.job.JobInfo;
+import android.app.job.JobScheduler;
+import android.content.BroadcastReceiver;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Build;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** Program hatırlatıcı: uygulama kapalıyken de başlangıç saatinde bildirim. Kayıtta yalnızca ad ve saat vardır, yayın adresi yoktur. */
+public class Bil extends BroadcastReceiver {
+    static final String P = "eetv_bil", CH = "hatirlat", ACT = "com.eetv.app.HATIRLAT";
+    static final int IS = 4101;
+
+    @Override
+    public void onReceive(Context c, Intent i) {
+        if (i != null && ACT.equals(i.getAction())) cal(c.getApplicationContext()); else sonraki(c.getApplicationContext());
+    }
+
+    static SharedPreferences p(Context c) { return c.getSharedPreferences(P, 0); }
+
+    static JSONArray liste(Context c) {
+        try { return new JSONArray(p(c).getString("r", "[]")); } catch (Exception e) { return new JSONArray(); }
+    }
+
+    static synchronized void kur(Context c, String json, String kanal) {
+        try { new JSONArray(json); } catch (Exception e) { return; }
+        SharedPreferences.Editor d = p(c).edit().putString("r", json);
+        if (kanal != null && kanal.length() > 0) d.putString("ch", kanal);
+        d.commit();
+        sonraki(c);
+    }
+
+    /** En yakın hatırlatıcı için tek alarm. */
+    static synchronized void sonraki(Context c) {
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        PendingIntent pi = PendingIntent.getBroadcast(c, 1, new Intent(c, Bil.class).setAction(ACT), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        am.cancel(pi);
+        long now = System.currentTimeMillis(), en = Long.MAX_VALUE;
+        JSONArray a = liste(c);
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o != null && o.optLong("e") > now) en = Math.min(en, Math.max(o.optLong("s"), now + 1000));
+        }
+        if (en == Long.MAX_VALUE) return;
+        try {
+            if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) { am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, en, pi); return; }
+        } catch (SecurityException e) { }
+        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, en, pi);
+    }
+
+    static synchronized void cal(Context c) {
+        long now = System.currentTimeMillis();
+        JSONArray a = liste(c), kalan = new JSONArray();
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o == null || o.optLong("e") <= now) continue;
+            if (o.optLong("s") > now + 15000) { kalan.put(o); continue; }
+            if (!MainActivity.gor) goster(c, 5000 + Math.abs((o.optString("t") + o.optLong("s")).hashCode() % 900), o.optString("t"), o.optString("x"));
+        }
+        p(c).edit().putString("r", kalan.toString()).commit();
+        sonraki(c);
+    }
+
+    static void goster(Context c, int id, String baslik, String metin) {
+        try {
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            nm.createNotificationChannel(new NotificationChannel(CH, p(c).getString("ch", "Otagora"), NotificationManager.IMPORTANCE_HIGH));
+            Intent o = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            nm.notify(id, new Notification.Builder(c, CH).setSmallIcon(R.drawable.ic_mono).setContentTitle(baslik).setContentText(metin)
+                .setAutoCancel(true).setContentIntent(PendingIntent.getActivity(c, 2, o, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());
+        } catch (Exception e) { }
+    }
+
+    /** Günde bir kez yeni bölüm kontrolü (kullanıcı açtıysa). Zaten kuruluysa süresi baştan başlamaz. */
+    static synchronized void dizi(Context c, boolean on) {
+        JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+        if (js == null) return;
+        if (!on) { js.cancel(IS); return; }
+        if (js.getPendingJob(IS) != null) return;
+        js.schedule(new JobInfo.Builder(IS, new ComponentName(c, BilIs.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+            .setRequiresBatteryNotLow(true).setPersisted(true).setPeriodic(24 * 3600000L).build());
+    }
+
+    static boolean yeni(Context c) {
+        boolean y = p(c).getBoolean("yeni", false);
+        if (y) p(c).edit().remove("yeni").commit();
+        return y;
+    }
+}
+EEOF
+cat > app/src/main/java/com/eetv/app/BilIs.java <<'EEOF'
+package com.eetv.app;
+
+import android.app.job.JobParameters;
+import android.app.job.JobService;
+import android.content.Context;
+import android.util.Base64;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.Iterator;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** İzlenen dizilerin son bölümüne günde bir kez bakar. Adresler Keystore ile şifreli kayıttan okunur, hiçbir yere yazılmaz. */
+public class BilIs extends JobService {
+    private volatile boolean dur;
+
+    @Override
+    public boolean onStartJob(final JobParameters p) {
+        dur = false;
+        new Thread(() -> {
+            try { bak(getApplicationContext()); } catch (Exception e) { }
+            if (!dur) jobFinished(p, false);
+        }, "bil").start();
+        return true;
+    }
+
+    @Override
+    public boolean onStopJob(JobParameters p) { dur = true; return false; }
+
+    static String coz(Context c) {
+        try {
+            String s = c.getSharedPreferences("eetv_sec", 0).getString("bil_dizi", null);
+            if (s == null) return "[]";
+            int i = s.indexOf(':');
+            java.security.KeyStore ks = java.security.KeyStore.getInstance("AndroidKeyStore");
+            ks.load(null);
+            javax.crypto.Cipher x = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+            x.init(javax.crypto.Cipher.DECRYPT_MODE, ks.getKey("eetv_sec", null), new javax.crypto.spec.GCMParameterSpec(128, Base64.decode(s.substring(0, i), Base64.NO_WRAP)));
+            return new String(x.doFinal(Base64.decode(s.substring(i + 1), Base64.NO_WRAP)), "UTF-8");
+        } catch (Exception e) { return "[]"; }
+    }
+
+    private void bak(Context c) throws Exception {
+        if (MainActivity.gor) return; // uygulama açıkken arayüz kendisi bakar
+        JSONArray a = new JSONArray(coz(c));
+        for (int i = 0; i < a.length() && !dur; i++) {
+            JSONObject o = a.getJSONObject(i);
+            int[] son;
+            try { son = sonBolum(new JSONObject(al(o.getString("u")))); } catch (Exception e) { continue; }
+            String ad = o.optString("n"), an = "s_" + Integer.toHexString(o.getString("u").hashCode());
+            int bilinen = Math.max(o.optInt("s") * 100000 + o.optInt("e"), Bil.p(c).getInt(an, 0)), b = son[0] * 100000 + son[1];
+            if (b <= bilinen) continue;
+            Bil.p(c).edit().putInt(an, b).putBoolean("yeni", true).commit();
+            if (!MainActivity.gor) Bil.goster(c, 6000 + Math.abs(an.hashCode() % 900), ad, o.optString("m") + " · S" + son[0] + " B" + son[1]);
+        }
+    }
+
+    /** {sezon, bölüm}: sağlayıcı bölümleri {"1":[..]} ya da [[..],[..]] biçiminde verebilir. */
+    static int[] sonBolum(JSONObject j) {
+        int[] r = {0, 0};
+        Object e = j.opt("episodes");
+        if (e instanceof JSONObject) {
+            for (Iterator<String> k = ((JSONObject) e).keys(); k.hasNext(); ) { String s = k.next(); tara(((JSONObject) e).optJSONArray(s), s, r); }
+        } else if (e instanceof JSONArray) {
+            for (int i = 0; i < ((JSONArray) e).length(); i++) tara(((JSONArray) e).optJSONArray(i), "" + i, r);
+        }
+        return r;
+    }
+
+    private static void tara(JSONArray a, String k, int[] r) {
+        for (int i = 0; a != null && i < a.length(); i++) {
+            JSONObject o = a.optJSONObject(i);
+            if (o == null) continue;
+            int s, b = o.optInt("episode_num");
+            try { s = o.optInt("season", Integer.parseInt(k)); } catch (Exception e) { s = o.optInt("season"); }
+            if (b > 0 && (s > r[0] || (s == r[0] && b > r[1]))) { r[0] = s; r[1] = b; }
+        }
+    }
+
+    private String al(String u) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(20000);
+        c.setRequestProperty("User-Agent", "VLC/3.0.20 LibVLC/3.0.20");
+        try {
+            if (c.getResponseCode() != 200) throw new Exception("http");
+            ByteArrayOutputStream o = new ByteArrayOutputStream();
+            byte[] b = new byte[16384];
+            try (InputStream i = c.getInputStream()) {
+                for (int n; (n = i.read(b)) > 0; ) { o.write(b, 0, n); if (dur || o.size() > 4194304) throw new Exception("boyut"); }
+            }
+            return o.toString("UTF-8");
+        } finally { c.disconnect(); }
     }
 }
 EEOF
@@ -2187,6 +2420,16 @@ ipcMain.handle('gpu-info', async () => { let f = {}, hz = 0; try { f = app.getGP
 ipcMain.handle('gpu-set', (e, m) => { if (!GPL.includes(m)) return false; GP.m = m; GP.l = 0; gpSave(); return true; });
 ipcMain.handle('relaunch', () => { if (process.env.PORTABLE_EXECUTABLE_FILE) return false; app.relaunch(); app.quit(); return true; });
 ipcMain.on('get-portable', (e) => { e.returnValue = !!process.env.PORTABLE_EXECUTABLE_FILE; });
+// Masaüstü bildirimi (uygulama açıkken, pencere arkadayken): tıklanınca pencere öne gelir
+app.setAppUserModelId('com.eetv.app');
+ipcMain.handle('notify', (e, a, b) => {
+  const { Notification } = require('electron');
+  if (!Notification.isSupported()) return false;
+  const w = BrowserWindow.fromWebContents(e.sender), n = new Notification({ title: String(a || 'Otagora').slice(0, 120), body: String(b || '').slice(0, 200), icon: path.join(__dirname, 'build', 'icon.png') });
+  n.on('click', () => { if (w && !w.isDestroyed()) { if (w.isMinimized()) w.restore(); w.show(); w.focus(); } });
+  n.show();
+  return true;
+});
 let psb = -1;
 ipcMain.on('playing', (e, on) => { const { powerSaveBlocker } = require('electron'); if (on && psb < 0) psb = powerSaveBlocker.start('prevent-display-sleep'); else if (!on && psb >= 0) { powerSaveBlocker.stop(psb); psb = -1; } });
 ipcMain.handle('fs-toggle', (e) => { const w = BrowserWindow.fromWebContents(e.sender); if (w) w.setFullScreen(!w.isFullScreen()); return w ? w.isFullScreen() : false; });
@@ -2480,6 +2723,7 @@ contextBridge.exposeInMainWorld('EEDesktop', {
   copy: (t) => ipcRenderer.invoke('copy', t),
   fs: () => ipcRenderer.invoke('fs-toggle'),
   playing: (on) => ipcRenderer.send('playing', !!on),
+  notify: (a, b) => ipcRenderer.invoke('notify', a, b),
   http: (u, o) => ipcRenderer.invoke('http', u, o),
   saveText: (n, t) => ipcRenderer.invoke('save-text', n, t),
   onDl: (cb) => ipcRenderer.on('dl-progress', (e, p) => cb(p)),

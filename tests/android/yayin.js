@@ -14,5 +14,6 @@ http.createServer((q,r)=>{const u=q.url.split('?')[0];r.setHeader('access-contro
   if(u.startsWith('/hls/')){const f=path.join(H,path.basename(u));if(fs.existsSync(f)){r.writeHead(200,{'content-type':u.endsWith('m3u8')?'application/vnd.apple.mpegurl':'video/mp2t'});return fs.createReadStream(f).pipe(r)}}
   if(u=='/kesn'){r.end(String(kes));return}
   if(u=='/acik'){r.end(String(acik));return}
+  if(u=='/player_api.php'){r.end(JSON.stringify({episodes:{'1':[{episode_num:1},{episode_num:4}],'2':[{episode_num:2}]}}));return}
   if(u=='/liste.m3u'){r.end('#EXTM3U\n#EXTINF:-1 group-title="Ulusal",Kanal Bir\nhttp://ornek.test/1.ts\n');return}
   r.writeHead(404);r.end()}).listen(8099,'0.0.0.0',()=>console.log('hazır'));

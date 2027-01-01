@@ -199,4 +199,49 @@ public class TvTest {
         assertTrue("telefona sonuç", http("GET", u + "/s", null).contains("\"ok\""));
         cek("6-liste");
     }
+
+    /** Ekranda duran bildirimlerden başlığı verilenin metni (yoksa null). */
+    String bildirim(String baslik, int sn) {
+        android.app.NotificationManager nm = (android.app.NotificationManager) in.getTargetContext().getSystemService(android.content.Context.NOTIFICATION_SERVICE);
+        long son = SystemClock.uptimeMillis() + sn * 1000L;
+        do {
+            for (android.service.notification.StatusBarNotification b : nm.getActiveNotifications())
+                if (baslik.contentEquals(String.valueOf(b.getNotification().extras.getCharSequence("android.title")))) return String.valueOf(b.getNotification().extras.getCharSequence("android.text"));
+            SystemClock.sleep(500);
+        } while (SystemClock.uptimeMillis() < son);
+        return null;
+    }
+
+    @Test
+    public void t6_bildirimler() throws Exception {
+        android.content.Context c = in.getTargetContext();
+        js("(stopAll(),setFull(false),1)");
+        long s = System.currentTimeMillis() + 9000;
+        js("(AB.bilKur(JSON.stringify([{s:" + s + ",e:" + (s + 600000) + ",t:'Aksam Filmi',x:'Kanal Bir'},{s:" + (s + 3600000) + ",e:" + (s + 7200000) + ",t:'Sonraki',x:'Kanal'}]),'Bildirimler'),1)");
+        js("(AB.secPut('bil_dizi',JSON.stringify([{u:'" + B + "/player_api.php?username=ali&password=gizli&action=get_series_info&series_id=5',n:'Uzun Yol',s:1,e:4,m:'Yeni'}])),1)");
+        in.getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME);
+        SystemClock.sleep(2000);
+        assertEquals("erken bildirim yok", null, bildirim("Aksam Filmi", 0));
+        assertEquals("uygulama arkadayken program bildirimi", "Kanal Bir", bildirim("Aksam Filmi", 30));
+        assertEquals("zamanı gelmeyen bekliyor", 1, Bil.liste(c).length());
+        Bil.dizi(c, true);
+        not("is " + sh("cmd jobscheduler run -f com.eetv.app " + Bil.IS));
+        assertEquals("yeni bölüm bildirimi", "Yeni · S2 B2", bildirim("Uzun Yol", 30));
+        assertTrue("açılışta haber verilecek", Bil.yeni(c));
+        ((android.app.NotificationManager) c.getSystemService(android.content.Context.NOTIFICATION_SERVICE)).cancelAll();
+        sh("cmd jobscheduler run -f com.eetv.app " + Bil.IS);
+        assertEquals("aynı bölüm ikinci kez bildirilmiyor", null, bildirim("Uzun Yol", 8));
+        Bil.dizi(c, false);
+        Bil.kur(c, "[]", "");
+        js("(AB.secDel('bil_dizi'),1)");
+        c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        SystemClock.sleep(2000);
+    }
+
+    String sh(String k) throws Exception {
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        byte[] b = new byte[2048];
+        try (InputStream i = new android.os.ParcelFileDescriptor.AutoCloseInputStream(in.getUiAutomation().executeShellCommand(k))) { for (int n; (n = i.read(b)) > 0; ) o.write(b, 0, n); }
+        return o.toString("UTF-8").trim();
+    }
 }

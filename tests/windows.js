@@ -14,6 +14,7 @@ let UD='';const cfg=()=>{if(UD)fs.rmSync(path.join(UD,'gpu.json'),{force:true});
   // 1) Normal açılış, oynatma, rapor
   if(B.includes('1')){const s=await ac(cfg());ok(await hazir(s.w),'uygulama açılıyor');ok(path.basename(UD)=='ee-tv','ayar klasörü eski sürümlerle aynı',UD);ok(await s.w.evaluate(()=>PLAT=='desktop'&&!!EEDesktop.gpu),'masaüstü köprüsü hazır');
     ok(await oyna(s.w),'50 fps yayın oynuyor');ok(await bek(s.w,()=>RT.f==50,9000),'50 fps ölçülüyor',String(await s.w.evaluate(()=>RT.f)));
+    ok(await s.w.evaluate(()=>EEDesktop.notify('Deneme','Metin').then(r=>typeof r=='boolean')),'masaüstü bildirimi köprüsü çalışıyor');
     const g=await s.w.evaluate(()=>EEDesktop.gpu());console.log('BILGI '+JSON.stringify(g));ok(g.m=='auto'&&g.a=='auto'&&g.c==0,'ekran kartı ayarı otomatik',JSON.stringify(g));
     await s.w.evaluate(()=>{openDv()});await sleep(2500);const r=await s.w.evaluate(()=>devText());ok(/Sürücü: .*Windows .*mod auto/.test(r),'raporda sürücü ve Windows sürümü var');ok(r.length<=1400&&!r.includes('127.0.0.1'),'raporda yayın adresi yok');console.log(r.split('\n').filter(x=>/^(GPU|Sürücü|Ekran|Yayın 1)/.test(x)).join('\n'));
     await s.w.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());openDlg('main');pushPg('other');pushPg('buf')});await sleep(300);ok(await s.w.evaluate(()=>document.querySelector('#gpB').offsetHeight>0&&document.querySelector('#gpR').hidden),'ayarlarda ekran kartı bölümü görünüyor');if(process.env.SS)await s.w.screenshot({path:process.env.SS});
