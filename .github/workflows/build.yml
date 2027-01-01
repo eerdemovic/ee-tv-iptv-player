@@ -88,6 +88,8 @@ jobs:
         run: node tests/altyazi.js
       - name: Uyumluluk kaynak denetimi
         run: node tests/eski.js
+      - name: Premium onizleme (kapali ozellik)
+        run: node tests/premium.js
       - name: Kurulum betigi sozdizimi
         run: bash -n proje.sh
   # Televizyonlarin fabrikadan ciktigi eski WebView motorlari (Android 9-13)
@@ -149,7 +151,6 @@ jobs:
           node tests/partytakip.js
           node tests/partygiris.js
           node tests/premiumoda.js
-          node tests/premium.js
           node tests/kosul.js
   # Gercek Android TV (Android 11) oykunucusunde TV oynaticisi ve telefondan ekleme. Basarisiz olursa surum yayinlanmaz.
   tv:
