@@ -629,8 +629,6 @@ var put=function(s,m,r,c,col,wrap){var k=s.trim(),x=k+'>*:not(:last-child){'+(co
 L.forEach(function(r){r.s.split(',').forEach(function(s){var k=last(s);if(r.r||r.c){if(/grid/.test(r.d)||(!r.d&&grid[s.trim()]))return;put(s,r.m,r.r||'0px',r.c||'0px',/column/.test(r.f||(r.d?'':dir[k])||''),/^wrap/.test(r.w||(r.d?'':wr[k])||''))}else if(r.f&&gp[k]&&!/grid/.test(gp[k].d))put(s,r.m,gp[k].r,gp[k].c,/column/.test(r.f),false)})});
 /* simgenin hemen yanındaki düz yazı ve sözde öğeler yukarıdaki kurallara girmez */
 out.push('[style*="gap:8px"]>*:not(:last-child),[style*="gap:8px"]>input:first-child,.wst span>b,.hb .btn>svg,.dbt .btn>svg{margin-inline-end:8px}#thG .sw{margin-bottom:8px}#bn button>i{margin-bottom:3px}#bRec>svg{margin-bottom:5px}#lvB::before{margin-inline-end:6px}#cmore .cr::after{margin-inline-start:-8px}body.tv #cmore .cr:focus-within::after{margin-inline-start:-4px}');var st=D.createElement('style');st.id='gapfix';st.textContent=out.join('\n');D.head.appendChild(st)})();</script>
-<script src="hls.min.js"></script>
-<script>window.Hls||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js"><\/script>')</script>
 </head><body class="home">
 <div id="intro"><div id="istage"><div id="i3d"><svg class="imk" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" rx="0" fill="#15161A"/><path fill="none" stroke="#F6D9A8" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" d="M40 14l8 13 8-13"/><path fill="#EF7155" fill-rule="evenodd" d="M44.3 32.5a4.4 4.4 0 0 1 7.4 0C60 46 70 60 82 73c2.6 3 1 7-3 7H17c-4 0-5.6-4-3-7 12-13 22-27 30.3-40.5zM41.5 52v19a1.8 1.8 0 0 0 2.7 1.5l16-9.5a1.8 1.8 0 0 0 0-3l-16-9.5a1.8 1.8 0 0 0-2.7 1.5z"/></svg><i class="ishine"></i></div></div><p id="iword">Otagora</p><i id="ibar"><b></b></i><p id="ibyl">Designed by @eerdemovic</p></div>
 <div id="app">
@@ -842,18 +840,25 @@ if(/^https?:\/\/[^/]+\/[^/]+\/[^/]+\/\d+(\.ts)?$/i.test(p)||/kanal|channel|canli
 if(ep&&(sg||mg))return'series';if(/diziler|series|season|sezon/i.test(g))return'series';if(/film|movie|vod/i.test(g)&&!/\btv\b/i.test(g))return'movie';return'live'}
 const RX={l:/tvg-logo="([^"]*)"/,g:/group-title="([^"]*)"/,i:/tvg-id="([^"]*)"/,c:/tvg-chno="([^"]*)"/};
 function parseM3U(txt){const out=[];let m=null;for(const l of txt.split(/\r?\n/)){const s=l.trim();if(s.startsWith('#EXTINF')){m={n:s.slice(s.lastIndexOf(',')+1).trim(),l:(RX.l.exec(s)||[])[1]||'',g:(RX.g.exec(s)||[])[1]||'Diğer',id:(RX.i.exec(s)||[])[1]||''};const no=parseInt((RX.c.exec(s)||[])[1],10);if(no>0)m.no=no}else if(s&&s[0]!='#'&&m){m.u=s;m.k=kindOf(s,m.g,m.n);out.push(m);m=null}}return out}
-async function xtFetch(c){const b=`${c.s}/player_api.php?username=${enc(c.u)}&password=${enc(c.p)}&action=`;let err=null,bad=0;const r=await Promise.all(['get_live_categories','get_live_streams','get_vod_categories','get_vod_streams','get_series_categories','get_series'].map(a=>nf(b+a).then(x=>x.text()).catch(e=>{err=e;bad++;return'[]'})));if(bad>=6)throw err;try{const ui=(await(await nf(b.slice(0,-8))).json()).user_info||{},f=(ui.allowed_output_formats||[]).map(String),h=new URL(c.s).host;S.eng=S.eng||{};if(f.length&&!f.includes('m3u8')&&f.includes('ts'))S.eng[h]='ts';else if(f.length&&!f.includes('ts')&&f.includes('m3u8'))S.eng[h]='hls';if(!S.epg&&!S.epgA)S.epgA=`${c.s}/xmltv.php?username=${enc(c.u)}&password=${enc(c.p)}`;save()}catch(e){}return r}
+async function xtFetch(c){const b=`${c.s}/player_api.php?username=${enc(c.u)}&password=${enc(c.p)}&action=`;let err=null,bad=0;const r=await Promise.all(['get_live_categories','get_live_streams','get_vod_categories','get_vod_streams','get_series_categories','get_series'].map(a=>nf(b+a).then(x=>x.arrayBuffer()).catch(e=>{err=e;bad++;return'[]'})));if(bad>=6)throw err;try{const ui=(await(await nf(b.slice(0,-8))).json()).user_info||{},f=(ui.allowed_output_formats||[]).map(String),h=new URL(c.s).host;S.eng=S.eng||{};if(f.length&&!f.includes('m3u8')&&f.includes('ts'))S.eng[h]='ts';else if(f.length&&!f.includes('ts')&&f.includes('m3u8'))S.eng[h]='hls';if(!S.epg&&!S.epgA)S.epgA=`${c.s}/xmltv.php?username=${enc(c.u)}&password=${enc(c.p)}`;save()}catch(e){}return r}
 function xtParse(c,t){const xyr=v=>{const m=/\b(19\d\d|20\d\d)\b/.exec(String(v||''));return m?m[1]:''};const j=x=>{try{const a=JSON.parse(x);return Array.isArray(a)?a:[]}catch(e){return[]}};const lc=j(t[0]),l=j(t[1]),mc=j(t[2]),m=j(t[3]),sc=j(t[4]),s=j(t[5]);const out=[];const add=(cs,arr,f)=>{const o={};cs.forEach((x,i)=>o[x.category_id]=[i,x.category_name]);arr.forEach(x=>{const k=o[x.category_id]||[9e9,'Diğer'];const it=f(x,k[1]);it._o=k[0];out.push(it)})};
 add(lc,l,(x,g)=>({k:'live',no:parseInt(x.num,10)>0?parseInt(x.num,10):undefined,n:x.name||'',l:x.stream_icon||'',g,id:x.epg_channel_id||'',xs:x.stream_id,ar:+x.tv_archive?(+x.tv_archive_duration||1):0,u:`${c.s}/live/${enc(c.u)}/${enc(c.p)}/${x.stream_id}.m3u8`}));
 add(mc,m,(x,g)=>({k:'movie',n:x.name||'',l:x.stream_icon||'',g,vid:x.stream_id,r:+x.rating||0,t:+x.added||0,y:xyr(x.year||x.releaseDate||x.release_date)||undefined,ge:x.genre?String(x.genre).slice(0,80):undefined,u:`${c.s}/movie/${enc(c.u)}/${enc(c.p)}/${x.stream_id}.${x.container_extension||'mp4'}`}));
 add(sc,s,(x,g)=>({k:'series',n:x.name||'',l:x.cover||'',g,sid:x.series_id,r:+x.rating||0,t:+x.last_modified||0,y:String(x.releaseDate||x.release_date||'').slice(0,4),ge:x.genre?String(x.genre).slice(0,80):undefined,p:String(x.plot||'').slice(0,300)}));
 if(!out.length)throw 0;return out.sort((a,b)=>a._o-b._o)}
-const WSRC=()=>`const enc=encodeURIComponent;const RX={l:/tvg-logo="([^"]*)"/,g:/group-title="([^"]*)"/,i:/tvg-id="([^"]*)"/,c:/tvg-chno="([^"]*)"/};const pt=${pt};${kindOf};${parseM3U};${xtParse};${parseEpg};
+const WSRC=()=>`const enc=encodeURIComponent;const RX={l:/tvg-logo="([^"]*)"/,g:/group-title="([^"]*)"/,i:/tvg-id="([^"]*)"/,c:/tvg-chno="([^"]*)"/};const pt=${pt};${kindOf};${parseM3U};${xtParse};${parseEpg};${inflate}
+${gunzip}
+${epgBol};${epgSec};const coz=x=>typeof x=='string'?x:new TextDecoder().decode(x);
 const dbp=new Promise(r=>{const q=indexedDB.open('eetv',1);q.onupgradeneeded=()=>q.result.createObjectStore('d');q.onsuccess=()=>r(q.result)});
 const put=(k,v)=>dbp.then(d=>new Promise((res,rej)=>{const t=d.transaction('d','readwrite');t.objectStore('d').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)}));
+const oku=k=>dbp.then(d=>new Promise((res,rej)=>{const t=d.transaction('d','readonly'),r=t.objectStore('d').get(k);t.oncomplete=()=>res(r.result);t.onerror=()=>rej(t.error)})),sil=k=>dbp.then(d=>new Promise(res=>{const t=d.transaction('d','readwrite');t.objectStore('d').delete(k);t.oncomplete=t.onerror=res}));
 self.onmessage=async e=>{const {id,job}=e.data;try{
-if(job.epgText!=null){self.postMessage({id,epg:parseEpg(job.epgText)});return}
-const items=job.m3u!=null?parseM3U(job.m3u):xtParse(job.xt,job.texts);
+if(job.epgAb){const ab=new Uint8Array(job.epgAb);let t;if(ab[0]==0x1f&&ab[1]==0x8b)t=self.DecompressionStream?await new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream('gzip'))).text():coz(gunzip(ab));else t=coz(ab);
+const b=epgBol(parseEpg(t)),M={u:job.h,t:Date.now(),mx:b.mx,d:Object.keys(b.g).map(Number)};t='';const r=epgSec(M.d.map(d=>b.g[d]),job);self.postMessage({id,ara:1,...r,t:M.t,mx:M.mx},[r.n.buffer,r.s.buffer,r.e.buffer,r.b.buffer]);
+if(M.d.length)try{const O=await oku('epg');await sil('epg');for(const d of(O&&O.d)||[])if(!b.g[d])await sil('epg'+d);for(const d of M.d)await put('epg'+d,b.g[d]);await put('epg',M)}catch(x){}self.postMessage({id});return}
+if(job.epgOku){const M=await oku('epg');if(!M||M.u!=job.h){self.postMessage({id,yok:1});return}const G=[];for(const d of M.d)if(d>=Math.floor((job.w0-432e5)/864e5)&&d<=Math.floor(job.w1/864e5)){const g=await oku('epg'+d);if(g)G.push(g)}
+const r=epgSec(G,job);self.postMessage({id,...r,t:M.t,mx:M.mx},[r.n.buffer,r.s.buffer,r.e.buffer,r.b.buffer]);return}
+const items=job.m3u!=null?parseM3U(coz(job.m3u)):xtParse(job.xt,job.texts.map(coz));
 if(!items.length)throw 0;await put(job.lid,items);self.postMessage({id,n:items.length})}catch(x){self.postMessage({id,err:1})}}`;
 let W,WU,wT,wid=0;const wp={};
 // Worker boşta kalınca kapatılır: ayrıştırma sırasında büyüyen belleği (zayıf TV'de önemli) ancak kapanınca bırakıyor. Yeni iş gelince yeniden açılır.
@@ -869,8 +874,11 @@ for(let end=0;!end;){end=bits(1);const ty=bits(2);if(ty==0){bb=0;bn=0;const l=d[
 if(ty==1){const l=[];for(let i=0;i<288;i++)l.push(i<144?8:i<256?9:i<280?7:8);L=mk(l);D=mk(Array(30).fill(5))}else{const hl=bits(5)+257,hd=bits(5)+1,hc=bits(4)+4,cl=Array(19).fill(0);for(let i=0;i<hc;i++)cl[[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15][i]]=bits(3);const C=mk(cl),l=[];while(l.length<hl+hd){const s=sym(C);if(s<16)l.push(s);else{const v=s==16?l[l.length-1]:0;let r=s==16?3+bits(2):s==17?3+bits(3):11+bits(7);while(r--)l.push(v)}}L=mk(l.slice(0,hl));D=mk(l.slice(hl,hl+hd))}
 for(;;){const s=sym(L);if(s==256)break;if(s<256){need(1);o[n++]=s;continue}const l=LB[s-257]+bits(LE[s-257]),q=sym(D),ds=DB[q]+bits(DE(q));need(l);for(let i=0;i<l;i++,n++)o[n]=o[n-ds]}}return o.subarray(0,n)}
 function gunzip(d){let p=10;const f=d[3];if(f&4)p+=2+(d[p]|d[p+1]<<8);if(f&8)while(d[p++]);if(f&16)while(d[p++]);if(f&2)p+=2;return inflate(d,p)}
-async function prep(job){if(job.url){const x=await(await nf(job.url)).text();tvgOf(x);return{m3u:x,lid:job.lid}}if(job.text!=null){tvgOf(job.text);return{m3u:job.text,lid:job.lid}}if(job.xt)return{xt:job.xt,texts:await xtFetch(job.xt),lid:job.lid};if(job.epg){const r=await nf(job.epg);let t;const ab=new Uint8Array(await r.arrayBuffer());if(ab[0]==0x1f&&ab[1]==0x8b&&!window.DecompressionStream)t=new TextDecoder().decode(gunzip(ab));else if(ab[0]==0x1f&&ab[1]==0x8b)t=await new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream('gzip'))).text();else t=new TextDecoder().decode(ab);return{epgText:t}}}
-const work=async job=>{const pj=await prep(job);return new Promise((a,b)=>{clearTimeout(wT);if(!W){W=new Worker(WU=WU||URL.createObjectURL(new Blob([WSRC()])));W.onmessage=e=>{const p=wp[e.data.id];delete wp[e.data.id];if(!Object.keys(wp).length)wIdle();e.data.err?p[1]():p[0](e.data)};W.onerror=e=>{e.preventDefault();for(const k in wp){wp[k][1](new Error('WORKER'));delete wp[k]}try{W.terminate()}catch(x){}W=null}}const id=++wid;wp[id]=[a,b];W.postMessage({id,job:pj})})};
+const bas=x=>typeof x=='string'?x:new TextDecoder().decode(new Uint8Array(x,0,Math.min(x.byteLength,4000)));
+// Ham baytlar çözülmeden Worker'a devredilir: büyük listede ana iş parçacığı donmaz, metnin kopyası bellekte kalmaz
+async function prep(job){if(job.url){const x=await(await nf(job.url)).arrayBuffer();tvgOf(bas(x));return{m3u:x,lid:job.lid}}if(job.text!=null){tvgOf(bas(job.text));return{m3u:job.text,lid:job.lid}}if(job.xt)return{xt:job.xt,texts:await xtFetch(job.xt),lid:job.lid};if(job.epg)return{...job,epgAb:await(await nf(job.epg)).arrayBuffer(),epg:0};return job}
+const work=async job=>{const pj=await prep(job);return new Promise((a,b)=>{clearTimeout(wT);if(!W){W=new Worker(WU=WU||URL.createObjectURL(new Blob([WSRC()])));W.onmessage=e=>{const p=wp[e.data.id];if(e.data.ara)return p[0](e.data); // sonuç geldi, diske yazma sürüyor: Worker açık kalır
+delete wp[e.data.id];if(!Object.keys(wp).length)wIdle();e.data.err?p[1]():p[0](e.data)};W.onerror=e=>{e.preventDefault();for(const k in wp){wp[k][1](new Error('WORKER'));delete wp[k]}try{W.terminate()}catch(x){}W=null}}const id=++wid;wp[id]=[a,b];W.postMessage({id,job:pj},[pj.m3u,pj.epgAb,...(pj.texts||[])].filter(x=>x instanceof ArrayBuffer))})};
 function whyFail(e){const m=(e&&e.message)||'';if(m=='NET')return IS_WEB()?'Tarayıcı bu sunucuya doğrudan bağlanamıyor (güvenlik kuralı: CORS veya http/https). Ayarlar > Diğer seçenekler > Bağlantı bölümünden proxy gir ya da Android/Windows uygulamasını kullan.':'Sunucuya bağlanılamadı. Adresi ve internet bağlantını kontrol et.';if(/^HTTP 40[13]/.test(m))return 'Sunucu erişimi reddetti (kullanıcı adı, şifre veya abonelik).';if(/^HTTP 404/.test(m))return 'Adres bulunamadı (404). Liste adresini kontrol et.';if(/^HTTP/.test(m))return 'Sunucu hata verdi ('+m+').';return 'Listede içerik bulunamadı veya bilgiler hatalı.'}
 async function ingest(job,name,o){const lid=Date.now().toString(36);toast('Yükleniyor…',60000);try{const r=await work({...job,lid});S.lists.push({id:lid,name,t:Date.now(),cnt:r.n,...o});S.actL=lid;save();setTimeout(secSync,300);await loadItems();draw(true);renderLs();if($('#dlg').open)$('#dlg').close();toast(r.n+' öğe eklendi');return{n:r.n}}catch(e){toast(whyFail(e),8000);if(e&&e.message=='NET'&&IS_WEB()&&$('#dlg').open&&dStack[dStack.length-1]!='net')pushPg('net');return{e:whyFail(e)}}}
 // Yalnızca bellekteki (etkin) liste değiştiyse yeniden yüklenir; diğer listeler sessizce diske yazılır
@@ -881,10 +889,10 @@ function parseEpg(t){const out={},now=Date.now(),lim=now+2592e5,rx=/<programme\s
 
 function addUrl(name,url){let xt;try{const U=new URL(url),u=U.searchParams.get('username'),p=U.searchParams.get('password');if(u&&p)xt={s:U.origin,u,p}}catch(e){}return ingest({url},name||'Liste',{url,xt})}
 $('#gU').onclick=()=>$('#uU').value&&addUrl($('#uN').value,$('#uU').value.trim());
-$('#uF').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(t=>ingest({text:t},f.name,{}))};
+$('#uF').onchange=e=>{const f=e.target.files[0];if(f)f.arrayBuffer().then(t=>ingest({text:t},f.name,{}))};
 $('#gX').onclick=()=>{const c={s:$('#xS').value.trim().replace(/\/$/,''),u:$('#xU').value.trim(),p:$('#xP').value};if(!c.s||!c.u)return;ingest({xt:c},'Xtream '+c.u,{xt:c})};
 $('#gP').onclick=()=>{S.pin=$('#pin').value;save();toast(S.pin?'PIN kaydedildi':'Kilit kapatıldı')};$('#gPx').onclick=()=>{const v=$('#pxU').value.trim();if(v&&!/^https:\/\//.test(v))return toast('Proxy adresi https ile başlamalı');S.proxy=v;save();toast(v?'Proxy kaydedildi':'Proxy kapatıldı')};$('#gS').onclick=()=>{S.subLang=$('#subLang').value;S.subKey=$('#subKey').value.trim();S.osKey=$('#osKey').value.trim();S.subAuto=$('#sbAu').checked;save();toast('Kaydedildi')};
-$('#gE').onclick=()=>{S.epg=$('#eU').value.trim();save();loadEpg()};
+$('#gE').onclick=()=>{S.epg=$('#eU').value.trim();save();loadEpg(true)};
 $('#bRef').onclick=()=>refreshAll(S.lists.filter(x=>x.url||x.xt));
 function renderLs(){const ls=$('#ls'),AL=S.actL||'',mult=S.lists.length>1;
 if(!S.lists.length){ls.innerHTML='<small style="color:var(--m)">Henüz liste yok</small>';return}
@@ -906,13 +914,30 @@ const R=[['Durum',u.status=='Active'?'✅ Aktif':esc(u.status||'—')],['Kullan�
 B.innerHTML='<table>'+R.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')+'</table>'}catch(e){B.innerHTML='<p style="color:var(--m)">Hesap bilgisi alınamadı.</p>'}}
 $('#aR').onclick=accLoad;$('#aS').onchange=accLoad;
 const pt=x=>{const m=x.match(/(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)(?:\s*([+-])(\d\d)(\d\d))?/);if(!m)return 0;const o=m[7]?(m[8]*60+ +m[9])*6e4*(m[7]=='-'?-1:1):0;return Date.UTC(m[1],m[2]-1,m[3],m[4],m[5],m[6])-o};
-async function loadEpg(){const u=S.epg||S.epgA;if(!u)return;try{epg=(await work({epg:u})).epg;paint();gdBtn()}catch(e){if(S.epg)toast('Program rehberi alınamadı')}}
+// ===== Yayın akışı. Cihazda gün gün saklanır ('epg' künye, 'epg<gün>' veri), günde bir indirilir. Bellekte yalnızca listedeki kanalların
+// yakın saatleri, sıkışık dizilerle tutulur; program nesneleri istenince kurulur. Çok günlü rehber açılınca üç gün yüklenir, kapanınca bırakılır.
+// epgBol ve epgSec Worker içinde çalışır. Paket: ids kanallar, n kanalın ilk sırası, s/e saniye, b adın başlangıcı, y (günlük veride t) bütün adlar
+function epgBol(o){const g={};let mx=0;for(const c in o){const a=o[c].filter(p=>p.s>0).sort((x,y)=>x.s-y.s);for(const p of a){if(p.e>mx)mx=p.e;const d=Math.floor(p.s/864e5),G=g[d]||(g[d]={ids:[],n:[],s:[],e:[],b:[],T:[],l:0});if(G.ids[G.ids.length-1]!==c){G.ids.push(c);G.n.push(G.s.length)}G.s.push(p.s/1e3);G.e.push(p.e/1e3);G.b.push(G.l);G.T.push(p.t);G.l+=p.t.length}}
+for(const d in g){const G=g[d];G.n.push(G.s.length);G.b.push(G.l);g[d]={ids:G.ids,n:new Uint32Array(G.n),s:new Uint32Array(G.s),e:new Uint32Array(G.e),b:new Uint32Array(G.b),t:G.T.join('')}}return{g,mx}}
+function epgSec(G,j){const I=j.ids&&new Set(j.ids),K=new Map(),a=j.w0/1e3,z=j.w1/1e3;let top=0,l=0;G.forEach((g,x)=>g.ids.forEach((c,i)=>{if(I&&!I.has(c))return;for(let k=g.n[i];k<g.n[i+1];k++)if(g.e[k]>a&&g.s[k]<z){let L=K.get(c);if(!L)K.set(c,L=[]);L.push(x,k);top++}}));
+const n=new Uint32Array(K.size+1),s=new Uint32Array(top),e=new Uint32Array(top),b=new Uint32Array(top+1),T=[],ids=[];let p=0;K.forEach((L,c)=>{n[ids.length]=p;ids.push(c);for(let q=0;q<L.length;q+=2){const g=G[L[q]],k=L[q+1],t=g.t.slice(g.b[k],g.b[k+1]);s[p]=g.s[k];e[p]=g.e[k];b[p++]=l;l+=t.length;T.push(t)}});n[ids.length]=p;b[p]=l;return{ids,n,s,e,b,y:T.join('')}}
+let EPB=null,epgG=0;const epgH=u=>{let h=5381;for(let i=0;i<u.length;i++)h=(h*33^u.charCodeAt(i))>>>0;return h.toString(36)+u.length};
+const epgPk=()=>EPB&&epg===EPB.o?EPB:null,epgP=(r,j)=>({s:r.s[j]*1e3,e:r.e[j]*1e3,t:r.y.slice(r.b[j],r.b[j+1])});
+function epgIs(tam){const n=Date.now(),d=new Date();d.setHours(0,0,0,0);return{ids:ITEMS.length?[...new Set(ITEMS.filter(x=>x.k=='live'&&x.id).map(x=>x.id))]:null,w0:tam?+d:n-36e5,w1:tam?+d+3*GUN:n+30*36e5}}
+function epgAl(r,tam){const o=Object.create(null),L=new Map(),B={...r,o,tam,al:Date.now(),ix:new Map(r.ids.map((c,i)=>[c,i]))};r.ids.forEach((c,i)=>Object.defineProperty(o,c,{enumerable:true,configurable:true,get(){let a=L.get(c);if(!a){a=[];for(let k=r.n[i];k<r.n[i+1];k++)a.push(epgP(r,k));L.set(c,a);if(L.size>300)L.delete(L.keys().next().value)}return a}}));EPB=B;epg=o;paint()}
+// Saklanan akıştan istenen saatleri belleğe alır; yoksa null
+async function epgOku(tam){const u=S.epg||S.epgA,g=++epgG;if(!u)return null;const r=await work({epgOku:1,h:epgH(u),...epgIs(tam)});if(g!=epgG||r.yok||$('#gd').open&&!tam)return null;epgAl(r,tam);return r}
+async function loadEpg(yeni){const u=S.epg||S.epgA;if(!u)return;let r=null;if(!yeni)try{r=await epgOku()}catch(e){}const n=Date.now();if(r&&n-r.t<GUN&&(r.mx>n+108e5||n-r.t<108e5))return;
+const g=++epgG;try{const q=await work({epg:u,h:epgH(u),...epgIs()});if(g==epgG&&!$('#gd').open)epgAl(q)}catch(e){if(S.epg&&!r)toast('Program rehberi alınamadı')}}
+setInterval(()=>{if(epgPk()&&Date.now()-EPB.al>4*36e5&&!$('#gd').open)full?epgOku().catch(()=>{}):loadEpg()},18e5);
 // ===== Çok günlü yayın akışı (EPG ızgarası): yalnızca görünen satırlar çizilir (büyük listelerde akıcı)
 const GD={day:0,ch:[],t0:0,pxm:4,rh:58,cw:170,raf:0};
-function gdChans(){if(!IX)return[];const seen=new Set();return IX.live.all.filter(c=>{const a=c.id&&epg[c.id];if(!a||!a.length||seen.has(c.key))return false;seen.add(c.key);return true})}
+function gdChans(){if(!IX)return[];const seen=new Set(),B=epgPk();return IX.live.all.filter(c=>{if(B?!B.ix.has(c.id):!c.id||!epg[c.id]||!epg[c.id].length)return false;if(seen.has(c.key))return false;seen.add(c.key);return true})}
 function gdBtn(){const b=$('#lGd');if(b)b.style.display=Object.keys(epg).length&&IX&&IX.live.all.length?'':'none'}
-function gdDays(){let mx=0;for(const k in epg){const a=epg[k];if(a.length&&a[a.length-1].e>mx)mx=a[a.length-1].e}const d0=new Date();d0.setHours(0,0,0,0);const n=Math.max(1,Math.min(3,Math.ceil((mx-d0)/864e5)));return{d0:+d0,n}}
-function openGuide(){GD.ch=gdChans();if(!GD.ch.length)return toast('Program rehberi alınamadı');GD.cw=MOB?112:170;GD.pxm=MOB?3:4;const D=gdDays();
+function gdDays(){const B=epgPk();let mx=B?B.mx:0;if(!B)for(const k in epg){const a=epg[k];if(a.length&&a[a.length-1].e>mx)mx=a[a.length-1].e}const d0=new Date();d0.setHours(0,0,0,0);const n=Math.max(1,Math.min(3,Math.ceil((mx-d0)/864e5)));return{d0:+d0,n}}
+let gdB=0;function openGuide(){const B=epgPk();if(!B||B.tam)return gdAc();if(gdB)return;gdB=1;return epgOku(1).catch(()=>{}).then(()=>{gdB=0;gdAc()})}
+$('#gd').addEventListener('close',()=>{const B=epgPk();if(B&&B.tam)setTimeout(()=>{if(EPB===B&&!$('#gd').open)epgOku().catch(()=>{})},800)});
+function gdAc(){GD.ch=gdChans();if(!GD.ch.length)return toast('Program rehberi alınamadı');GD.cw=MOB?112:170;GD.pxm=MOB?3:4;const D=gdDays();
 $('#gdD').innerHTML=Array.from({length:D.n},(_,i)=>{const d=new Date(D.d0+i*864e5+36e5);return`<button data-gd="${i}">${i==0?'Bugün':i==1?'Yarın':d.toLocaleDateString(S.lang||'tr',{weekday:'long'})}</button>`}).join('');
 $('#gd').showModal();gdDay(0)}
 function gdDay(i){GD.day=i;const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+i);GD.t0=+d;document.querySelectorAll('#gdD button').forEach(b=>b.classList.toggle('on',+b.dataset.gd==i));
@@ -945,7 +970,8 @@ if(document.hidden||$('#intro')||document.querySelector('dialog[open]'))return;
 const r=L.find(x=>x.s-6e4<=now);if(!r)return;S.rem=L.filter(x=>x!==r);save();bilSync();const c=findItem(r.k);if(r.e<=now){if(c&&!c.hid&&!yas(c)&&now-r.e<GUN)toast(T('Kaçırdığın program:')+' '+r.t+' · '+dn(c),6000);return}if(!c||c.hid)return;
 if(full&&cur&&cur.key==c.key)return toast(r.t+' · '+hm(r.s),5000);rmC=c;$('#rmT').textContent=r.t;$('#rmN').textContent=dn(c)+' · '+hm(r.s)+'–'+hm(r.e);$('#rmD').showModal();$('#rmX').focus()}
 setInterval(remTick,5000);document.addEventListener('visibilitychange',()=>document.hidden||setTimeout(remTick,400));if(window.EEDesktop)addEventListener('focus',()=>setTimeout(remTick,400));$('#rmX').onclick=()=>$('#rmD').close();$('#rmG').onclick=()=>{const c=rmC;$('#rmD').close();if(c){rows=c.c&&c.c.items?c.c.items.slice():[c];play(c)}};
-function nn(c){const a=epg[c.id];if(!a||c.k!='live')return null;const n=Date.now(),i=a.findIndex(p=>p.s<=n&&p.e>n);return i<0?null:{now:a[i],next:a[i+1]}}
+function nn(c){if(c.k!='live'||!c.id)return null;const B=epgPk();if(B){const i=B.ix.get(c.id);if(i===undefined)return null;const n=Date.now()/1e3;for(let k=B.n[i],z=B.n[i+1];k<z;k++)if(B.s[k]<=n&&B.e[k]>n)return{now:epgP(B,k),next:k+1<z?epgP(B,k+1):undefined};return null}
+const a=epg[c.id];if(!a||c.k!='live')return null;const n=Date.now(),i=a.findIndex(p=>p.s<=n&&p.e>n);return i<0?null:{now:a[i],next:a[i+1]}}
 const hm=t=>new Date(t).toLocaleTimeString('tr',{hour:'2-digit',minute:'2-digit'});
 const KN={live:'Canlı TV',movie:'Filmler',series:'Diziler'};
 function draw(){refreshUI()}function paint(){gdBtn();homeEpg();if(PG=='live')vgRefresh($('#lGrid'))}function markFoc(){}function homeRender(){}
@@ -1067,7 +1093,10 @@ else if(noext&&/^https?:/i.test(u))L.push({u,e:'ts'},{u:u.split('?')[0]+'.m3u8'+
 else{L.push({u,e:'nat'});if(c.k=='live')L.push({u,e:'ts'})}
 const pref=(S.eng||{})[hostOf(u)];if(pref&&c.k=='live'){L.sort((a,b)=>(b.e==pref)-(a.e==pref))}
 if(nvOn(c))L.unshift({u:L[0].u,e:'exo'});
-if(!window.Hls||!Hls.isSupported())L.forEach(x=>{if(x.e=='hls')x.e='nat'});return L}
+if(window.Hls?!Hls.isSupported():hlsYok)L.forEach(x=>{if(x.e=='hls')x.e='nat'});return L}
+// hls.js açılışı yavaşlatmasın diye ana sayfa geldikten sonra (ya da ilk HLS yayınında) yüklenir
+let hlP=null,hlsYok=!(window.MediaSource||window.ManagedMediaSource||window.WebKitMediaSource);function loadHls(){if(window.Hls)return Promise.resolve(Hls);if(hlP)return hlP;
+hlP=new Promise(res=>{const add=(src,nx)=>{const e=document.createElement('script');e.src=src;e.onload=()=>res(window.Hls||null);e.onerror=nx;document.head.append(e)};add('hls.min.js',()=>add('https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js',()=>{hlP=null;res(null)}))});return hlP}
 let mpP=null;function loadMpegts(){if(window.mpegts)return Promise.resolve(window.mpegts);if(mpP)return mpP;
 mpP=new Promise(res=>{const add=(src,nx)=>{const e=document.createElement('script');e.src=src;e.onload=()=>res(window.mpegts||null);e.onerror=nx;document.head.append(e)};add('mpegts.js',()=>add('https://cdn.jsdelivr.net/npm/mpegts.js@1.8.0/dist/mpegts.js',()=>{mpP=null;res(null)}))});return mpP}
 function nextCand(s,c,dl){clearTimeout(s.ft);if(s.cur!=c)return;const k=++s.ci,x=s.cands[k];
@@ -1081,6 +1110,7 @@ function startCand(s,c,x){const v=s.v,g=s.gen,k=s.ci,ok=()=>s.gen==g&&s.ci==k&&s
 clearTimeout(s.ft);s.ft=setTimeout(()=>{if(ok()&&v.readyState<3&&!s.up)candFail(s,c,'timeout')},slow?22000:14000);
 if(s.pf)v.removeEventListener('playing',s.pf);v.addEventListener('playing',s.pf=function f(){v.removeEventListener('playing',f);s.pf=null;if(!ok())return;clearTimeout(s.ft);if(c.k=='live'&&x.e!='exo'){const h=hostOf(c.u);if(h){S.eng=S.eng||{};if(S.eng[h]!=x.e){S.eng[h]=x.e;save()}}}});
 if(x.e=='exo')nvStart(s,x,P);
+else if(x.e=='hls'&&!(window.Hls&&Hls.isSupported())){if(window.Hls)startCand(s,c,{...x,e:'nat'});else loadHls().then(H=>{if(ok())startCand(s,c,H&&H.isSupported()?x:{...x,e:'nat'})})}
 else if(x.e=='hls'){const LT=isLite(),HI=S.perf=='high',pol=(t,r,e,m)=>({default:{maxTimeToFirstByteMs:t,maxLoadTimeMs:m,timeoutRetry:{maxNumRetry:r,retryDelayMs:0,maxRetryDelayMs:0},errorRetry:{maxNumRetry:e,retryDelayMs:1000,maxRetryDelayMs:8000}}});
 const h=s.hls=new Hls({subtitleDisplay:false,enableWorker:true,maxBufferLength:P.buf,maxMaxBufferLength:P.buf*2,backBufferLength:LT?15:TV?20:30,maxBufferSize:(LT?40:HI?160:90)*1e6,abrEwmaDefaultEstimate:curSpd()?Math.max(5e5,curSpd()*7e5):1e6,abrBandWidthUpFactor:.6,startLevel:curSpd()&&curSpd()<4?0:-1,progressive:false,liveSyncDurationCount:P.live,liveMaxLatencyDurationCount:P.live*3+6,maxLiveSyncPlaybackRate:1,maxBufferHole:.6,capLevelOnFPSDrop:true,fpsDroppedMonitoringPeriod:4000,fpsDroppedMonitoringThreshold:.15,nudgeMaxRetry:8,highBufferWatchdogPeriod:3,capLevelToPlayerSize:!HI,startFragPrefetch:true,
 manifestLoadPolicy:pol(10000,1,2,15000),playlistLoadPolicy:pol(10000,3,4,15000),fragLoadPolicy:pol(10000,4,6,30000)});h.loadSource(x.u);h.attachMedia(v);s.mr=0;s.nr=0;
@@ -1744,7 +1774,7 @@ function focusPage(){const s=$('.page.on');if(!s)return;if(PG=='live'){const k=s
 function focusLast(){if(!TV)return;let el=lastFoc&&document.contains(lastFoc)&&lastFoc.offsetParent?lastFoc:null;
 if(!el&&lastK){const s=$('.page.on');if(s)el=[...s.querySelectorAll('[data-k]')].find(c=>c.dataset.k===lastK&&c.offsetParent)}
 if(el){try{el.scrollIntoView({block:'center',inline:'nearest'})}catch(e){}el.focus({preventScroll:true});return}focusPage()}
-function refreshUI(){if(ITEMS!==UIdata){UIdata=ITEMS;IX=itemsReady&&ITEMS.length?buildIndex():null;UIV++;INFO.clear();if(IX)idleFold()}RV[PG]=-1;renderPage(PG,true)}
+function refreshUI(){if(ITEMS!==UIdata){UIdata=ITEMS;IX=itemsReady&&ITEMS.length?buildIndex():null;UIV++;INFO.clear();if(IX)idleFold();if(epgPk())setTimeout(()=>epgPk()&&epgOku().catch(()=>{}),300)}RV[PG]=-1;renderPage(PG,true)}
 // ---- sanal ızgara (binlerce öğe için yalnızca görünenler çizilir)
 function vgSet(el,items,mode){const st=VGS[el.id]||(VGS[el.id]={nodes:new Map()});st.items=items;st.mode=mode;el.scrollTop=0;el.firstElementChild.innerHTML='';st.nodes.clear();vgRelayout(el)}
 // Izgara yeniden çizilirken (EPG gelince, boyut değişince) kumanda odağı kaybolmasın
@@ -2013,5 +2043,5 @@ $('#kosK').onclick=()=>{if(tam){kosV={v:EEApp.v,t:Date.now(),s:VER};kosBek=false
 $('#kosX').onclick=()=>$('#kos').close();$('#kos').addEventListener('cancel',e=>{if(kosBek)e.preventDefault()});$('#kos').addEventListener('close',()=>{if(kosBek)$('#kos').showModal();else if(TV&&!full&&!document.querySelector('dialog[open]'))focusPage()});
 {const z=setInterval(()=>{if($('#intro'))return;clearInterval(z);const ac=()=>kosAc().catch(()=>{});if(!kosV)ac();else kosYuk().then(()=>{if(kosV.v!==EEApp.v)ac()}).catch(()=>{})},120)}
 setAp(0);
-(async()=>{goPage('home',false);try{await loadItems();refreshUI()}finally{acHz=true}loadEpg();if(S.autoLast&&!ARKA)setTimeout(()=>{if(cur||kosBek)return;const x=recent('live')[0];if(x){rows=x.c?x.c.items:[x];play(x)}},900);setTimeout(()=>refreshAll(S.lists.filter(l=>(l.url||l.xt)&&Date.now()-l.t>GUN),true).then(yeniBak),12000);try{if(AB&&AB.bilYeni&&AB.bilYeni())setTimeout(()=>{for(const k in S.tk||{})S.tk[k].c=0;yeniBak()},4000)}catch(e){}bilSync()})();
+(async()=>{goPage('home',false);try{await loadItems();refreshUI()}finally{acHz=true;setTimeout(loadHls,1500)}loadEpg();if(S.autoLast&&!ARKA)setTimeout(()=>{if(cur||kosBek)return;const x=recent('live')[0];if(x){rows=x.c?x.c.items:[x];play(x)}},900);setTimeout(()=>refreshAll(S.lists.filter(l=>(l.url||l.xt)&&Date.now()-l.t>GUN),true).then(yeniBak),12000);try{if(AB&&AB.bilYeni&&AB.bilYeni())setTimeout(()=>{for(const k in S.tk||{})S.tk[k].c=0;yeniBak()},4000)}catch(e){}bilSync()})();
 </script></body></html>
