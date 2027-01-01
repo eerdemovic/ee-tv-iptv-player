@@ -72,6 +72,8 @@ jobs:
         run: node tests/performans.js
       - name: TV odak cercevesi testi
         run: node tests/cerceve.js
+      - name: Program hatirlatici ve yayin akisinda arama testi
+        run: node tests/hatirlat.js
       - name: Liste yenileme testi
         run: node tests/yenile.js
       - name: Fare tekerlegi kanal listesi testi
@@ -104,7 +106,7 @@ jobs:
         if: matrix.grup == 'a11'
         run: |
           node tests/eski-motor.js /tmp/eski
-          for t in eski ekran akicilik tvui dilim liste odak performans cerceve yenile tekerlek; do ESKI=/tmp/eski node tests/$t.js || exit 1; done
+          for t in eski ekran akicilik tvui dilim liste odak performans cerceve yenile tekerlek hatirlat; do ESKI=/tmp/eski node tests/$t.js || exit 1; done
       - name: Android 9 ve 10 (Chromium 69, 74, 80)
         if: matrix.grup == 'a9-a10'
         run: |
