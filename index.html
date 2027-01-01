@@ -753,6 +753,8 @@ const REPORT='__REPORT__',PROXY0='__PROXY__';
 // Birlikte izleme: sunucu adresi derlemede tanımlı değilse özellik hiç görünmez ve dosyaları yüklenmez
 // İnternetten altyazı şimdilik KAPALI (hak ve kullanım koşulları netleşince açılacak). Açmak için: false yerine true. Yayının kendi altyazıları ve dosyadan yükleme etkilenmez
 const NETSUB=window._netsub===true||false;
+// Premium önizleme (premium.js): satışa kadar kapalı, pakete konmaz
+const PREMA=window._prem===true||false;
 if(!window.PARTY_URL)window.PARTY_URL=(u=>/^https:\/\//.test(u)?u:'')('__PARTY__');
 // Birlikte izle: denenene (ya da çarpıyla kapatılana) kadar ana ekranda tanıtım kartı, sonra Diziler ile Listem arasında kalıcı düğme
 function ptyNav(){const a=!!window.PARTY_URL,g=a&&!!S.ptyG;document.querySelectorAll('nav [data-pty]').forEach(b=>{b.style.display=g?'':'none'});$('#mPty').hidden=!a||g;$('#mPro').hidden=!a;moveInd()}
@@ -2043,5 +2045,6 @@ $('#kosK').onclick=()=>{if(tam){kosV={v:EEApp.v,t:Date.now(),s:VER};kosBek=false
 $('#kosX').onclick=()=>$('#kos').close();$('#kos').addEventListener('cancel',e=>{if(kosBek)e.preventDefault()});$('#kos').addEventListener('close',()=>{if(kosBek)$('#kos').showModal();else if(TV&&!full&&!document.querySelector('dialog[open]'))focusPage()});
 {const z=setInterval(()=>{if($('#intro'))return;clearInterval(z);const ac=()=>kosAc().catch(()=>{});if(!kosV)ac();else kosYuk().then(()=>{if(kosV.v!==EEApp.v)ac()}).catch(()=>{})},120)}
 setAp(0);
+if(PREMA){const s=document.createElement('script');s.src='premium.js';document.head.append(s)}
 (async()=>{goPage('home',false);try{await loadItems();refreshUI()}finally{acHz=true;setTimeout(loadHls,1500)}loadEpg();if(S.autoLast&&!ARKA)setTimeout(()=>{if(cur||kosBek)return;const x=recent('live')[0];if(x){rows=x.c?x.c.items:[x];play(x)}},900);setTimeout(()=>refreshAll(S.lists.filter(l=>(l.url||l.xt)&&Date.now()-l.t>GUN),true).then(yeniBak),12000);try{if(AB&&AB.bilYeni&&AB.bilYeni())setTimeout(()=>{for(const k in S.tk||{})S.tk[k].c=0;yeniBak()},4000)}catch(e){}bilSync()})();
 </script></body></html>

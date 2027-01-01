@@ -42,7 +42,7 @@ export class Room extends DurableObject{
   all(){return this.c.getWebSockets().map(w=>({w,a:w.deserializeAttachment()||{}}))}
   in(){return this.all().filter(x=>x.a.id&&!x.a.out)}
   send(w,o){try{w.send(typeof o=='string'?o:JSON.stringify(o))}catch(e){}}
-  peers(){return this.in().map(x=>({id:x.a.id,name:x.a.name,av:x.a.av||'',host:!!x.a.host,c:x.a.cal||0,m:!!x.a.mut}))}
+  peers(){return this.in().map(x=>({id:x.a.id,name:x.a.name,av:x.a.av||'',cr:x.a.cr||0,host:!!x.a.host,c:x.a.cal||0,m:!!x.a.mut}))}
   tell(){const s=JSON.stringify({t:'peers',peers:this.peers()});this.in().forEach(x=>this.send(x.w,s))}
   bye(w,code,why){const a=w.deserializeAttachment()||{};a.out=1;w.serializeAttachment(a);try{w.close(code,why)}catch(e){}}
   async fetch(){const p=new WebSocketPair(),r=await this.c.storage.get('r');
@@ -69,9 +69,9 @@ export class Room extends DurableObject{
     if(!a.id){if(m.t!='hello')return this.bye(w,4001,'hello');if(this.in().length>=LIM.peers)return this.bye(w,4008,'dolu');const r=await this.c.storage.get('r');if(!r)return this.bye(w,4004,'yok');
       const host=typeof m.key=='string'&&m.key.length==32&&await sha(m.key)==r.kh;if(m.key&&!host)return this.bye(w,4003,'anahtar');
       if(host)this.in().forEach(x=>{if(x.a.host)this.bye(x.w,4009,'yeni')}); // ev sahibi yeniden bağlandı: eski bağlantı düşer
-      a.id='p'+(++r.n);a.host=host;a.name=name(m.name);a.av=avat(m.av);w.serializeAttachment(a);await this.c.storage.put('r',r);await this.next();
+      a.id='p'+(++r.n);a.host=host;a.name=name(m.name);a.av=avat(m.av);a.cr=m.cr&7;w.serializeAttachment(a);await this.c.storage.put('r',r);await this.next();
       const P=this.peers();this.send(w,{t:'welcome',id:a.id,host,hostId:(P.find(x=>x.host)||{}).id||null,peers:P,call:this.env.GORUSME_ACIK?1:0});this.tell();return}
-    if(m.t=='ben'){if(!this.okFoto(w))return this.send(w,{t:'red',type:'hizli'});a.name=name(m.name);a.av=avat(m.av);w.serializeAttachment(a);this.tell();return}
+    if(m.t=='ben'){if(!this.okFoto(w))return this.send(w,{t:'red',type:'hizli'});a.name=name(m.name);a.av=avat(m.av);a.cr=m.cr&7;w.serializeAttachment(a);this.tell();return}
     // Fotoğraf yalnızca isteyene gider; istenmeden gönderilen düşer
     if(m.t=='foto'){const h=this.in().find(x=>x.a.id==m.to&&x.w!==w&&/^f/.test(x.a.av||''));if(!h||!this.okFoto(w))return;this.b.get(w).ist.add(h.a.id);return this.send(h.w,{t:'foto',id:a.id})}
     if(m.t=='fotov'){const h=this.in().find(x=>x.a.id==m.to&&x.w!==w),b=h&&this.b.get(h.w),v=foto(m.v);if(!b||!v||!b.ist.delete(a.id))return;return this.send(h.w,{t:'fotov',id:a.id,v})}

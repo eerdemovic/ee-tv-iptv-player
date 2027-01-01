@@ -148,8 +148,10 @@ jobs:
           node tests/partykapali.js
           node tests/partytakip.js
           node tests/partygiris.js
+          node tests/premiumoda.js
+          node tests/premium.js
           node tests/kosul.js
-  # Gercek Android TV (Android 11) oykunucusunde TV oynaticisi ve telefondan ekleme. Yayinlamayi durdurmaz.
+  # Gercek Android TV (Android 11) oykunucusunde TV oynaticisi ve telefondan ekleme. Basarisiz olursa surum yayinlanmaz.
   tv:
     runs-on: ubuntu-latest
     timeout-minutes: 35

@@ -90,7 +90,7 @@ class MockTransport extends SyncTransport{constructor(hub){super();this.hub=hub;
 const FINAL={4001:'hello',4003:'anahtar',4004:'yok',4008:'dolu',4009:'yeni',4029:'hiz',1007:'json',1009:'boyut'};
 class WSTransport extends SyncTransport{constructor({url,code,key='',name='',av='',onCtl=()=>{},onStatus=()=>{},WS=typeof WebSocket!='undefined'?WebSocket:null}){super();Object.assign(this,{url:url.replace(/^http/,'ws').replace(/\/+$/,''),code,key,name,av,onCtl,onStatus,WS,closed:false,n:0,up:false});this._open()}
   _open(){if(this.closed)return;this.onStatus('baglaniyor');const w=this.w=new this.WS(this.url+'/room/'+this.code);let beat=null,son=0;
-    w.onopen=()=>{son=Date.now();w.send(JSON.stringify({t:'hello',key:this.key||undefined,name:this.name,av:this.av||undefined}));beat=setInterval(()=>{if(Date.now()-son>65000){w.onclose({code:1006});try{w.close()}catch(e){}return}try{w.send('p')}catch(e){}},25000)};
+    w.onopen=()=>{son=Date.now();w.send(JSON.stringify({t:'hello',key:this.key||undefined,name:this.name,av:this.av||undefined,cr:this.cr||undefined}));beat=setInterval(()=>{if(Date.now()-son>65000){w.onclose({code:1006});try{w.close()}catch(e){}return}try{w.send('p')}catch(e){}},25000)};
     w.onmessage=e=>{son=Date.now();if(w!==this.w||e.data=='q')return;let m;try{m=JSON.parse(e.data)}catch(x){return}if(m.t){if(m.t=='welcome'){this.n=0;this.up=true;this.onStatus('bagli')}this.onCtl(m)}else this._emit(m)};
     w.onclose=e=>{clearInterval(beat);if(w!==this.w)return;this.w=null;this.up=false;if(this.closed)return;if(FINAL[e.code]){this.closed=true;this.onStatus('kapandi',FINAL[e.code]);return}
       this.onStatus('koptu');this.tm=setTimeout(()=>this._open(),Math.min(15000,1000*Math.pow(2,this.n++))+Math.random()*500)}}
