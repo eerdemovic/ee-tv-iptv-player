@@ -179,18 +179,6 @@ public class TvTest {
         not("ac3 " + js("JSON.stringify([A().nv,NV.err,A().ci])"));
     }
 
-    // GEÇİCİ: takılmayı yakalamak için
-    @Test
-    public void t3b_ses_cozulemez_tekrar() throws Exception {
-        for (int i = 0; i < 12; i++) {
-            ac(L + "ac3.ts", "ac3" + i);
-            bekle("ac3 " + i, "cur.key=='ac3" + i + "'&&(NV.rs==4||A().ci>0||/CODEC/.test(NV.err))", 40);
-            long b = SystemClock.uptimeMillis() + 6000, en = 0;
-            while (SystemClock.uptimeMillis() < b) { long t = SystemClock.uptimeMillis(); js("1"); en = Math.max(en, SystemClock.uptimeMillis() - t); SystemClock.sleep(100); }
-            not("ac3 tekrar " + i + " en uzun yanıt ms " + en + " " + js("JSON.stringify([A().ci,(A().cands||[]).map(x=>x.e),A().bad])"));
-        }
-    }
-
     @Test
     public void t4_arka_plan_ve_kapanis() throws Exception {
         ac(L + "50.ts", "k50b");

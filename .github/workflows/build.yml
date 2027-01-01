@@ -152,10 +152,6 @@ jobs:
   # Gercek Android TV (Android 11) oykunucusunde TV oynaticisi ve telefondan ekleme. Yayinlamayi durdurmaz.
   tv:
     runs-on: ubuntu-latest
-    strategy: # GECICI: takilmayi yakalamak icin
-      fail-fast: false
-      matrix:
-        n: [1, 2, 3, 4, 5, 6]
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
@@ -200,7 +196,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: tv-ekran-${{ matrix.n }}
+          name: tv-ekran
           path: ekran
           retention-days: 5
           if-no-files-found: ignore
