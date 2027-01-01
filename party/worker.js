@@ -67,9 +67,11 @@ export class Room extends DurableObject{
       const host=typeof m.key=='string'&&m.key.length==32&&await sha(m.key)==r.kh;if(m.key&&!host)return this.bye(w,4003,'anahtar');
       if(host)this.in().forEach(x=>{if(x.a.host)this.bye(x.w,4009,'yeni')}); // ev sahibi yeniden bağlandı: eski bağlantı düşer
       a.id='p'+(++r.n);a.host=host;a.name=name(m.name);w.serializeAttachment(a);await this.c.storage.put('r',r);await this.next();
-      const P=this.peers();this.send(w,{t:'welcome',id:a.id,host,hostId:(P.find(x=>x.host)||{}).id||null,peers:P,call:1});this.tell();return}
+      const P=this.peers();this.send(w,{t:'welcome',id:a.id,host,hostId:(P.find(x=>x.host)||{}).id||null,peers:P,call:this.env.GORUSME_ACIK?1:0});this.tell();return}
     if(m.t=='say'){const v=say(m);if(v==null||secret({x:v}))return this.send(w,{t:'red',type:'say'});if(!this.okSay(w))return this.send(w,{t:'red',type:'hizli'});
       const s=JSON.stringify({t:'say',id:a.id,k:m.k,v});this.in().forEach(x=>this.send(x.w,s));return}
+    // Görüşme şimdilik kapalı: Cloudflare'de GORUSME_ACIK tanımlanmadan sunucu hiçbir görüşme mesajını iletmez, uygulama düğmelerde "Yakında" gösterir
+    if(!this.env.GORUSME_ACIK&&/^(cal|rtc|ice)$/.test(m.t))return this.send(w,{t:'red',type:'gorusme'});
     // Görüşme: c 0 = yok, 1 = sesli, 2 = görüntülü. Kurulum mesajı yalnızca görüşmedeki iki kişi arasında iletilir
     if(m.t=='cal'){const v=m.v===1||m.v===2?m.v:0,L=this.in().filter(x=>x.w!==w&&x.a.cal);if(v&&!a.cal&&L.length+1>LIM.gorusme)return this.send(w,{t:'red',type:'gorusme'});if(v==2&&a.cal!=2&&L.filter(x=>x.a.cal==2).length+1>LIM.kamera){this.send(w,{t:'red',type:'kamera'});a.cal=1}else a.cal=v;a.mut=!!m.m;w.serializeAttachment(a);this.tell();return}
     if(m.t=='rtc'){const h=this.in().find(x=>x.a.id==m.to&&x.w!==w&&x.a.cal);if(!a.cal||!h||m.k!='o'&&m.k!='a'||!sdp(m.v)||!this.okRtc(w))return this.send(w,{t:'red',type:'rtc'});return this.send(h.w,{t:'rtc',id:a.id,k:m.k,v:m.v})}
