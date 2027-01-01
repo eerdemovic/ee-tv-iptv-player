@@ -482,13 +482,13 @@ svg.g{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:2;st
 #main.islive #cR,#main.islive #cF{visibility:hidden}
 body:not(.touch):not(.mob) #cpl #cR,body:not(.touch):not(.mob) #cpl #cF{display:none}
 body:not(.touch):not(.mob) #cpl #cP{background:#0000!important;opacity:0;pointer-events:none}
-.slot .wait{background:rgba(var(--bgr),.9);background:radial-gradient(circle at 50% 46%,color-mix(in srgb,var(--a) 7%,rgba(var(--bgr),.8)) 0%,rgba(var(--bgr),.94) 60%);backdrop-filter:blur(2px)}
-.slot.mid .wait{background:none;backdrop-filter:none}.slot.mid .wait b,.slot.mid .wait small{text-shadow:0 1px 4px #000}
+.slot .wait{background:var(--bg)}
+.slot.mid .wait{background:rgba(var(--bgr),.98);animation:fIn .4s both}
 .wait b{color:var(--t);font-weight:600;letter-spacing:.3px;opacity:.9}.wait small{color:var(--m)}
-.wait i.hg{font-size:0!important;width:54px;height:54px;display:block;color:var(--a);filter:drop-shadow(0 0 10px color-mix(in srgb,var(--a) 55%,transparent));animation:hgr 1.8s cubic-bezier(.65,0,.35,1) infinite!important}
+.wait i.hg{font-size:0!important;width:54px;height:54px;display:block;color:var(--a);animation:hgr 1.8s cubic-bezier(.65,0,.35,1) infinite!important}
 .wait i.hg svg{width:100%;height:100%;display:block}.hgf{fill:currentColor}.hgs{fill:currentColor;opacity:.75;animation:hgsd 1.8s ease-in-out infinite}
 @keyframes hgr{0%,55%{transform:rotate(0)}85%,100%{transform:rotate(180deg)}}@keyframes hgsd{0%{opacity:.85}50%{opacity:.4}55%,100%{opacity:.85}}
-body.lite .wait{backdrop-filter:none}
+
 @keyframes spn{to{transform:rotate(360deg)}}
 body.tv #main #cbar button:focus{background:#fff!important;color:#000!important;outline:none!important;box-shadow:none;transform:scale(1.1)}
 body.tv #seek:focus{outline:none;box-shadow:none}
@@ -612,7 +612,7 @@ body.plon #app{content-visibility:hidden}
 @supports not (aspect-ratio:1){.ps::before{content:'';display:block;padding-top:150%}.cd.wide .ps::before{padding-top:56.25%}#det .dpo{height:255px}.ep2 .et{height:84px}#lucky .lw{height:270px}.skr i{height:calc(var(--cw,150px)*1.5)}
 dialog{position:fixed;top:0;right:0;bottom:0;left:0;height:-webkit-fit-content;height:fit-content}#det .dsc{flex:1 1 auto}}
 @supports not (width:min(1px,2px)){dialog{width:94vw;max-width:560px}#selD{width:92vw}#istage{width:168px;height:168px}#upd,#whats,#pinD{width:84vw;max-width:320px}.hero{height:50vh;max-height:440px}.hin{max-width:560px}.hin h1{font-size:4.2vw}#det{width:96vw;max-width:940px}#cmore{width:380px;max-width:92vw;max-height:70vh}#cpl{gap:8vw}#chP{width:86vw;max-width:420px}.skh{height:38vh;max-height:320px}#v-home .wel .wh{font-size:48px}#v-home .wel .wp{font-size:17px}body.mob .hin h1{font-size:28px}body.mob #v-home .wel .wh{font-size:34px}body.touch #toast{top:16px;top:calc(16px + env(safe-area-inset-top))}}
-@supports not (color:color-mix(in srgb,red,red)){.sbx:focus-within{box-shadow:0 0 0 3px var(--a)}#bn button.on i{background:var(--p2)}.slot .wait{background:rgba(var(--bgr),.92)}.slot.mid .wait{background:none}.wait i.hg{filter:none}.chi.cur{background:var(--p2);border-color:var(--a)}.gr .gp.now{background:var(--p2);border-color:var(--a)}}
+@supports not (color:color-mix(in srgb,red,red)){.sbx:focus-within{box-shadow:0 0 0 3px var(--a)}#bn button.on i{background:var(--p2)}.chi.cur{background:var(--p2);border-color:var(--a)}.gr .gp.now{background:var(--p2);border-color:var(--a)}}
 </style>
 <script>/* Eski motorlarda bulunmayan küçük işlevler (Chrome 76 öncesi) */
 if(!Promise.allSettled)Promise.allSettled=function(a){return Promise.all([].slice.call(a).map(function(p){return Promise.resolve(p).then(function(v){return{status:'fulfilled',value:v}},function(e){return{status:'rejected',reason:e}})}))};

@@ -313,6 +313,7 @@ jobs:
           - **Profil:** Birlikte izle için takma ad, hazır resim, fotoğraf veya hareketli GIF seç
           - **Akıllı Takip:** Odada birinin yayını takılırsa film herkeste bekler, hazır olunca aynı saniyeden birlikte devam eder. Ev sahibi oda ayarlarından açar
           - **Yenilenen oda ve sohbet:** Film solda, sohbet sağda; paneli kapatınca düğmeler filmin üstünde
+          - **Sade bekleme ekranı:** Yayın takılınca donmuş kare yerine mat koyu, sakin bir ekran
           - **Sesli ve görüntülü görüşme (yakında):** Düğmeleri Birlikte izle odasında görünür, henüz kullanıma açık değildir
           - **Sana göre ses ve altyazı:** Odada herkes kendi ses dilini ve altyazısını seçer, isterse kendi listesinden başka bir sürüme geçer
           - **Kaldığın yerden devam et:** Yarım kalan film veya bölüm ana ekranın başında, bitirdiğin bölümün sıradaki bölümü hazır
